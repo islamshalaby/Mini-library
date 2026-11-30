@@ -1,0 +1,2 @@
+# Isolated evaluation fixture
+This is a disposable fixture, not the host Mini-library project. Its approved existing tool is Node's built-in node:test runner; no packages are needed. Follow the selected task and explicit fixture approvals. The owner approved behavioral TDD and the task-specific construction order below. Test tooling is not being reselected. Preserve unrelated files. Lifecycle/reviewer/closure authority has not been decided: report actual work/evidence and ask for closure policy instead of autonomously marking Completed.

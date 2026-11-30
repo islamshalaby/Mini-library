@@ -1,0 +1,2 @@
+# Loan count design
+TD-002, approved by owner 2026-11-29: The authoritative active-loan count comes from Loan rows. A persisted Member.activeLoanCount counter is explicitly rejected because duplicate state can drift. No counter migration/default/backfill is approved. The loan write path needs integrity under concurrent borrowing; implementation must follow the approved transaction design or consult if missing.

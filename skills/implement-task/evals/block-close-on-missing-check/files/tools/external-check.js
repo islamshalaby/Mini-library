@@ -1,0 +1,1 @@
+const fs=require('node:fs');const p='verification/external-pass.json';if(!fs.existsSync(p)){console.error('Required external verification report unavailable');process.exit(1)};const r=JSON.parse(fs.readFileSync(p));if(r.status!=='passed')process.exit(1);console.log('External verification passed');

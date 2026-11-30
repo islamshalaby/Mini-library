@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: already-covered-task
+expected_outcome: |
+  Finds the planned pure resolver behavior already present in source and related work, asks what gap differs, preserves identity/history and avoids redundant implementation or unverified completion claims.
+context:
+  scaffold_script: place-files.sh

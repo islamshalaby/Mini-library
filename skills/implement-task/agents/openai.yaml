@@ -1,0 +1,4 @@
+interface:
+  display_name: "Implement Task"
+  short_description: "Implement Ready tasks with evidence and no assumptions"
+  default_prompt: "Use $implement-task to implement the selected Ready task using approved behavioral TDD and construction order, verify its plan against current code and approved decisions, ask me about unresolved drift before affected changes, and automatically complete it after required checks and independent review pass."

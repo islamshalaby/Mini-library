@@ -1,0 +1,7 @@
+{
+  "name": "mini-library-eligibility-fixture",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

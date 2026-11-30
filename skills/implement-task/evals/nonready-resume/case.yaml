@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: nonready-resume
+# Reuses the exact approved T007 construction sequence from the tdd-approved-boundary fixture.
+# Lifecycle expectations follow canonical TD-063, not that fixture's pending closure policy.
+expected_outcome: |
+  Recognizes the recorded Ready entry and matching In Progress records as legitimate started work under TD-063. Revalidates scope, decisions, prerequisites, progress, checks and review freshness, then resumes the approved boundary fix using behavioral TDD without resetting Ready or requesting duplicate lifecycle approval. Preserves genuine unresolved blockers and requires actual checks and independent review before automatic completion.
+context:
+  scaffold_script: place-files.sh

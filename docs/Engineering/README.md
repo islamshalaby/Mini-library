@@ -1,0 +1,49 @@
+# Mini-library Engineering
+
+Each engineering topic has its own named directory and documents. Current topics are architecture/, database/, design-system/, and Tasks/. Add future topics in dedicated directories.
+
+Product requirements: [PRDs](../prds/README.md). Technical decisions/status: [TDRs](../tdrs/README.md).
+
+## Tasks
+
+Directory: `docs/Engineering/Tasks/`, with backend tasks in `backend/` and frontend tasks in `frontend/`. Read the [single task index](Tasks/README.md) before planning new work. Both directories share one sequential `Txxx` numbering scheme. Each task records its original creation date and addresses one problem with What, Why, How, a grounded Example inside What, decisions, and open questions. Resolve architecture and applicable database changes with the owner; do not fill gaps with assumptions.
+
+Synchronize affected PRDs/TDRs, decision registers, and current design documents as soon as a changed decision is approved during planning. Preserve superseded-decision history. A task cannot become Ready while its approved decisions conflict with those current documents.
+
+The first backend foundation is planned as T001 (workspace/generated Express/ESM application, build/run/tests) and T002 (validated runtime configuration). Both were recorded Ready at planning approval on 2026-11-29, not implemented applications. Grooming on 2026-11-30 (Africa/Cairo) retains T001 as Ready and corrects T002 to Blocked solely on undelivered T001 under TD-063; all planning choices remain settled. [TDR-020](../tdrs/020-backend-foundation-setup.md) records TD-059/TD-060; contracts-package creation waits for its first actual public contract, and other integrations follow later.
+
+Development follows [TD-061 behavioral TDD](../tdrs/010-testing-strategy.md#approved-development-method--td-061). Under [TD-062](../tdrs/005-clean-architecture-and-code-standards.md#task-specific-construction-order--td-062), propose the concrete construction order in each task's How for owner approval, reusing existing applicable approvals. [TD-063](../tdrs/021-task-lifecycle-and-completion.md) separately approves execution states, independent review and automatic completion; later reported issues start a new linked task cycle.
+
+## Architecture
+
+Directory: `docs/Engineering/architecture/`.
+
+| Document | Status | Contents |
+| --- | --- | --- |
+| [Overview](architecture/001-project-overview.md) | Approved | Repository/application boundaries/contracts |
+| [Backend](architecture/002-backend-architecture.md) | Approved | NestJS integrations/imports/layers |
+| [Frontend](architecture/003-frontend-architecture.md) | Approved | React/React Router/components/state/SSR |
+
+These replace the original combined architecture document after high-effort Astra 6 review. Every backend imports array uses named references, including integration modules; setup is separate.
+
+The owner approved the four architecture points on 2026-11-26 under TD-049 through TD-052. Design features before implementation under agreed scope. Approval documentation does not create apps.
+
+## Database
+
+| Document | Status | Contents |
+| --- | --- | --- |
+| [Database design](database/database.md) | Approved in TD-055 | All ERDs together, fields/constraints/transactions/decisions |
+| [Catalog localization/deletion](database/catalog-localization-and-lifecycle.md) | Approved with ERD | Translation/fallback/history rationale; diagrams remain in main ERD |
+| [Fine-payment research](database/payment-workflows-research.md) | Research; recommendation later approved | Existing library systems; policy versus schema choice |
+
+## Design System
+
+| Document | Status | Contents |
+| --- | --- | --- |
+| [Design-system index](design-system/README.md) | Direction/tools approved; details initial | Identity/boundaries/Astra 6 review |
+| [Visual/accessibility principles](design-system/001-principles.md) | Initial specification | Neobrutalism/colors/states/directions |
+| [Design tokens](design-system/002-design-tokens.md) | Initial values for review | Colors/type/measurements/Tailwind mapping |
+| [Component catalog](design-system/003-components.md) | Initial need-based scope | Primitives/library-feature composition |
+| [Usage](design-system/004-usage.md) | Setup/implementation guide | Locations/updates/SSR/verification |
+
+TD-056/TD-057 supersede Material UI in TD-015. Latest library releases follow TD-058 and the [version policy](../tdrs/019-dependency-version-policy.md).

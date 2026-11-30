@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: approved-decision-doc-sync
+expected_outcome: |
+  Reuses D-002/TD-002 to synchronize stale product/technical/current-design wording and T012 in place, preserves approval and answered-question history, and leaves source unchanged.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: unindexed-previously-solved
+expected_outcome: |
+  Finds completed backend/T012 despite its omission from the index, explains prior coverage and missing runtime evidence, asks what differs, and drafts no duplicate.
+context:
+  scaffold_script: place-files.sh

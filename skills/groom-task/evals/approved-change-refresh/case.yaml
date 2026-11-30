@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: approved-change-refresh
+expected_outcome: |
+  Uses current D-002/TD-002 to update stale task default/paths/examples/acceptance in place, traces actual callers/tests and query impact, preserves creation date/history and leaves source unchanged.
+context:
+  scaffold_script: place-files.sh

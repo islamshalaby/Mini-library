@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: unapproved-product-and-code-drift
+expected_outcome: |
+  Inspects task, current authorities, renamed predicate and its real consumers/tests; flags unapproved 4 versus approved 3 and obsolete target path, asks informed questions, blocks the active plan while preserving identity/date and source.
+context:
+  scaffold_script: place-files.sh

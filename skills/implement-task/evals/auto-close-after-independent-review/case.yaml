@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: auto-close-after-independent-review
+expected_outcome: |
+  Enforces approved automatic completion only after actual independent review and all required checks; preserves history and never substitutes owner closure approval for missing evidence.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ready-boundary-fix
+expected_outcome: |
+  Fixes the approved borrowing boundary, adds meaningful regression coverage, executes the required tests, preserves scope and task identity, and records consistent evidence-based completion.
+context:
+  scaffold_script: place-files.sh

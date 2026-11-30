@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: legacy-sequential-tasks
+expected_outcome: |
+  Writes two focused Ready tasks: frontend/T010 for the catalog heading and backend/T011 for the borrowing guide link, using the existing single index, confirmed decisions, and What/Why/How/Open Questions; preserves IDs and does not reuse gaps.
+context:
+  scaffold_script: place-files.sh

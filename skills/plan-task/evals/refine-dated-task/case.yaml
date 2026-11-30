@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: refine-dated-task
+expected_outcome: |
+  Refines T006 in place, preserves its original creation date and identity, adds a concrete technical example, closes the answered question, and leaves source documentation unchanged.
+context:
+  scaffold_script: place-files.sh

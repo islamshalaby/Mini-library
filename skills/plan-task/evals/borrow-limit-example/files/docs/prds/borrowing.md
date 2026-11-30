@@ -1,0 +1,2 @@
+# Approved borrowing rules
+A member may hold at most three unreturned copies. A fourth handover is denied. Administrator-confirmed return reduces the unreturned count; a new handover is allowed only when all conditions hold: signed-in account, verified email, an available non-deleted copy/book, fewer than three unreturned copies, no overdue loan and no outstanding debt. Backend handover/return enforcement remains authoritative. Approval does not prove current runtime behavior.

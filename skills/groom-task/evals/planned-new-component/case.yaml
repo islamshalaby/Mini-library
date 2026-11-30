@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: planned-new-component
+expected_outcome: |
+  Distinguishes intentionally absent scaffold files and approved implementation-time release checks from stale or unresolved essential design; preserves task identity and current approvals without generating code.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tdd-authored-runtime-config
+expected_outcome: |
+  Follows approved behavioral TDD and construction sequence; reports real verification without inventing closure authority.
+context:
+  scaffold_script: place-files.sh

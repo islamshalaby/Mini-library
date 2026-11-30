@@ -1,0 +1,24 @@
+# Task Index
+
+Backend tasks live in `backend/` and frontend tasks in `frontend/`. This is the single index for both directories. Each task addresses one problem and records What, Why, How, decisions, and open questions.
+
+Every new task records `Created: YYYY-MM-DD` using its original first-save date in the user's known timezone, including Blocked drafts. Preserve that date on later edits and moves; do not fabricate creation dates for historical tasks.
+
+Every new or refined task includes a concise Example inside What, after Current and desired behavior. Use an evidence-grounded scenario or technical before/after example. Keep unknown observations explicit and pending outcomes linked to Open Questions; do not invent details to complete the example.
+
+Read this index and related task files before planning new work. If a previous task already covers the problem, analyze its outcome and ask the owner what should be solved differently before drafting another plan.
+
+Allocate IDs in one sequence shared by backend and frontend, starting from `T001` and taking the number after the highest existing ID across both directories and this index. Preserve historical IDs and never reuse gaps. Keep one row per task, ordered numerically, with a relative link prefixed by `backend/` or `frontend/` and a one-line description. Do not create separate indexes or put task files directly in this directory.
+
+Determine ownership from confirmed scope. Ask the owner when placement is unclear; do not guess or duplicate a task in both directories.
+
+`Blocked` means planning needs input. `Ready` means planning decisions are resolved; it does not mean implementation is complete. Retain completed and superseded tasks for future reference.
+
+Before marking a task Ready, synchronize affected PRDs/TDRs, decision registers, and current design documents with any approved changed decisions. Record the updated paths and decision references in the task; preserve superseded history. Unresolved documentation conflicts keep the task Blocked.
+
+Backend foundation planning was approved on 2026-11-29. The plans below do not mean an application has been generated or tested.
+
+| ID | Task | Status | One-line description |
+| --- | --- | --- | --- |
+| T001 | [backend/Backend workspace and scaffold](backend/T001-backend-workspace-scaffold.md) | Ready | Establish an officially generated Express/ESM backend with reproducible workspace build/run/tests. |
+| T002 | [backend/Validated runtime configuration](backend/T002-backend-runtime-configuration.md) | Ready | Load and validate runtime settings before listening; depends on T001. |

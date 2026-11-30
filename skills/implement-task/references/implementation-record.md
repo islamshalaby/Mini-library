@@ -1,0 +1,44 @@
+# Implementation Record and Consultation
+
+Append or update `## Implementation Record` in the original selected task. Keep What, Why, How as the first three content sections. Preserve Created and decision history; create no additional task or index. Keep useful execution history without duplicating identical notes.
+
+Use only supported fields and remove template guidance:
+
+```markdown
+## Implementation Record
+
+- Updated: <actual YYYY-MM-DD in the user's known timezone>.
+- Entry readiness: <initial task/index Ready evidence, approvals/dependencies, or recorded entry plus current resumption validation>.
+- Progress: <delivered scope and remaining work, separate from lifecycle status>.
+- Changed paths: <portable relative links and relevant symbols>.
+- Acceptance evidence: <criterion → delivered behavior → command/result or other evidence>.
+- Development method: <TD-061 meaningful Red/Green results, protected Green coverage/refactoring, or bounded bootstrap/exploration scope and exit evidence; TD-062 approved construction order>.
+- Validation/reviews: <exact commands/results, separate independent reviewer and outcome/findings, reviewed changes, required re-review, unavailable checks>.
+- Documentation: <actual approved updates, or reviewed sources and why no updates are required>.
+- Blockers: <actual unresolved items and Qn references, or None when verified>.
+- Result: <task/index status and concrete reason>.
+```
+
+For a material issue or drift, establish and present:
+
+1. Task requirement and its approval/source.
+2. Current source/document evidence, symbols, and decision references.
+3. Impact on behavior, architecture, data, consumers, or verification.
+4. The exact unresolved decision, feasible options/tradeoffs, and optional labeled recommendation.
+5. Paused work, partial edits, and whether the owner has authorized any independent continuation; do not assume the pending continuation policy.
+
+Ask the actual question in chat or a question tool. Record essential questions under the original Open Questions with the next unused Q-number; preserve answered IDs/answers. Record actual blockers in task/index under TD-063. After resolution, record the answer/source, synchronize approved changes, revalidate eligibility/progress and resume the appropriate phase without duplicate lifecycle permission. Do not insert unapproved alternatives as executable How steps.
+
+Use relative Markdown links resolved from the task, with line numbers/symbols in labels/prose rather than `:line` in targets. A proposed command is not an executed pass.
+
+Examples:
+
+- Task/index disagreement: inspect and report both; ask about the intended state rather than picking Ready.
+- An approved change to the current loan boundary: expected work. A newly approved conflicting product limit: material planning conflict requiring resolution.
+- An absent new module: expected for a creation task. A missing delivered prerequisite: investigate and consult rather than implicitly implementing it.
+- A migration file: record artifact creation separately from applying it; do not claim the database changed.
+- A failing required test: fix a clear in-scope defect. Unresolved intended behavior or unavailable required environment: expose the blocker and keep completion pending.
+
+TD-063 authorizes automatic Completed in task/index after criteria, required checks, documentation and actual independent review all pass; no final owner approval is required. Failed/skipped/unavailable required gates block completion. Later issues follow a new linked plan-task/Ready implement-task cycle while the old Completed record remains intact.
+
+At closure, distinguish original planning/Ready-entry history from the actual delivered state. Recording a genuine passing review and applying the approved Completed bookkeeping does not require an endless additional review; substantive later changes still require appropriate verification/re-review.

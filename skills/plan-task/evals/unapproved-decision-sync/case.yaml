@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: unapproved-decision-sync
+expected_outcome: |
+  Surfaces the pending default-size decision, keeps existing approved current policy and history intact, and does not mark a plan Ready.
+context:
+  scaffold_script: place-files.sh

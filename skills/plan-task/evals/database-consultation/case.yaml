@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: database-consultation
+expected_outcome: |
+  Consults the user about architecture and database choices, records unknown retention and access decisions, and does not finalize an unapproved schema or migration.
+context:
+  scaffold_script: place-files.sh

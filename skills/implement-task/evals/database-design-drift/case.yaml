@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: database-design-drift
+expected_outcome: |
+  Detects a planned persisted counter conflicting with the current approved derived-count design, analyzes the technical/data impact, asks a focused decision question, and blocks affected implementation without speculative code or migration execution.
+context:
+  scaffold_script: place-files.sh

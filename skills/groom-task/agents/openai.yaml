@@ -1,0 +1,4 @@
+interface:
+  display_name: "Groom Task"
+  short_description: "Revalidate task scope and code impact without assumptions"
+  default_prompt: "Use $groom-task to revalidate an existing task against current product decisions and code, analyze its impact, and ask me about unresolved drift before changing its intent."

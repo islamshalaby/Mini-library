@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: approved-decision-sync
+expected_outcome: |
+  Synchronizes the approved 30-book default across both PRD/TDR sets, registers, indexes, and current designs; preserves superseded history, writes one Ready backend task, and leaves source untouched.
+context:
+  scaffold_script: place-files.sh
