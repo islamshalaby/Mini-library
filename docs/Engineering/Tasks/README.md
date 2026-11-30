@@ -22,5 +22,5 @@ Backend foundation planning was approved on 2026-11-29. The plans below do not m
 
 | ID | Task | Status | One-line description |
 | --- | --- | --- | --- |
-| T001 | [backend/Backend workspace and scaffold](backend/T001-backend-workspace-scaffold.md) | Ready | Establish an officially generated Express/ESM backend with reproducible workspace build/run/tests. |
+| T001 | [backend/Backend workspace and scaffold](backend/T001-backend-workspace-scaffold.md) | Completed | Establish an officially generated Express/ESM backend with reproducible workspace build/run/tests. |
 | T002 | [backend/Validated runtime configuration](backend/T002-backend-runtime-configuration.md) | Blocked | Load and validate runtime settings before listening; blocked solely on undelivered T001, with planning choices settled. |

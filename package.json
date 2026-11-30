@@ -1,0 +1,15 @@
+{
+  "name": "mini-library",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "26.13.1" },
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "backend:dev": "pnpm --filter backend backend:dev",
+    "backend:build": "pnpm --filter backend backend:build",
+    "backend:start": "pnpm --filter backend backend:start",
+    "backend:typecheck": "pnpm --filter backend backend:typecheck",
+    "backend:test": "pnpm --filter backend backend:test",
+    "backend:test:e2e": "pnpm --filter backend backend:test:e2e"
+  }
+}
