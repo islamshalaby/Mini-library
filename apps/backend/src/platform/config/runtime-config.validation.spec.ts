@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { validateRuntimeConfig } from './runtime-config.validation.js';
+
+describe('runtime configuration', () => {
+  it.each([
+    ['PORT', 3000], ['HOST', '127.0.0.1'], ['NODE_ENV', 'development'],
+  ] as const)('defaults absent %s only', (setting, expected) => {
+    expect(validateRuntimeConfig({})[setting]).toBe(expected);
+  });
+  it.each(['1', '80', '4000', '65535'])('converts decimal PORT %s', (PORT) => {
+    expect(validateRuntimeConfig({ PORT }).PORT).toBe(Number(PORT));
+  });
+
+  it.each(['', 'abc', '3.5', '0', '65536', '+80', ' 80', '0x50', '1e3', '80\n']) (
+    'rejects malformed PORT %j', (PORT) => {
+      expect(() => validateRuntimeConfig({ PORT })).toThrow('PORT');
+    },
+  );
+
+  it.each(['080', '0080', '065535', '00'])('rejects noncanonical leading-zero PORT %s safely', (PORT) => {
+    expect(() => validateRuntimeConfig({ PORT }))
+      .toThrow(/^Invalid runtime configuration: PORT: must be a decimal integer from 1 through 65535$/);
+  });
+
+  it('accepts a nonempty HOST and unrelated OS variables', () => {
+    expect(validateRuntimeConfig({ HOST: '0.0.0.0', FOO_UNRELATED: 'x' }).HOST).toBe('0.0.0.0');
+  });
+
+  it.each(['development', 'test', 'production'])('accepts NODE_ENV %s', (NODE_ENV) => {
+    expect(validateRuntimeConfig({ NODE_ENV }).NODE_ENV).toBe(NODE_ENV);
+  });
+
+  it('rejects an explicit empty HOST', () => {
+    expect(() => validateRuntimeConfig({ HOST: '' })).toThrow('HOST: must be nonempty');
+  });
+
+  it.each(['', 'staging', 'SENTINEL_9f3k'])('rejects invalid NODE_ENV %j safely', (NODE_ENV) => {
+    expect(() => validateRuntimeConfig({ NODE_ENV }))
+      .toThrow(/^Invalid runtime configuration: NODE_ENV: must be development, test or production$/);
+  });
+
+  it('names all failing settings without echoing inputs', () => {
+    expect(() => validateRuntimeConfig({ PORT: 'SENTINEL_9f3k', HOST: '', NODE_ENV: 'SECRET' }))
+      .toThrow(/^Invalid runtime configuration: PORT: must be a decimal integer from 1 through 65535; HOST: must be nonempty; NODE_ENV: must be development, test or production$/);
+  });
+
+  it('never echoes supplied PORT in diagnostics', () => {
+    expect(() => validateRuntimeConfig({ PORT: 'SENTINEL_9f3k' }))
+      .toThrow(/^Invalid runtime configuration: PORT: must be a decimal integer from 1 through 65535$/);
+  });
+});

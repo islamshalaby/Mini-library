@@ -59,7 +59,7 @@ Test administrator-role injection and another user's ID. Backend checks remain e
 
 ## Status
 
-Validation, Zod, and a small internal public-contract package are approved. Define individual contracts, version, and NestJS integration before implementation. No packages, DTOs, or executable schemas were created.
+Validation, Zod, and a small internal public-contract package are approved. Define individual contracts, version, and NestJS integration before implementation. No public-contract package, request DTOs, or public transport schemas exist yet. The only delivered executable Zod schema is the backend-private runtime configuration schema from T002 (`apps/backend/src/platform/config/runtime-config.validation.ts`), which is not a public contract.
 
 ## References
 

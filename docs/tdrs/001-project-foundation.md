@@ -51,7 +51,7 @@ pnpm manages backend, frontend, and workspace packages. Verify Node.js compatibi
 
 ## Remaining Details
 
-Framework, TypeScript, architecture, REST, package manager, and contract-package choices are settled. TD-059/TD-060 add the [first backend foundation scope and runtime configuration](020-backend-foundation-setup.md), planned in T001/T002. Contracts-package creation waits for its first real public contract. Verify exact versions, compatibility, and generator flags at implementation. These are approved plans; no application was created during planning.
+Framework, TypeScript, architecture, REST, package manager, and contract-package choices are settled. TD-059/TD-060 add the [first backend foundation scope and runtime configuration](020-backend-foundation-setup.md). Current delivery (2026-12-01): T001 is Completed and delivered, with actual versions, compatibility and generator commands in the [setup record](../Engineering/setup/backend-scaffold.md). T002's configuration is implemented; lifecycle status and review evidence are recorded in [the task](../Engineering/Tasks/backend/T002-backend-runtime-configuration.md). Contracts-package creation waits for its first real public contract. Historically, no application was created during the planning pass.
 
 ## Integration Modules
 

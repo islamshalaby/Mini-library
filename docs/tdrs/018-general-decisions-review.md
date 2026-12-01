@@ -12,7 +12,7 @@ This stage covers general technical choices. Discuss each area's implementation 
 
 The primary agent and Astra 6 agreed on seven remaining general topics. Do not reopen approved requirements or treat tool approval as approval of settings/stores/operational services.
 
-These were recommendations when first shown. On 2026-11-25 the owner accepted them all, including every tool in question 6. Approval comes from the owner, not agent consensus. No packages/apps were created.
+These were recommendations when first shown. On 2026-11-25 the owner accepted them all, including every tool in question 6. Approval comes from the owner, not agent consensus. No packages/apps were created by that acceptance.
 
 ## Approved General Choices
 

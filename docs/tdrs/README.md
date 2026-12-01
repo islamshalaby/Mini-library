@@ -50,9 +50,9 @@ Project organization is approved in the [architecture overview](../Engineering/a
 
 The owner requested general choices first and detailed design per feature. The [shortlist](018-general-decisions-review.md) replaced the long question list and was approved in full. General questions are closed; detailed implementation references are not a demand to settle every setting immediately.
 
-This is documentation/approved design. No backend/frontend apps, packages, database, or executable schema were created. Folder/module/layer organization and ERD are approved; proposed schema filenames are not generated files.
+The design documents record approvals, not delivery by themselves. Current delivery (2026-12-01): T001 is Completed with the backend delivered; see the [setup record](../Engineering/setup/backend-scaffold.md). T002's configuration is implemented; its lifecycle status and review evidence are recorded in [the task](../Engineering/Tasks/backend/T002-backend-runtime-configuration.md). Frontend, contracts, database and executable database schema remain undelivered. Folder/module/layer organization and ERD are approved; proposed schema filenames are not generated files.
 
-On 2026-11-29, TD-059/TD-060 settled the basic backend foundation and runtime settings. [T001/T002](../Engineering/Tasks/README.md) are Ready planning documents, with actual generation/installation/testing still pending. The first phase uses Express/ESM; contracts creation waits for its first real transport contract, and external integrations follow separately.
+On 2026-11-29, TD-059/TD-060 settled the basic backend foundation and runtime settings. At that planning stage, [T001/T002](../Engineering/Tasks/README.md) were Ready plans, with generation/installation/testing still pending; current delivery is recorded above. The first phase uses Express/ESM; contracts creation waits for its first real transport contract, and external integrations follow separately.
 
 Clean Architecture, file limits, and handler/service JSDoc bind both apps regardless of outstanding tooling details.
 
@@ -62,7 +62,7 @@ Backend validation/explicit select are required. OWASP coverage is a control/evi
 
 Use latest supported stable Node.js/security patches, checking official releases at setup and pinning a verified number rather than an old default or floating tag.
 
-The pnpm-workspace monorepo contains independent applications and a small public transport-contract package. Zod is selected; contract details follow TDR-012/TDR-016.
+The approved pnpm-workspace monorepo design comprises independent applications and a small public transport-contract package; under TD-059 the contracts package is created only with the first real public transport contract, and currently only the backend application is delivered. Zod is selected; contract details follow TDR-012/TDR-016.
 
 NestJS, strict TypeScript, modular backend/REST, PostgreSQL, exact decimals, Prisma with specific safe SQL, functional schema groups, and date-derived/frozen gross fines are approved.
 

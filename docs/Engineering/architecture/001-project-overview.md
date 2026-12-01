@@ -73,4 +73,4 @@ Repeated calls within one feature do not justify moving its code to shared. Shar
 - [Repository/contracts](../../tdrs/016-repository-organization.md).
 - [General decision scope](../../tdrs/018-general-decisions-review.md).
 
-The owner approved organization on 2026-11-26. No apps were created. Versions, tables, sessions, security/cache/operations, and feature details were deferred at that stage; later approvals are recorded separately.
+The owner approved organization on 2026-11-26. No apps were created by that approval; the backend was later delivered under T001. Versions, tables, sessions, security/cache/operations, and feature details were deferred at that stage; later approvals are recorded separately.

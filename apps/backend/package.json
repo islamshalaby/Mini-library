@@ -10,14 +10,16 @@
     "backend:start": "node dist/main.js",
     "backend:typecheck": "tsc --noEmit",
     "backend:test": "vitest run --config vitest.config.ts",
-    "backend:test:e2e": "vitest run --config vitest.config.e2e.ts"
+    "backend:test:e2e": "pnpm backend:build && vitest run --config vitest.config.e2e.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
+    "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-express": "12.6.3",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "12.0.15",

@@ -34,7 +34,7 @@ If these differ at implementation, explain the distinction/impact before selecti
 - Review/apply security patches with appropriate checks; major upgrades need compatibility review, not random resolution during build.
 - Document dependency conflicts and discuss resolution; do not silently downgrade Node.js.
 
-This is a future setup/operations plan. No runtime installation, host version change, or runtime files were created.
+This is a future setup/operations plan. This document created no runtime installation, host version change, or runtime files; the actual pin (Node 26.13.1) was applied later under T001 and is recorded in the backend setup record.
 
 ## References
 

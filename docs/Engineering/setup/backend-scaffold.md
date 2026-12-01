@@ -29,6 +29,8 @@ The table records official registry `latest` metadata fetched on 2026-11-30, exc
 | @types/supertest | 7.2.1 | 7.2.1 | [Registry](https://registry.npmjs.org/@types/supertest/latest): Supertest 7 typing |
 | @swc/core | 1.16.22 | 1.16.22 | [Registry](https://registry.npmjs.org/@swc/core/latest): Node >=10; satisfies CLI's optional ^1.15.18 peer and unplugin-swc's ^1.2.108 peer; optional helpers not needed |
 | unplugin-swc | 2.0.0 | 2.0.0 | [Registry](https://registry.npmjs.org/unplugin-swc/latest): Node ^20.19.0 or >=22.12.0; @swc/core ^1.2.108; all satisfied |
+| @nestjs/config (T002, verified 2026-12-01) | 12.1.1 | 12.1.1 | [Registry](https://registry.npmjs.org/@nestjs/config/latest): common ^11.0.0 or ^12.0.0, rxjs ^7.1.0; no engines declared; satisfied by Nest 12.6.3/rxjs 7.8.2 |
+| Zod (T002, verified 2026-12-01) | 4.6.7 | 4.6.7 | [Registry](https://registry.npmjs.org/zod/latest): no engines or peers declared; actual build/type/test compatibility verified below |
 
 No additional engine/peer incompatibility was found. Optional peers for unselected features (websockets, microservices, browser environments, coverage, styles and bundlers) were not added. No force or compatibility bypass was used.
 
@@ -95,9 +97,9 @@ The following exact script names are present in both manifests; root scripts for
 | `pnpm backend:start` | `pnpm --filter backend backend:start` | `node dist/main.js` |
 | `pnpm backend:typecheck` | `pnpm --filter backend backend:typecheck` | `tsc --noEmit` |
 | `pnpm backend:test` | `pnpm --filter backend backend:test` | `vitest run --config vitest.config.ts` |
-| `pnpm backend:test:e2e` | `pnpm --filter backend backend:test:e2e` | `vitest run --config vitest.config.e2e.ts` |
+| `pnpm backend:test:e2e` (builds first, then integration/HTTP/built startup) | `pnpm --filter backend backend:test:e2e` | `pnpm backend:build && vitest run --config vitest.config.e2e.ts` |
 
-Build before compiled start. Development startup compiles in watch mode. The generated bootstrap uses `process.env.PORT ?? 3000`; validation/default hardening and host policy are T002, not silently implemented here. No `.env`, frontend, contracts or database is required.
+Build before compiled start. The E2E script builds automatically before testing (including built-process startup), so stale dist artifacts cannot satisfy the suite. Development startup compiles in watch mode. T001 originally retained the generated raw port read; T002 replaces it with the validated provider and explicit host binding described below. No `.env`, frontend, contracts or database is required.
 
 ### Sandbox execution note (not a project prerequisite)
 
@@ -134,3 +136,69 @@ All commands below ran from the repository root with the sandbox prefix above on
 The startup harness launched each pnpm command as its own process group, checked the port was initially free, used bounded curl connection retries during startup, asserted the exact starter response, then ran the plain curl command above. It stopped only its own process groups and verified listener closure. No database readiness or deployment assertion is implied.
 
 TD-061 bounded generation/minimum test enablement was declared before use. Correct generated starter behavior began Green; no manufactured Red or new runtime behavior was introduced. The bounded case exited with build, dev/compiled startup, real DI and HTTP evidence. T002 and all later integrations are separate. **This is not deployment readiness.** Task lifecycle status and independent-review results are recorded in [T001](../Tasks/backend/T001-backend-workspace-scaffold.md#implementation-record), not in this setup record.
+
+## Runtime configuration — T002
+
+Added on 2026-12-01 using the existing Node/pnpm/Nest/TypeScript pins. Registry verification commands were `pnpm view @nestjs/config@latest version peerDependencies engines dependencies --json` and `pnpm view zod@latest version peerDependencies engines --json`. They confirmed 12.1.1 and 4.6.7; the added version rows above record compatibility. Installation used `pnpm --filter backend add --save-exact @nestjs/config@12.1.1 zod@4.6.7`, updating only these direct dependencies and their transitive additions in the single root lockfile. No forcing, downgrades, host changes or unrelated upgrades.
+
+After inspecting `pnpm --filter backend exec nest g --help`, the exact module generator command from the repository root was:
+
+```bash
+pnpm --filter backend exec nest g module platform/config --skip-import --no-interactive
+```
+
+The pinned local CLI 12.0.15 generated [config.module.ts](../../../apps/backend/src/platform/config/config.module.ts); `--skip-import` prevented premature AppModule wiring. The class was adapted to `RuntimeConfigModule`. AppModule and the integration module use named-only Nest imports. [Registration](../../../apps/backend/src/platform/config/runtime-config.registration.ts) is a named constant outside imports arrays; the separate [loader](../../../apps/backend/src/platform/config/runtime-config.loader.ts) accepts a file path for isolated integration fixtures. The [validation boundary](../../../apps/backend/src/platform/config/runtime-config.validation.ts) owns the Zod schema, normalization, defaults and fixed diagnostics. `@nestjs/config` 12.1.1 accepts Standard Schema (including Zod) directly; its supported `validate` hook was chosen instead to prevent default schema issue messages from escaping. Only validated settings are exposed through ConfigService (`skipProcessEnv: true`); [bootstrap](../../../apps/backend/src/main.ts) consumes its numeric port and host without duplicated defaults/schema/raw environment reads.
+
+The optional environment file is `apps/backend/.env`. Its path resolves relative to the registration module, equally from source and compiled module locations, not `process.cwd()`. Root scripts, application-local commands and compiled startup from any cwd therefore use the same file. Process settings take priority over file entries; no file is required. See [the example](../../../apps/backend/.env.example) and [application instructions](../../../apps/backend/README.md).
+
+| Setting | Default only when absent | Accepted explicit values |
+| --- | --- | --- |
+| `PORT` | `3000` | Fully matched canonical decimal form `^[1-9][0-9]*$`, 1–65535; no leading zeros, signs, whitespace, fractions, hex or exponent notation (clarified by owner 2026-12-01) |
+| `HOST` | `127.0.0.1` | Nonempty binding value; actual binding must succeed |
+| `NODE_ENV` | `development` | Exactly `development`, `test` or `production` |
+
+Explicit empty or malformed values fail before HTTP opens, never falling back to defaults. Unrelated OS variables do not cause rejection. Diagnostics contain fixed setting names/reasons, never supplied values or file/environment contents. Bind failure exits nonzero with `Startup failed: unable to bind HTTP listener (HOST/PORT).`; Nest output is buffered only during bootstrap with automatic flushing disabled: successful listen attaches the normal ConsoleLogger and flushes startup logs, preserving normal lifetime/error logging. On failure, cleanup output and buffered logs are discarded under a disabled sink before restoring the logger and emitting only the fixed safe message. No logging integration is added. Configuration-module evaluation is inside bootstrap's safe dynamic-import error boundary.
+
+Examples (build first for compiled start):
+
+```bash
+# Repository root
+pnpm backend:build
+pnpm backend:start
+HOST=0.0.0.0 PORT=4000 pnpm backend:dev
+node apps/backend/dist/main.js
+
+# From apps/backend/
+pnpm backend:start
+HOST=127.0.0.1 PORT=4000 pnpm backend:dev
+```
+
+The root ignore file already ignores `.env`/`.env.*` and permits `.env.example`; it was not changed. No credentials or future integration placeholders were added.
+
+### T002 verification
+
+All shell commands used the documented sandbox prefix and repository root unless explicitly stated. `pnpm install --frozen-lockfile`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` and `pnpm backend:test:e2e` passed. Unit tests cover schema/defaults/strict ports/safe errors; the E2E suite retains HTTP/DI and adds isolated loading/provider and real built-process tests. The existing E2E script now runs `pnpm backend:build` before Vitest; root forwarding is unchanged. Direct lower-level Vitest invocations must build first. No third suite: unit and E2E discovery remain disjoint.
+
+Process tests run unchanged built artifacts in disposable `apps/backend/dist/` replicas linked to installed dependencies; this allows real app-relative `.env` fixtures without reading or modifying a developer's file. They spawn Node with controlled settings, cover root/app/unrelated cwd, defaults, overrides, process 4000 versus file 3001, invalid inputs/sentinel absence, occupied port and invalid host. Children are killed and awaited, listeners closed, fixtures removed, and integration tests restore `process.env`. The HTTP test boots the real AppModule, RuntimeConfigModule and ConfigService; only the registration is redirected to an isolated temp-file fixture. Config DI/export is also tested separately, including injection into a consumer. Environment restoration mutates the original process.env object in place. Process output assertions wait for the child's bounded close event, after stdout/stderr have closed. An in-process bootstrap test spies on NestFactory.create/listen and proves neither is invoked for invalid configuration, not merely that the port is closed after exit. Artifacts/dependency paths resolve from import.meta.dirname rather than cwd.
+
+Test limits: default-port and documented precedence examples inherently require ports 3000 and 3001/4000 to be free; tests check them before starting. Other process cases select ephemeral ports. The 127.0.0.2 alternate-loopback binding checks are Linux-specific and verified on this Linux environment; they are not cross-platform evidence.
+
+Manual `pnpm backend:start` without runtime settings followed by `curl -s http://127.0.0.1:3000/` returned exactly `Hello World!`; cleanup closed the listener. `PORT=abc pnpm backend:start` exited 1, output named `PORT` without `abc`, and no listener opened. App-local compiled start and root/app development start with explicit host/ephemeral ports also returned `Hello World!`; the harness stopped only its spawned process groups. No real app `.env` existed during these manual checks. Detailed Red/Green evidence and final check counts are in [T002's record](../Tasks/backend/T002-backend-runtime-configuration.md#implementation-record). Task lifecycle status and review results are recorded in [T002](../Tasks/backend/T002-backend-runtime-configuration.md#implementation-record), not in this setup record.
+
+### T002 review-correction validation — 2026-12-01
+
+Supersedes the initial T002 logger behavior and test evidence where noted. Owner clarified canonical PORT/no leading zeros on 2026-12-01; defaults, safe diagnostic wording, versions and the original generator command are unchanged. All commands used the sandbox prefix above.
+
+| Command/check | Actual correction result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | Exit 0; root lockfile unchanged by corrections, 303 supply-chain entries passed |
+| `pnpm backend:typecheck` | Exit 0 |
+| `pnpm backend:build` | Exit 0 |
+| `pnpm backend:test` | Exit 0; 2 files / 32 tests, including all four leading-zero cases and existing whitespace/newline rejection |
+| `pnpm backend:test:e2e` | Exit 0; builds automatically first, then 5 files / 24 tests (HTTP 2, config integration 5, built startup 14, pre-listen bootstrap 1, child-close helper 2) |
+| `./apps/backend/node_modules/.bin/vitest run --config apps/backend/vitest.config.e2e.ts test/startup.e2e-spec.ts` from repository root, after build | Exit 0; 14 tests, proving artifact paths no longer depend on Vitest's launch cwd |
+| Manual `pnpm backend:start` without settings; `curl -s http://127.0.0.1:3000/` | Exact Hello World! response; after terminating/awaiting close, captured normal Nest startup log contains Nest application successfully started |
+| Manual `PORT=abc pnpm backend:start` | Exit 1; output names PORT, omits abc/stacks/Nest startup logs, no listener; harness exit 0 |
+| `git diff --check` | Exit 0 |
+
+The first logging regression test failed on empty successful-start output, then passed with bootstrap-only buffering. Leading-zero tests failed for 080/0080/065535 (00 already failed the range check), then all passed with canonical full matching and no whitespace refine. HTTP provider coverage first failed because the whole module was mocked; fixture-only registration isolation made it Green. The close-helper test first settled at exit before streams closed, then passed when observing close with a timeout. Additional no-create/no-listen coverage and test-harness refactors preserve already-correct runtime behavior; no manufactured Reds. Successful-start output assertions also stop and await child close before reading captured logs.

@@ -22,7 +22,7 @@ Use `@nestjs/config` with Zod in a backend-owned `RuntimeConfigModule`, under `a
 
 | Setting | Missing value | Accepted explicit values |
 | --- | --- | --- |
-| `PORT` | `3000` | A decimal integer from 1 through 65535 |
+| `PORT` | `3000` | Canonical decimal form `^[1-9][0-9]*$`, fully matched, from 1 through 65535; leading zeros rejected (clarified by owner 2026-12-01) |
 | `HOST` | `127.0.0.1` | A nonempty host binding value; actual binding must succeed |
 | `NODE_ENV` | `development` | `development`, `test`, or `production` |
 
@@ -58,7 +58,9 @@ Meaningful verification covers reproducible installation, strict type checking, 
 
 The owner requested a basic foundation and approved the technical choices in this conversation on 2026-11-29. This document synchronizes those decisions during planning. No application, package installation, runtime upgrade, or executable configuration was created by writing it.
 
-The two focused plans are [T001](../Engineering/Tasks/backend/T001-backend-workspace-scaffold.md) and [T002](../Engineering/Tasks/backend/T002-backend-runtime-configuration.md). Both were recorded Ready when their planning was approved on 2026-11-29; that historical label is not delivery evidence. Grooming on 2026-11-30 (Africa/Cairo) retains T001 as Ready and records T002 as Blocked solely because T001 must be implemented first and no project backend exists yet. All approved scope/settings/order choices remain settled. Under [TD-063](021-task-lifecycle-and-completion.md), current Ready requires resolved planning and delivered prerequisites permitting initial implementation, not completed implementation. Skill evaluation manifests/source are fixtures, not the project application; release verification remains deferred to implementation.
+The two focused plans are [T001](../Engineering/Tasks/backend/T001-backend-workspace-scaffold.md) and [T002](../Engineering/Tasks/backend/T002-backend-runtime-configuration.md). Both were recorded Ready when their planning was approved on 2026-11-29; that historical label is not delivery evidence. Historically, grooming on 2026-11-30 (Africa/Cairo) retained T001 as Ready and recorded T002 as Blocked solely because T001 had to be implemented first and no project backend existed yet. All approved scope/settings/order choices remain settled. Under [TD-063](021-task-lifecycle-and-completion.md), current Ready requires resolved planning and delivered prerequisites permitting initial implementation, not completed implementation. Skill evaluation manifests/source were fixtures, not the project application; release verification was then deferred to implementation.
+
+Current delivery (2026-12-01): T001 is Completed and delivered; the [setup record](../Engineering/setup/backend-scaffold.md) records actual generation, installation, versions and verification. T002's configuration is implemented; its lifecycle status and review evidence are recorded in [the task](../Engineering/Tasks/backend/T002-backend-runtime-configuration.md). This does not claim T002 is Completed or that later integrations are delivered.
 
 ## Official References
 

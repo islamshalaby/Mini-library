@@ -7,7 +7,7 @@ Foundation planning update: 2026-11-29, TD-059/TD-060.
 
 This document covers `NestJS`. The [overview](001-project-overview.md) defines repository/contracts; [frontend architecture](003-frontend-architecture.md) covers React.
 
-The first runnable foundation uses Express and ESM under TD-059. TD-060 selects `RuntimeConfigModule` with `@nestjs/config` and Zod, app-local optional `.env` loading, process priority, and validated runtime settings before listening. [TDR-020](../../tdrs/020-backend-foundation-setup.md) records the concrete defaults/failure rules. T001/T002 plan this work; no application was generated during planning. Database/logging/security/cache/mail and business modules remain later implementation work.
+The first runnable foundation uses Express and ESM under TD-059. TD-060 selects `RuntimeConfigModule` with `@nestjs/config` and Zod, app-local optional `.env` loading, process priority, and validated runtime settings before listening. [TDR-020](../../tdrs/020-backend-foundation-setup.md) records the concrete defaults/failure rules. T001 is Completed and delivered; see the [setup record](../setup/backend-scaffold.md). T002's configuration is implemented; its lifecycle status and review evidence are recorded in [the task](../Tasks/backend/T002-backend-runtime-configuration.md). No application was generated during the historical planning pass. Database/logging/security/cache/mail and business modules remain later implementation work.
 
 ## 1. Approved Rule: Every Module
 
