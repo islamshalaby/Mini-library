@@ -26,7 +26,7 @@ Business traceability serves approved [fine requirements](../prds/004-overdue-fi
 | Pino through nestjs-pino | Integrates request logs/context with NestJS |
 | Winston | Alternative for customized multi-destination transports; no present requirement favors it |
 
-Approved: Pino through nestjs-pino. JSON in deployment and readable formatting in development are setup proposals. nestjs-pino is a community integration, not the built-in NestJS logger.
+Approved: Pino through nestjs-pino. Historically, JSON deployment output and readable development formatting were setup proposals. TD-067 resolves operational configuration on 2026-12-01: pino-pretty in development, JSON otherwise. nestjs-pino is a community integration, not the built-in NestJS logger. This configuration is approved-planned, not implemented.
 
 ## Proposed Logging Requirements
 
@@ -36,6 +36,14 @@ Approved: Pino through nestjs-pino. JSON in deployment and readable formatting i
 - Send operational logs to standard output. Decide storage, rotation, and retention with deployment design.
 - Where needed, persist business history in the same transaction as the sensitive action so a successful waiver/payment cannot lack reviewable history.
 - A logger alone provides neither a search dashboard nor alerts. A collection/monitoring service is a separate, unapproved choice.
+
+## Approved Operational Configuration — TD-067
+
+Owner answer, 2026-12-01 conversation approves [T005](../Engineering/Tasks/backend/T005-logging.md): a nestjs-pino `LoggingModule` with separate named registration under TD-048. Use pino-pretty only in development, JSON otherwise. RuntimeConfigModule/Zod validates `LOG_LEVEL`, default `info` only when absent; invalid/empty settings fail with TD-060-safe reasons. Consume ConfigService, not raw environment reads.
+
+Accept incoming `X-Request-Id` only if it is a valid UUID; otherwise generate a UUID. Echo it in the response and use the same ID in logs and TD-068 Problem Details. Redact authorization, cookie, password and token fields as `[Redacted]`; cover applicable nested serializer paths and avoid whole-body logging. Never expose secrets through error logging. No audit-storage choice follows from this approval.
+
+Platform/bootstrap uses the official `bufferLogs` + `app.useLogger(app.get(Logger))` pattern. Preserve TD-060 failure-before-listening and safe init/bind diagnostics, including failures before the logger provider exists; raw framework startup failures must not be flushed with secrets. Main stays delegation-only. Nest-first applies; unavoidable platform request bridges live only in platform/http, not logging or features. This is approved-planned and not installed/configured yet.
 
 ## Remaining Design
 

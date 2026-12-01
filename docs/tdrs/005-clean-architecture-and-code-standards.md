@@ -40,10 +40,10 @@ The responsibility map below illustrates the principle. Feature/layer organizati
 
 ## File Limit
 
-- Approved maximum: 500 lines. The proposed counting method includes comments, documentation, and blank lines.
+- Approved maximum: 500 lines. Historically proposed counting included comments, documentation and blank lines; TD-065 now enforces max-lines without skip exemptions for this scope.
 - Split by responsibility before exceeding the limit, with meaningful filenames.
 - Do not compress formatting or arbitrarily move code into a helper merely to bypass the check.
-- Proposed setup enforcement: automated line counting for authored source/tests in quality checks.
+- Approved setup enforcement from 2026-12-01: ESLint `max-lines` at 500 under TD-065; no skip-comments/skip-blank-lines exception is approved.
 - Generated-code exemptions require explicit decisions. No exemption is currently approved; manually editing generated output is not a solution.
 
 ## Function Documentation Quality
@@ -56,11 +56,15 @@ For example, handover documentation should explain that it starts the loan, chec
 
 Proposed enforcement combines appropriate documentation linting and semantic code review; comment presence alone does not ensure quality.
 
-## Deferred Enforcement Questions
+## Approved Nest-first Rule and Tooling — TD-064/TD-065
 
-- Approve the proposed counting of all lines, including blank lines/comments?
-- Which generated files, if any, require exemptions? None is assumed.
-- Select automated import/length/documentation enforcement with project tooling.
+Owner answer, 2026-12-01 conversation: always use NestJS abstractions when available: `@Body`, `@Param`, `@Query`, `@Headers`, `@Ip`, `createParamDecorator`, `ExecutionContext`/`ArgumentsHost`, `HttpAdapterHost`, HttpException family, Nest Logger interface, ConfigService instead of process.env, `APP_PIPE`/`APP_FILTER`/`APP_INTERCEPTOR`/`APP_GUARD`, lifecycle hooks, `enableShutdownHooks`, and `@nestjs/testing`. Keep domain/application independent of frameworks as already required; Nest-first governs framework-facing code, not adding Nest dependencies to inner rules.
+
+Only where Nest has no equivalent may platform (Express) APIs/types be used, and only within `apps/backend/src/platform/http/`; never feature modules. There is no blanket exception for other platform directories or a substitute Express Request type in feature contracts.
+
+[T003](../Engineering/Tasks/backend/T003-lint-format.md) plans ESLint flat config + typescript-eslint + Prettier in Nest style, workspace lint/format scripts, `max-lines` 500 and `no-restricted-imports` for `express` outside platform/http. Meaningful JSDoc still needs semantic review. Approval supersedes TDR-020's earlier unapproved-tool exclusion only for this named scope; no tools are installed by this decision.
+
+Historical enforcement questions about counting and tool choice are resolved for this scope by max-lines without skip exemptions and the named tool set. Generated-file exemptions remain unapproved; do not silently add them. No separate JSDoc plugin or security-certification claim is approved.
 
 ## Reference
 

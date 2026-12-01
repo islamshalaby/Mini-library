@@ -25,6 +25,10 @@ Use `@nestjs/config` with Zod in a backend-owned `RuntimeConfigModule`, under `a
 | `PORT` | `3000` | Canonical decimal form `^[1-9][0-9]*$`, fully matched, from 1 through 65535; leading zeros rejected (clarified by owner 2026-12-01) |
 | `HOST` | `127.0.0.1` | A nonempty host binding value; actual binding must succeed |
 | `NODE_ENV` | `development` | `development`, `test`, or `production` |
+| `LOG_LEVEL` — approved-planned, T005, not implemented | `info` | Supported Pino levels, validated by Zod; explicit invalid/empty rejected safely (TD-067) |
+| `CORS_ORIGINS` — approved-planned, T007, not implemented | Empty allowlist | Valid origin allowlist; no cross-origin allowance by default; credentials later with sessions (TD-069) |
+| `BODY_LIMIT` — approved-planned, T006, not implemented | `100kb` | Fully matched canonical positive integer + lowercase `kb` or `mb`, without leading zeros/signs/fractions/spaces/uppercase; inclusive upper ceiling of 5 MiB (1 kb = 1024 bytes; 1 mb = 1024 kb, body-parser/`bytes` semantics). Accept `5mb`/`5120kb`; reject `5121kb`/`6mb` and anything larger. Invalid/empty/above-limit settings fail before listening with a fixed safe diagnostic naming `BODY_LIMIT`, never its supplied value (TD-060/TD-069) |
+| `DATABASE_URL` — approved-planned, T008, not implemented | None; required secret | Valid PostgreSQL connection URL; never print URL/credentials; unreachable DB fails startup before listening (TD-070) |
 
 Load the optional `.env` in `apps/backend/`. Process environment variables take priority over file values. Resolve the file location consistently from documented workspace and application commands. Do not require an `.env` file when process variables/defaults suffice.
 
@@ -32,14 +36,16 @@ Apply defaults only when a setting is absent. Reject an explicitly empty/invalid
 
 Reject invalid configuration before opening the HTTP listener. Report failing setting names and safe validation reasons without dumping input values, the environment, or file contents. A binding failure must also fail startup; schema validation does not guarantee a host/port is available.
 
-The loopback default supports local development. A different binding can be configured explicitly; deployment/network policy remains outside this phase. Do not add database/mail credentials or invent deployment settings now.
+The loopback default supports local development. A different binding can be configured explicitly; deployment/network policy remains outside this phase. Historical first-phase scope excluded database/mail credentials. TD-070 now approves only DATABASE_URL for T008; mail/deployment settings remain excluded. Each owning continuation task updates the environment example and setup guide when implemented; the planned rows above are not current executable settings.
 
 ## Module and Bootstrap Boundaries
 
 - Generate application/modules with the official Nest CLI under TD-004.
 - AppModule imports `RuntimeConfigModule` by name. The integration module also imports named references only, under TD-048.
 - Define library registration outside imports arrays, in a separate named registration file. Keep validation schema/function separate from composition when useful.
-- Main owns startup/lifecycle wiring and reads validated configuration through the provider; it does not duplicate schema/defaults or compose integrations inline.
+- Historical T002 design put startup/lifecycle wiring in main. TD-066 (owner answer, 2026-12-01 conversation) replaces that structure: main only imports/invokes a named bootstrap function in a few lines. Tested `apps/backend/src/platform/bootstrap/` owns orchestration and safe failure with meaningful JSDoc; configuration still comes through the provider, not duplicated defaults/raw environment reads.
+- Global enhancers are registered as APP_PIPE/APP_FILTER/APP_INTERCEPTOR/APP_GUARD providers in owning modules, not app.useGlobal* in main. Once LoggingModule exists, use the official nestjs-pino bufferLogs + app.useLogger(app.get(Logger)) pattern. TD-060 safety remains unchanged: no values in diagnostics, invalid settings fail before listen, bind failure fails startup. Preserve safe handling of module evaluation, initialization and cleanup failures.
+- TD-064 mandates Nest-first tools and types; no-equivalent platform APIs/types may appear only in platform/http, never feature modules. Use Nest lifecycle hooks and enableShutdownHooks for resource shutdown.
 - Do not create empty identity/catalog/circulation layer trees. TD-050/TD-051 continue to define where real feature work will belong.
 
 ## Tooling and Verification
@@ -50,9 +56,9 @@ Use the selected Vitest, `@nestjs/testing`, and Supertest tools. Verify NestJS d
 
 At implementation, verify latest stable compatible releases from official sources, pin direct dependencies/runtime/package manager, retain one workspace lockfile, and record versions, engines/peers, generator command/options, and check results under TDR-019. This planning approval selects no unverified release number.
 
-Use the generator's standard application layout with tests. Inspect version-specific flags before execution. Skip nested Git initialization and automatic installation until workspace dependencies/pins are reviewed. Decline optional monitoring setup and automatic agent-skill installation; preserve existing project instructions. Do not add an unapproved linter/formatter merely because a generator offers it. Required compiler/test integration dependencies must be recorded with their purpose.
+Use the generator's standard application layout with tests. Inspect version-specific flags before execution. Skip nested Git initialization and automatic installation until workspace dependencies/pins are reviewed. Decline optional monitoring setup and automatic agent-skill installation; preserve existing project instructions. Historical T001 policy: do not add an unapproved linter/formatter merely because a generator offers it. TD-065 now supersedes that exclusion for the explicitly approved T003 ESLint flat config/typescript-eslint/Prettier scope; it does not authorize other optional tools. Required compiler/test integration dependencies must be recorded with their purpose.
 
-Meaningful verification covers reproducible installation, strict type checking, build, isolated unit tests, HTTP boot/DI tests, built-process startup, default/custom runtime settings, precedence, invalid settings, and safe failure output. No database is needed for these checks.
+Meaningful verification covers reproducible installation, strict type checking, build, isolated unit tests, HTTP boot/DI tests, built-process startup, default/custom runtime settings, precedence, invalid settings, and safe failure output. No database is needed for the delivered T001/T002 checks. From planned T008 onward, development startup requires Compose PostgreSQL with the development DATABASE_URL; startup tests/E2E use only the isolated test DATABASE_URL because database startup is fail-fast.
 
 ## Planning Versus Implementation
 
@@ -61,6 +67,22 @@ The owner requested a basic foundation and approved the technical choices in thi
 The two focused plans are [T001](../Engineering/Tasks/backend/T001-backend-workspace-scaffold.md) and [T002](../Engineering/Tasks/backend/T002-backend-runtime-configuration.md). Both were recorded Ready when their planning was approved on 2026-11-29; that historical label is not delivery evidence. Historically, grooming on 2026-11-30 (Africa/Cairo) retained T001 as Ready and recorded T002 as Blocked solely because T001 had to be implemented first and no project backend existed yet. All approved scope/settings/order choices remain settled. Under [TD-063](021-task-lifecycle-and-completion.md), current Ready requires resolved planning and delivered prerequisites permitting initial implementation, not completed implementation. Skill evaluation manifests/source were fixtures, not the project application; release verification was then deferred to implementation.
 
 Current delivery (2026-12-01): T001 is Completed and delivered; the [setup record](../Engineering/setup/backend-scaffold.md) records actual generation, installation, versions and verification. T002's configuration is implemented; its lifecycle status and review evidence are recorded in [the task](../Engineering/Tasks/backend/T002-backend-runtime-configuration.md). This does not claim T002 is Completed or that later integrations are delivered.
+
+## Approved Foundation Continuation — 2026-12-01
+
+Source for TD-064–TD-071 and resolution of TD-029: owner answer, 2026-12-01 conversation. The owner requested completion of scaffolding before business logic. This is planning only; no source, test, dependency, database or setting implementation is created here. T001/T002 are Completed; T004 is the new linked task for the subsequently reported bootstrap-structure problem under TD-063, not a reopening of T002.
+
+Under TD-062 the approved construction order is [T003 lint/format](../Engineering/Tasks/backend/T003-lint-format.md) → [T004 bootstrap cleanup](../Engineering/Tasks/backend/T004-bootstrap-cleanup.md) → [T005 logging](../Engineering/Tasks/backend/T005-logging.md) → [T006 HTTP](../Engineering/Tasks/backend/T006-http-foundation.md) → [T007 headers/CORS](../Engineering/Tasks/backend/T007-security-cors.md) → [T008 database](../Engineering/Tasks/backend/T008-database.md) → [T009 health](../Engineering/Tasks/backend/T009-health.md). Enforce conventions before new platform work, isolate bootstrap before logger wiring, establish correlation/errors before security and database failure paths, then probe delivered connectivity. T003 is Ready; T004–T009 are Blocked solely on predecessor delivery, not unresolved owner decisions.
+
+- TD-065: ESLint flat config/typescript-eslint/Prettier, workspace lint/format scripts, max-lines 500 and restricted Express imports; no unapproved exemptions.
+- TD-066: remove AppController/AppService/Hello World and greeting-only tests while retaining real startup/config/DI coverage; delegate main to tested platform/bootstrap.
+- TD-067: nestjs-pino LoggingModule, pino-pretty development/JSON otherwise, LOG_LEVEL default info, valid UUID X-Request-Id reused or generated and echoed, redaction of authorization/cookie/password/token fields as [Redacted].
+- TD-068: global api prefix + Nest URI v1 (`/api/v1/...`), Zod through built-in StandardSchemaValidationPipe as APP_PIPE, and RFC 9457 APP_FILTER. Errors use application/problem+json with type/title/status/detail/instance and requestId/errors extensions; never expose internal 5xx details/stacks. Schemas attach via Nest Body/Query/Param decorators. No public business/demo routes or contracts package are introduced.
+- TD-029/TD-069: Nest useSecurityHeaders (no Helmet), enableCors with validated CORS_ORIGINS, and useBodyParser for json/urlencoded BODY_LIMIT; oversize maps to 413 Problem Details. Frontend HTML headers and session credentials remain separate.
+- TD-070: repo Docker Compose PostgreSQL, separate dev and isolated test databases, Prisma DatabaseModule/shared client with lifecycle hooks, multi-file location apps/backend/prisma but no business models/tables/migrations. DATABASE_URL is required secret/no default; unreachable database fails startup before listen with safe diagnostics. No dev-data reset; verify latest stable Prisma/adapter at implementation under TD-058.
+- TD-071: @nestjs/terminus HealthModule exposes `/health/live` (process up) and `/health/ready` (shared database ping, 503 when unready). Exclude both from global prefix and use version-neutral routes; suppress internal details, retaining safe Problem Details for failures. A post-start DB outage affects readiness, not process liveness; initial outage still prevents startup.
+
+PRDs and their register were checked: no updates required because these infrastructure/transport changes do not alter product rules or the approved TD-055 ERD. Runtime examples/setup evidence will be updated by each implementation task, not misrepresented as delivered here.
 
 ## Official References
 

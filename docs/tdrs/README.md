@@ -82,7 +82,13 @@ TD-061/TD-062 were approved on 2026-11-30: use one standing behavioral TDD loop 
 
 pnpm/Zod are settled. Verify exact versions and shared-contract/NestJS integration without treating those approvals as approval of every proposed tool.
 
-Design sessions/authentication/admin permissions, errors/API docs, mail delivery, cover storage, hosting/deployment/backups. General tools are settled; security/cache/test/operations policy details follow their features.
+Design sessions/authentication/admin permissions, API documentation, mail delivery, cover storage, hosting/deployment/backups. TD-068 now settles the foundational Problem Details error envelope; feature-specific errors/contracts still follow their operations. General tools are settled; security/cache/test/operations policy details follow their features.
+
+## Approved Foundation Continuation — 2026-12-01
+
+Owner answer, 2026-12-01 conversation approves TD-064–TD-071 in the [register](decisions.md): Nest-first, lint/format, clean bootstrap, operational logging, versioned HTTP/Problem Details/StandardSchemaValidationPipe, CORS/body-limit settings, local fail-fast Prisma/PostgreSQL and Terminus health. TD-029 is now Approved: Nest built-in security headers, no Helmet; its prior proposal history is retained. Frontend HTML/session credentials stay separate.
+
+[T003–T009](../Engineering/Tasks/README.md) are approved plans, not implementations. T003 is Ready; T004–T009 are Blocked solely on predecessor delivery in the owner-approved construction order. T004 is linked follow-up to the newly reported problem after Completed T002, not a history rewrite. [TDR-020](020-backend-foundation-setup.md) labels LOG_LEVEL/CORS_ORIGINS/BODY_LIMIT/DATABASE_URL as approved-planned; only the original runtime settings are implemented. No business Prisma models/tables/migrations are planned in T008; actual startup/E2E will require its isolated Compose PostgreSQL. PRDs/ERD need no updates because no product rules or business schema change.
 
 ## Approved ERD Summary
 

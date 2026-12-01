@@ -14,9 +14,17 @@ Backend validation and [explicit field selection](013-data-selection-and-query-b
 
 ## Security Headers
 
-Recommend configured headers on both backend and frontend HTML responses. NestJS/Express can use Helmet; Fastify has its corresponding integration. Modern NestJS documentation also describes built-in headers, so select the mechanism after pinning the framework/adapter version rather than automatically duplicating mechanisms.
+TD-029 is Approved as of 2026-12-01 (owner answer, 2026-12-01 conversation): use Nest built-in `app.useSecurityHeaders()` for backend responses, with its helmet-8-compatible defaults/option names; do not install Helmet or duplicate the mechanism. The lead verified support in installed Nest 12.6.3. Frontend HTML headers/CSP remain separate frontend work. Historical proposal: Helmet or a supported Nest mechanism were alternatives until this answer. This is approved-planned work in [T007](../Engineering/Tasks/backend/T007-security-cors.md), not implemented protection.
 
 Configure CSP for scripts, component styles, and SSR. Disabling it wholesale to resolve integration trouble is not a default solution. Installing Helmet on an API does not automatically protect HTML served by the frontend.
+
+## Approved CORS and Request-size Settings — TD-069
+
+Owner answer, 2026-12-01 conversation: RuntimeConfigModule/Zod validates `CORS_ORIGINS` as an origin allowlist, default empty = no cross-origin allowance. Configure through Nest `enableCors` and ConfigService, never permissive arbitrary-origin reflection. Document environment serialization and reject malformed origins safely at implementation. Credentials are decided later with sessions; do not enable them here. CORS is not authentication or CSRF protection.
+
+`BODY_LIMIT` defaults to `100kb` only when absent. Accepted explicit format is a fully matched canonical positive integer followed by lowercase `kb` or `mb` (for example `100kb`, `1mb`); reject empty, zero, leading zeros, signs, fractions, whitespace and other units with TD-060-safe diagnostics. The resolved size has an inclusive upper ceiling of 5 MiB, using 1 kb = 1024 bytes and 1 mb = 1024 kb (body-parser/`bytes` semantics): `5mb` and `5120kb` are accepted; `5121kb`, `6mb` and anything larger are rejected. Invalid syntax or an above-limit setting fails startup before listening with a fixed safe diagnostic naming `BODY_LIMIT`, never its supplied value (TD-060). The owner added this ceiling later on 2026-12-01: the API carries small JSON/urlencoded payloads, and the ceiling prevents a mis-set value from silently accepting huge payloads (SEC-01). Multipart file uploads (for example cover images) are outside BODY_LIMIT and receive their own design later. Apply to json and urlencoded through `NestExpressApplication.useBodyParser(type, { limit })`; default parsers must not preempt the chosen limit. Oversize returns 413 RFC 9457 Problem Details through the HTTP error boundary, including requestId.
+
+[T006](../Engineering/Tasks/backend/T006-http-foundation.md) owns parser limits/error mapping (SEC-01); [T007](../Engineering/Tasks/backend/T007-security-cors.md) owns headers/CORS. Both are approved-planned, not implemented. Frontend HTML, sessions, throttling and deployment policies remain separate.
 
 ## Rate Limiting
 
@@ -50,7 +58,7 @@ Approved: `@nestjs/throttler`. Design guards/policies per area. `rate-limiter-fl
 
 ## Open Decisions
 
-Express is the selected backend HTTP adapter under TD-059 (2026-11-29). Verify the NestJS release at setup under TD-058. Sessions, header mechanism, throttler version/store, numeric limits, proxy policy, and failure behavior still require decisions before their activation. The basic foundation in [TDR-020](020-backend-foundation-setup.md) does not implement or waive these security requirements and is not deployment readiness.
+Express is the selected backend HTTP adapter under TD-059 (2026-11-29). Verify the NestJS release at setup under TD-058. Sessions/credentials, throttler version/store/numeric limits, proxy policy and throttler failure behavior still require decisions before activation. Backend headers, CORS allowlist and body-limit behavior are now settled by TD-029/TD-069; frontend HTML policy remains separate. The basic foundation in [TDR-020](020-backend-foundation-setup.md) does not implement or waive these security requirements and is not deployment readiness.
 
 ## References
 

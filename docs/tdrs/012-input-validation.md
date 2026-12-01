@@ -28,6 +28,12 @@ class-validator/class-transformer remains a valid historical alternative, but Zo
 
 Zod approval does not require sharing all backend schemas. Keep shared contracts small and safe rather than building a large reuse package by default.
 
+## Approved HTTP Integration — TD-068
+
+Owner answer, 2026-12-01 conversation: use Nest's built-in `StandardSchemaValidationPipe` with Zod, registered as an `APP_PIPE` provider in the owning HTTP module. The lead verified installed `@nestjs/common` 12.6.3 supports schemas through `@Body({ schema })`, `@Query({ schema })` and `@Param(..., { schema })`. Do not implement a replacement Zod pipe or add class-validator. Each route still needs its explicit schema; global registration alone does not validate unspecified contracts.
+
+[T006](../Engineering/Tasks/backend/T006-http-foundation.md) plans this integration, URI-versioned `/api/v1/...` and a global `APP_FILTER` returning RFC 9457 Problem Details (`application/problem+json`; type/title/status/detail/instance), with requestId and validation errors extensions. Never disclose internal details/stacks for 5xx or sensitive input values in issues. Bootstrap invokes named HTTP setup; global enhancers belong to modules, not `app.useGlobal*` in main. Health is excluded from prefix/versioning. Public business contracts and the contracts package are still deferred; none of this HTTP foundation is implemented by planning.
+
 ## Shared and Private Responsibilities
 
 TD-060 approves Zod with @nestjs/config for backend runtime configuration in an owning module. These environment schemas stay backend-private and do not trigger creation of the public contracts package. Approved setting/loading/failure rules are in [TDR-020](020-backend-foundation-setup.md); public route contracts remain designed with their operations.
@@ -59,7 +65,7 @@ Test administrator-role injection and another user's ID. Backend checks remain e
 
 ## Status
 
-Validation, Zod, and a small internal public-contract package are approved. Define individual contracts, version, and NestJS integration before implementation. No public-contract package, request DTOs, or public transport schemas exist yet. The only delivered executable Zod schema is the backend-private runtime configuration schema from T002 (`apps/backend/src/platform/config/runtime-config.validation.ts`), which is not a public contract.
+Validation, Zod, and a small internal public-contract package are approved. TD-068 settles the planned NestJS integration; define individual contracts and reverify release compatibility during implementation. No public-contract package, request DTOs, or public transport schemas exist yet. The only delivered executable Zod schema is the backend-private runtime configuration schema from T002 (`apps/backend/src/platform/config/runtime-config.validation.ts`), which is not a public contract.
 
 ## References
 

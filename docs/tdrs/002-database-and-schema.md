@@ -82,6 +82,14 @@ TD-055 approved the current ERD on 2026-11-26. It is the diagram source of truth
 
 D-033 through D-035 define product behavior. Metadata translation does not create an edition or translate the book's contents.
 
+## Approved Connectivity Phase — TD-070
+
+Owner answer, 2026-12-01 conversation approves [T008](../Engineering/Tasks/backend/T008-database.md): local PostgreSQL through repo Docker Compose, with separate development and isolated test databases. `DatabaseModule` under planned `apps/backend/src/platform/database/` exports a shared Prisma client provider per process, consumes ConfigService and uses Nest lifecycle hooks for connection/disconnection. All module imports remain named-only under TD-048; enable shutdown hooks through platform/bootstrap.
+
+`DATABASE_URL` is a required secret with no default. Invalid configuration or an unreachable database must fail startup before listening, using TD-060-style safe diagnostics that never print the URL/credentials or raw driver errors. From T008 onward, real application startup requires reachable Compose PostgreSQL: development uses the development database, while startup tests/E2E use only the isolated test database. Never substitute the development database in tests or silently mock away this integration.
+
+Database impact is Required for infrastructure/connectivity only. Configure the multi-file schema location `apps/backend/prisma/` under TD-010, but create no business models/tables, migrations or seeds. The layout examples above remain future feature examples, not T008 deliverables. No backfills, business transactions, constraint/index changes or retention changes are authorized; TD-055's ERD is implemented with features. Never assume existing developer data is disposable. Verify latest stable Prisma/client/adapter versions and model-free generation support at implementation under TD-058; this planning selects no versions and authorizes no database execution. T009 subsequently adds a read-only readiness ping using the same provider.
+
 ## Remaining Implementation
 
 [Current tables, fields, relationships, and consistency rules](../Engineering/database/database.md) are approved. Convert them into implementation after that phase begins, reviewing version-appropriate syntax.

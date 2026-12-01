@@ -14,6 +14,12 @@ Current delivery (2026-12-01): T001 is Completed and delivered; see the [backend
 
 Development follows [TD-061 behavioral TDD](../tdrs/010-testing-strategy.md#approved-development-method--td-061). Under [TD-062](../tdrs/005-clean-architecture-and-code-standards.md#task-specific-construction-order--td-062), propose the concrete construction order in each task's How for owner approval, reusing existing applicable approvals. [TD-063](../tdrs/021-task-lifecycle-and-completion.md) separately approves execution states, independent review and automatic completion; later reported issues start a new linked task cycle.
 
+## Approved Foundation Continuation — 2026-12-01
+
+Owner answer, 2026-12-01 conversation approves [T003–T009](Tasks/README.md): lint/format and Nest-first enforcement → bootstrap isolation/starter removal → Pino logging → versioned HTTP/Zod/Problem Details/body limits → Nest built-in headers/CORS → local Prisma/PostgreSQL fail-fast connectivity → Terminus health. [TD-064–TD-071 and TD-029](../tdrs/decisions.md) record the approvals; [TDR-020](../tdrs/020-backend-foundation-setup.md) separates planned settings from delivered ones.
+
+T003 is Ready; T004–T009 are Blocked solely on predecessor delivery under TD-063. All planning choices are resolved, but none of these seven tasks is implemented. T004 is a new linked plan for the owner-reported issue after Completed T002; preserve T001/T002 history. Main is planned to invoke only named platform/bootstrap, global enhancers belong to modules, and platform/Express APIs without Nest equivalents are confined to platform/http. T008 adds infrastructure/connectivity only, no business models/migrations; startup/E2E then needs isolated Compose PostgreSQL. PRDs and the approved ERD require no updates for this infrastructure scope.
+
 ## Architecture
 
 Directory: `docs/Engineering/architecture/`.

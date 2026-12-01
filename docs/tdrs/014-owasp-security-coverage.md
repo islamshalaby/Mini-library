@@ -18,7 +18,7 @@ Topic names paraphrase the guide; the application/evidence columns are project-s
 
 | ID | Guide topic | Proposed library application | Timing and evidence |
 | --- | --- | --- | --- |
-| SEC-01 | Request size | Body/content-type/item-count limits | With routes; reject oversized payloads |
+| SEC-01 | Request size | TD-069 approves BODY_LIMIT (default 100kb), fully matched canonical positive integer + lowercase kb/mb, inclusive ceiling 5 MiB (1 kb = 1024 bytes; 1 mb = 1024 kb), Nest json/urlencoded parser limits; prevents mis-set values silently accepting huge payloads | T006 planned: accept 5mb/5120kb; reject 5121kb/6mb and larger settings before listening with fixed safe diagnostics naming BODY_LIMIT, never its supplied value; 413 Problem Details tests. Content-type/item-count policies and separate multipart upload design remain feature work, no implemented closure claimed |
 | SEC-02 | Avoid blocking the event loop | Async operations and bounds on expensive work | Development; measure sign-in pressure |
 | SEC-03 | Input validation | Strict schemas at API boundaries | Now; rejection tests |
 | SEC-04 | Output safety | Safe book text and SSR serialization | Now; inspect HTML/route data |
@@ -83,9 +83,9 @@ Run least-privileged services, externalize secrets, isolate database/cache, clos
 | Function | Direction | Why another package is not automatic |
 | --- | --- | --- |
 | Validation | Zod approved | Narrow safe contracts under TDR-012 |
-| Headers | Helmet or suitable documented framework mechanism | Avoid policy-free duplication |
+| Headers | TD-029 Approved 2026-12-01: Nest built-in useSecurityHeaders, no Helmet; planned T007 | Backend only; frontend HTML policy remains separate |
 | Throttling | @nestjs/throttler with NestJS | Shared storage/policy when needed |
-| Logging | Pino through the proposed integration | Configuration/redaction do not follow from its name |
+| Logging | Pino/nestjs-pino approved; TD-067 config/redaction/correlation planned in T005 | No business-audit implementation or security closure implied |
 | CSRF | Maintained mechanism matching session design | Depends on the session approach |
 | Loop monitoring | Node perf_hooks with operational monitoring | Native measurement may suffice |
 | Code audit | Rules such as eslint-plugin-security and suitable static analysis | Findings require review, not security certification |
