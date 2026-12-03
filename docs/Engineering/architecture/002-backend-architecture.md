@@ -64,7 +64,7 @@ Registration files must not import their consumer module, avoiding cycles. Final
 - Integration modules export required providers/tokens or re-export imported modules as appropriate. Consumers import the module and inject its exported service.
 - Importing DatabaseModule in AppModule does not automatically expose it to every feature. Each consumer imports its dependency unless an intentional justified global mechanism exists.
 - Consumers do not recreate connections or Prisma Clients. Manage a shared provider per backend process.
-- Pure libraries/helpers do not require modules merely for use. Historical T002 put startup/lifecycle wiring in main; TD-066 now plans main as only a named bootstrap invocation. Tested platform/bootstrap owns orchestration, not feature integration setup; TD-060 safety remains unchanged.
+- Pure libraries/helpers do not require modules merely for use. Historical T002 put startup/lifecycle wiring in main. TD-066, delivered by T004, limits main to importing and invoking named bootstrap. Tested platform/bootstrap owns orchestration, not feature integration setup; TD-060 safety remains unchanged.
 
 ## 2. NestJS Foundations
 
@@ -78,8 +78,8 @@ Paths are relative to `apps/backend/`; documentation does not create them.
 
 | Path | Responsibility |
 | --- | --- |
-| `src/main.ts` | Planned TD-066: only import/invoke named bootstrap |
-| `src/platform/bootstrap/` | Planned tested startup orchestration/safe failure/lifecycle, with JSDoc |
+| `src/main.ts` | Only import and invoke named bootstrap (TD-066, delivered by T004) |
+| `src/platform/bootstrap/` | Tested startup orchestration, safe failure and lifecycle, with JSDoc (TD-066, delivered by T004) |
 | `src/platform/http/` | Planned HTTP setup, APP_PIPE/APP_FILTER and only permitted no-equivalent platform API/type bridge |
 | `src/platform/health/` | Planned Terminus liveness/readiness, using shared database provider |
 | `src/app.module.ts` | Compose ready named modules |
@@ -106,15 +106,15 @@ Loan-related money initially remains in circulation: return freezes the fine and
 | `http/` | Planned HttpModule | Nest StandardSchemaValidationPipe APP_PIPE, Problem Details APP_FILTER, prefix/versioning, parsers, security headers/CORS and HTTP bridges |
 | `health/` | Planned HealthModule | @nestjs/terminus process liveness and shared DB readiness |
 
-`RuntimeConfigModule` and its runtime-only setup are delivered under TD-060. TD-064–TD-071 now approve planned bootstrap/HTTP, LoggingModule, DatabaseModule and HealthModule responsibilities below; cache/mail/rate-limiting wrapper details remain proposals. Redis, sessions/credentials, mail provider and their operational configuration remain for their areas.
+`RuntimeConfigModule` and its runtime-only setup are delivered under TD-060. TD-064–TD-071 approve the bootstrap responsibilities delivered by T004 and the planned HTTP, LoggingModule, DatabaseModule and HealthModule responsibilities below; cache/mail/rate-limiting wrapper details remain proposals. Redis, sessions/credentials, mail provider and their operational configuration remain for their areas.
 
 ### Approved Foundation Continuation — TD-064–TD-071
 
-Owner answer, 2026-12-01 conversation: complete scaffolding in [T003–T009 order](../Tasks/README.md). All additions here are approved-planned, not implemented; T003 Ready, later tasks Blocked only on predecessor delivery. Preserve Completed T002; T004 addresses the newly reported entry-file problem through TD-063.
+Owner answer, 2026-12-01 conversation: complete scaffolding in [T003–T009 order](../Tasks/README.md). At planning, the additions below were approved and pending implementation. T003 was Ready and later tasks were Blocked only on predecessor delivery. Preserve Completed T002; T004 addresses the newly reported entry-file problem through TD-063.
 
 Use NestJS abstractions whenever available: route parameter decorators (`@Body`, `@Param`, `@Query`, `@Headers`, `@Ip`), createParamDecorator, ExecutionContext/ArgumentsHost, HttpAdapterHost, HttpException family, Nest Logger interface, ConfigService, APP_* providers, lifecycle hooks, enableShutdownHooks and @nestjs/testing. Only when Nest has no equivalent may platform/Express APIs or types appear, exclusively in platform/http and never feature modules. Inner domain/application code remains framework-independent. T003 enforces restricted Express imports and the 500-line rule with ESLint flat config/typescript-eslint, plus Nest-style Prettier; JSDoc remains mandatory.
 
-Main becomes a few-line named bootstrap invocation. Platform/bootstrap owns tested orchestration and safe failures; no raw process handling, dynamic import, Logger juggling or binding flags remain in main. Preserve configuration evaluation inside the safe boundary and TD-060 no-value diagnostics/fail-before-listen/bind-failure behavior. Once logging exists, use official nestjs-pino bufferLogs + app.useLogger(app.get(Logger)); module-owned APP_* providers replace global enhancer wiring in main.
+T004 delivered the few-line named bootstrap invocation in main under TD-066. Platform/bootstrap owns tested orchestration and safe failures; no raw process handling, dynamic import, Logger juggling or binding flags remain in main. Preserve configuration evaluation inside the safe boundary and TD-060 no-value diagnostics/fail-before-listen/bind-failure behavior. Once logging exists, use official nestjs-pino bufferLogs + app.useLogger(app.get(Logger)); module-owned APP_* providers replace global enhancer wiring in main.
 
 LoggingModule owns Pino registration (pretty development/JSON otherwise), validated LOG_LEVEL default info, UUID X-Request-Id acceptance/generation/echo and redaction. HTTP uses that identity in RFC 9457 errors with requestId/errors extensions, hides internal 5xx details, applies built-in Zod StandardSchemaValidationPipe and global api prefix/URI v1. Named HTTP setup uses Nest useBodyParser for both JSON/urlencoded BODY_LIMIT, useSecurityHeaders (no Helmet) and enableCors with validated CORS_ORIGINS. New settings remain backend-private; see [TDR-020](../../tdrs/020-backend-foundation-setup.md).
 

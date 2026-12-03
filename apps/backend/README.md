@@ -1,6 +1,6 @@
 # Mini-library backend
 
-Official Nest CLI Express/ESM starter. See the [backend setup record](../../docs/Engineering/setup/backend-scaffold.md) for verified versions, generation details, compatibility and validation evidence.
+NestJS backend scaffold generated with the official Nest CLI Express/ESM starter. See the [backend setup record](../../docs/Engineering/setup/backend-scaffold.md) for verified versions, generation details, compatibility and validation evidence.
 
 Install from the repository root with `pnpm install --frozen-lockfile` using Node 26.13.1 and pnpm 12.23.0.
 
@@ -15,7 +15,7 @@ These command names work from both the repository root (forwarding to this packa
 | `pnpm backend:test` | Unit tests under `src/` only |
 | `pnpm backend:test:e2e` | Builds first, then runs integration, HTTP and built-process tests under `test/` only |
 
-GET `/` returns `Hello World!`. Database, frontend and later integrations are separate. This is not deployment readiness.
+The entry file imports and awaits `bootstrap()` from `src/platform/bootstrap/bootstrap.ts`. Bootstrap owns configuration evaluation, startup diagnostics and Nest shutdown hooks. The starter greeting was removed in T004. `GET /` returns HTTP 404. Database, frontend and later integrations are separate. This is not deployment readiness.
 
 ## Lint and formatting — T003
 

@@ -9,7 +9,7 @@ import type { App } from 'supertest/types.js';
 import { vi } from 'vitest';
 import { createRuntimeConfigRegistration } from '../src/platform/config/runtime-config.loader.js';
 
-describe('AppController (e2e)', () => {
+describe('AppModule (e2e)', () => {
   let app: INestApplication<App> | undefined;
   let directory: string;
   let saved: NodeJS.ProcessEnv;
@@ -39,11 +39,8 @@ describe('AppController (e2e)', () => {
     expect(config.get('HOST')).toBe('127.0.0.1');
   });
 
-  it('/ (GET)', () => {
-    return agent(app!.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  it('returns 404 for GET /', () => {
+    return agent(app!.getHttpServer()).get('/').expect(404);
   });
 
   afterEach(async () => {

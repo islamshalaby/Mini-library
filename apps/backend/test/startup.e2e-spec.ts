@@ -98,14 +98,14 @@ function launch(env: NodeJS.ProcessEnv = {}, cwd = root) {
 }
 
 /** Fetches without proxies and with a bounded connection/read timeout. */
-function response(port: number, host = '127.0.0.1'): Promise<string> {
+function response(
+  port: number,
+  host = '127.0.0.1',
+): Promise<number | undefined> {
   return new Promise((done, reject) => {
     const request = get({ host, port, path: '/', timeout: 200 }, (res) => {
-      let body = '';
-      res.on('data', (data) => {
-        body += data;
-      });
-      res.on('end', () => done(body));
+      res.on('end', () => done(res.statusCode));
+      res.resume();
     });
     request.on('timeout', () =>
       request.destroy(new Error('Request timed out')),
@@ -137,7 +137,7 @@ describe('built runtime startup', () => {
   it('emits normal Nest startup logs after successful listen', async () => {
     const port = await freePort();
     const run = launch({ PORT: String(port) });
-    expect(await listening(port)).toBe('Hello World!');
+    expect(await listening(port)).toBe(404);
     run.child.kill('SIGTERM');
     await exited(run.child);
     expect(run.output()).toContain('Nest application successfully started');
@@ -146,14 +146,14 @@ describe('built runtime startup', () => {
   it('defaults to loopback port 3000 without a file; unrelated OS vars are fine', async () => {
     await requireFreePort(3000);
     launch({ FOO_UNRELATED: 'x' });
-    expect(await listening(3000)).toBe('Hello World!');
+    expect(await listening(3000)).toBe(404);
     await expect(response(3000, '127.0.0.2')).rejects.toThrow();
   });
 
   it('listens using the validated explicit host and port', async () => {
     const port = await freePort();
     launch({ PORT: String(port), HOST: '127.0.0.2', NODE_ENV: 'production' });
-    expect(await listening(port, '127.0.0.2')).toBe('Hello World!');
+    expect(await listening(port, '127.0.0.2')).toBe(404);
     await expect(response(port)).rejects.toThrow();
   });
 
@@ -168,7 +168,7 @@ describe('built runtime startup', () => {
       const other = join(root, 'elsewhere');
       await mkdir(other);
       launch({}, cwd === 'app' ? app : cwd === 'other' ? other : root);
-      expect(await listening(port)).toBe('Hello World!');
+      expect(await listening(port)).toBe(404);
     },
   );
 
@@ -177,7 +177,7 @@ describe('built runtime startup', () => {
     await requireFreePort(4000);
     await writeFile(join(app, '.env'), 'PORT=3001\n');
     launch({ PORT: '4000' });
-    expect(await listening(4000)).toBe('Hello World!');
+    expect(await listening(4000)).toBe(404);
     await expect(response(3001)).rejects.toThrow();
   });
 

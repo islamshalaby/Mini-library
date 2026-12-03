@@ -1,7 +1,7 @@
 # T004 — Isolate bootstrap and remove the generator greeting
 
 Created: 2026-12-01
-Status: Blocked
+Status: Completed
 
 ## What
 
@@ -73,7 +73,7 @@ Run `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:bu
 
 ## Sources and Related Tasks
 
-- [Task index](../README.md); dependency: [T003](T003-lint-format.md), not delivered. [T005](T005-logging.md) follows.
+- [Task index](../README.md); dependency: [T003](T003-lint-format.md), delivered and Completed (revalidated 2026-12-03). [T005](T005-logging.md) follows.
 - Previous-task review: [T001](T001-backend-workspace-scaffold.md) delivered the starter; [T002](T002-backend-runtime-configuration.md) delivered safe configuration. New delta is the owner-reported entry structure and starter removal; neither Completed task is reopened.
 - [Lifecycle](../../../tdrs/021-task-lifecycle-and-completion.md), [code standards](../../../tdrs/005-clean-architecture-and-code-standards.md).
 
@@ -87,4 +87,17 @@ Run `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:bu
 
 ## Open Questions
 
-None — all planning decisions resolved. Sole blocker: delivery of T003. Revalidate its delivery before setting this task and index Ready.
+None — all planning decisions resolved. The former sole blocker (delivery of T003) was revalidated as resolved on 2026-12-03; see Implementation Record.
+
+## Implementation Record
+
+- Updated: 2026-12-03.
+- Entry readiness: Planning baseline was Blocked solely on T003 delivery. Revalidated 2026-12-03: [T003](T003-lint-format.md) is Completed in task and index with independent review recorded and committed (working tree clean at entry); baseline `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` and `pnpm backend:test:e2e` (6 files, 71/71) each exited 0 under Node v26.13.1. Current source matches the planned Current behavior ([main](../../../../apps/backend/src/main.ts) owns dynamic import, Logger buffer/override/flush, stderr/exitCode and binding flag; AppController/AppService serve `Hello World!`). TD-066/TD-060/TD-064 remain Approved in the [technical register](../../../tdrs/decisions.md) with no conflicting change; no open questions. Task and index set Ready (entry) and then In Progress under TD-063 on 2026-12-03.
+- Progress: Implementation delivered by a delegated implementer (Codex CLI, `gpt-6.2-sol`, high effort); lead reviewed the diff and re-ran all gates.
+- Changed paths: [main](../../../../apps/backend/src/main.ts) (only import + `await bootstrap()`); new [bootstrap](../../../../apps/backend/src/platform/bootstrap/bootstrap.ts) (`bootstrap`, dynamic AppModule load inside the safe boundary, `enableShutdownHooks` before listen), [startup-failure-message](../../../../apps/backend/src/platform/bootstrap/startup-failure-message.ts) (`startupFailureMessage`), [report-startup-failure](../../../../apps/backend/src/platform/bootstrap/report-startup-failure.ts) (`reportStartupFailure`) with colocated specs; [AppModule](../../../../apps/backend/src/app.module.ts) imports only RuntimeConfigModule; deleted `app.controller.ts`, `app.service.ts`, `app.controller.spec.ts`; adapted [HTTP test](../../../../apps/backend/test/app.e2e-spec.ts) (404), [bootstrap test](../../../../apps/backend/test/bootstrap.e2e-spec.ts) (exported boundary) and [startup test](../../../../apps/backend/test/startup.e2e-spec.ts) (status 404 instead of greeting).
+- Acceptance evidence: main-only-delegation → structural unit test in `bootstrap.spec.ts`; TD-060 safety → `startup-failure-message.spec.ts`, `report-startup-failure.spec.ts`, `bootstrap.spec.ts` cleanup-before-diagnostic case, `bootstrap.e2e-spec.ts` never-create/never-listen and built-process invalid PORT/HOST/NODE_ENV, occupied port and invalid host cases; greeting removal → `app.e2e-spec.ts` and built-process cases assert 404 with real DI; successful startup log → SIGTERM startup-log case. All in the lead gate run below.
+- Development method: TD-062 order T003 → T004 followed. Characterization Green: `bootstrap.spec.ts` bind/flush ordering and cleanup cases and `test/bootstrap.e2e-spec.ts` passed before and after extraction. Red/Green (implementer): `pnpm --filter backend exec vitest run --config vitest.config.ts src/platform/bootstrap/bootstrap.spec.ts -t 'enables Nest shutdown hooks before listening'` exit 1 (`expected "vi.fn()" to be called once, but got 0 times`) → exit 0 after adding the hook. Starter removal: the implementer's sandbox denied loopback binds (`EPERM`), so Red was observed through a temporary in-process probe through the real Nest HTTP stack (`test/t004-root-probe.e2e-spec.ts`, exit 1 `expected 200 to be 404`) → exit 0 after removal; the probe was deleted and the delivered Supertest case asserts 404.
+- Validation/reviews: lead, 2026-12-03, Node v26.13.1: `pnpm lint` 0, `pnpm format:check` 0, `pnpm backend:typecheck` 0, `pnpm backend:build` 0, `pnpm backend:test` 0 (4 files, 39/39), `pnpm backend:test:e2e` 0 (6 files, 71/71), `git diff --check` 0. Independent review (separate reviewer: Antigravity CLI `gemini-4-neon-high`, high effort, read-only, no working-tree change detected) of the full current diff: APPROVED, no blocking findings; reviewer independently ran the six gates plus `git diff --check` (all exit 0; unit 4 files 39/39, E2E 6 files 71/71 including loopback binding and SIGTERM startup-log). Non-blocking: (1) initialization-failure path covered by helper specs rather than a direct `bootstrap()` rejection test — accepted, all branches tested; (2) setup-record "this sandbox" phrasing — corrected to "the implementer's sandbox" (editorial, post-review).
+- Documentation: [backend guide](../../../../apps/backend/README.md), new T004 section in the [setup record](../../setup/backend-scaffold.md#bootstrap-cleanup--t004), TD-066 delivery status in [architecture](../../architecture/002-backend-architecture.md), [foundation TDR](../../../tdrs/020-backend-foundation-setup.md) and [technical register](../../../tdrs/decisions.md); decision content unchanged. No PRD, environment-example or runtime-setting change.
+- Blockers: None.
+- Result: Completed — acceptance criteria, required checks, synchronized documentation and independent review passed; task and index set to Completed automatically under TD-063 on 2026-12-03. Blocked planning status and Ready entry above are entry history.

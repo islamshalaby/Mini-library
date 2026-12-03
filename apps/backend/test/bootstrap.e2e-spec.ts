@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
 import { afterEach, expect, it, vi } from 'vitest';
+import { bootstrap } from '../src/platform/bootstrap/bootstrap.js';
 
 let directory: string;
 const savedExitCode = process.exitCode;
@@ -43,7 +44,7 @@ it('never creates an application or invokes listen when configuration validation
     },
   );
   try {
-    await import('../src/main.js');
+    await bootstrap();
     expect(create).not.toHaveBeenCalled();
     expect(listen).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);

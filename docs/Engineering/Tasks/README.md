@@ -25,7 +25,7 @@ Backend foundation planning was approved on 2026-11-29. The plans below do not m
 | T001 | [backend/Backend workspace and scaffold](backend/T001-backend-workspace-scaffold.md) | Completed | Establish an officially generated Express/ESM backend with reproducible workspace build/run/tests. |
 | T002 | [backend/Validated runtime configuration](backend/T002-backend-runtime-configuration.md) | Completed | Load and validate runtime settings before listening through a backend-owned Zod-validated configuration provider. |
 | T003 | [backend/Lint and format](backend/T003-lint-format.md) | Completed | Enforce formatting, 500-line limits and the Nest-first import boundary. |
-| T004 | [backend/Bootstrap cleanup](backend/T004-bootstrap-cleanup.md) | Blocked | After T003, isolate safe bootstrap and remove the generator greeting. |
+| T004 | [backend/Bootstrap cleanup](backend/T004-bootstrap-cleanup.md) | Completed | After T003, isolate safe bootstrap and remove the generator greeting. |
 | T005 | [backend/Operational logging](backend/T005-logging.md) | Blocked | After T004, add redacted Pino logs and UUID request correlation. |
 | T006 | [backend/HTTP foundation](backend/T006-http-foundation.md) | Blocked | After T005, add versioning, schema validation, Problem Details and body limits. |
 | T007 | [backend/Security headers and CORS](backend/T007-security-cors.md) | Blocked | After T006, use Nest built-in headers and a validated origin allowlist. |

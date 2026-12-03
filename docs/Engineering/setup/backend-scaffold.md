@@ -252,3 +252,28 @@ The [Vitest harness](../../../apps/backend/test/lint-rules.e2e-spec.ts) uses ESL
 All six required commands ran from the repository root with the Node PATH prefix above: `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` (2 files / 32 tests), and `pnpm backend:test:e2e` (6 files / 71 tests, including 47 tooling cases after independent-review corrections). All exited 0. `pnpm format` also exited 0; its next run left existing covered files unchanged. The full original 24 E2E tests remain passing.
 
 Meaningful Red/Green cycles and actual commands are recorded in [T003's implementation record](../Tasks/backend/T003-lint-format.md#implementation-record). Additional direct CLI probes rejected a synthetic Express import (lint exit 1) and a double-quoted synthetic input (Prettier exit 1); the delivered harness retains API-based synthetic checks. No runtime settings, environment examples, bootstrap cleanup or later foundation integrations changed. Lifecycle status and independent review remain with the lead.
+
+## Bootstrap cleanup — T004
+
+The backend entry file imports and awaits `bootstrap()` from `src/platform/bootstrap/bootstrap.ts`. Bootstrap loads `AppModule` inside its startup error boundary, enables Nest shutdown hooks before listening, and flushes Nest startup logs after binding. Separate helpers select the TD-060 diagnostic and discard buffered failure logs before writing the diagnostic to stderr and setting exit code 1.
+
+The starter controller, service, and controller unit test were removed. `AppModule` imports `RuntimeConfigModule`, and `GET /` returns HTTP 404. Greeting results in earlier sections record the scaffold behavior at the time.
+
+### T004 verification
+
+Commands used Node 26.13.1 and pnpm 12.23.0 from the repository root.
+
+| Command | Observed result |
+| --- | --- |
+| `pnpm lint` | Exit 0 |
+| `pnpm format:check` | Exit 0 |
+| `pnpm backend:typecheck` | Exit 0 |
+| `pnpm backend:build` | Exit 0 |
+| `pnpm backend:test` | Exit 0, 4 files and 39 tests passed |
+| `pnpm backend:test:e2e` | Exit 0, 6 files and 71 tests passed (lead re-run in an environment permitting loopback binding). The implementer's sandbox rejected loopback listen with `EPERM` (56/71 there, identical on baseline). |
+| `git diff --check` | Exit 0 |
+
+- `pnpm --filter backend exec vitest run --config vitest.config.ts src/platform/bootstrap/bootstrap.spec.ts` passed both startup characterization cases before extraction. The focused invalid-config E2E, `pnpm --filter backend exec vitest run --config vitest.config.e2e.ts test/bootstrap.e2e-spec.ts`, passed before and after extraction.
+- `pnpm --filter backend exec vitest run --config vitest.config.ts src/platform/bootstrap/bootstrap.spec.ts -t 'enables Nest shutdown hooks before listening'` exited 1 when the hook had zero calls and exited 0 after the hook was added.
+- `pnpm --filter backend exec vitest run --config vitest.config.e2e.ts test/t004-root-probe.e2e-spec.ts` used a temporary in-process request through the real Nest HTTP stack because Supertest could not bind in the implementer's sandbox. It exited 1 with `expected 200 to be 404` before starter removal and exited 0 with both tests passing afterward. The probe was removed. The regular Supertest case and the built-process tests still use sockets.
+- `pnpm --filter backend exec vitest run --config vitest.config.e2e.ts -t '^(?!.*(built runtime startup|returns 404 for GET /))'` exited 0 with 56 passing tests and 15 socket-dependent tests skipped in that run. A separate compiled-entry probe redirected stdout and stderr to files in a disposable app layout. Invalid configuration and a sandbox-denied bind each produced exit code 1, empty stdout, and byte-exact safe stderr. The live-listener, 404 and SIGTERM startup-log checks then passed in the lead's full `pnpm backend:test:e2e` run above.
