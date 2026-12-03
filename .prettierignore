@@ -1,0 +1,13 @@
+docs/
+skills/
+.agents/
+.claude/
+.codex/
+.aws/
+**/*.md
+**/*.mdx
+pnpm-lock.yaml
+/apps/backend/dist/
+**/node_modules/
+/apps/backend/coverage/
+**/*.tsbuildinfo

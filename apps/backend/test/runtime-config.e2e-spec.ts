@@ -18,7 +18,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+  for (const key of Object.keys(process.env))
+    if (!(key in saved)) delete process.env[key];
   Object.assign(process.env, saved);
   vi.doUnmock('../src/platform/config/runtime-config.registration.js');
   vi.resetModules();
@@ -28,10 +29,16 @@ afterEach(async () => {
 /** Boots the real library registration and always disposes the testing context. */
 async function loadedSettings() {
   const fixtureRegistration = createRuntimeConfigRegistration(envFile);
-  const module = await Test.createTestingModule({ imports: [fixtureRegistration] }).compile();
+  const module = await Test.createTestingModule({
+    imports: [fixtureRegistration],
+  }).compile();
   try {
     const config = module.get(ConfigService);
-    return { PORT: config.get('PORT'), HOST: config.get('HOST'), NODE_ENV: config.get('NODE_ENV') };
+    return {
+      PORT: config.get('PORT'),
+      HOST: config.get('HOST'),
+      NODE_ENV: config.get('NODE_ENV'),
+    };
   } finally {
     await module.close();
   }
@@ -40,13 +47,26 @@ async function loadedSettings() {
 describe('runtime configuration integration', () => {
   it('loads all declared settings from an isolated optional file', async () => {
     await writeFile(envFile, 'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\n');
-    expect(await loadedSettings()).toEqual({ PORT: 3001, HOST: '0.0.0.0', NODE_ENV: 'production' });
+    expect(await loadedSettings()).toEqual({
+      PORT: 3001,
+      HOST: '0.0.0.0',
+      NODE_ENV: 'production',
+    });
   });
 
   it('uses process PORT=4000 over file PORT=3001', async () => {
     await writeFile(envFile, 'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\n');
-    Object.assign(process.env, { PORT: '4000', HOST: '127.0.0.1', NODE_ENV: 'test', FOO_UNRELATED: 'x' });
-    expect(await loadedSettings()).toEqual({ PORT: 4000, HOST: '127.0.0.1', NODE_ENV: 'test' });
+    Object.assign(process.env, {
+      PORT: '4000',
+      HOST: '127.0.0.1',
+      NODE_ENV: 'test',
+      FOO_UNRELATED: 'x',
+    });
+    expect(await loadedSettings()).toEqual({
+      PORT: 4000,
+      HOST: '127.0.0.1',
+      NODE_ENV: 'test',
+    });
   });
 
   it('rejects explicit empty process values rather than falling back to file values', async () => {
@@ -57,7 +77,9 @@ describe('runtime configuration integration', () => {
 
   it('rejects invalid file settings with safe output', async () => {
     await writeFile(envFile, 'NODE_ENV=SENTINEL_9f3k\n');
-    await expect(loadedSettings()).rejects.toThrow(/^Invalid runtime configuration: NODE_ENV: must be development, test or production$/);
+    await expect(loadedSettings()).rejects.toThrow(
+      /^Invalid runtime configuration: NODE_ENV: must be development, test or production$/,
+    );
   });
 
   it('exports the validated provider with defaults when the optional file is absent', async () => {
@@ -65,10 +87,17 @@ describe('runtime configuration integration', () => {
     vi.doMock('../src/platform/config/runtime-config.registration.js', () => ({
       runtimeConfigRegistration: fixtureRegistration,
     }));
-    const { RuntimeConfigModule } = await import('../src/platform/config/config.module.js');
+    const { RuntimeConfigModule } =
+      await import('../src/platform/config/config.module.js');
     const module = await Test.createTestingModule({
       imports: [RuntimeConfigModule],
-      providers: [{ provide: 'CONSUMER_CONFIG', useFactory: (config: ConfigService) => config, inject: [ConfigService] }],
+      providers: [
+        {
+          provide: 'CONSUMER_CONFIG',
+          useFactory: (config: ConfigService) => config,
+          inject: [ConfigService],
+        },
+      ],
     }).compile();
     try {
       const config = module.get<ConfigService>('CONSUMER_CONFIG');

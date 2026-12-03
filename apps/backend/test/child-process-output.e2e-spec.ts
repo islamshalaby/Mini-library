@@ -6,7 +6,10 @@ import { childClosed } from './child-process-output.js';
 it('waits for close after exit so trailing stdout/stderr are captured', async () => {
   const child = new EventEmitter() as ChildProcess;
   const settled = vi.fn();
-  const closed = childClosed(child).then((code) => { settled(code); return code; });
+  const closed = childClosed(child).then((code) => {
+    settled(code);
+    return code;
+  });
   child.emit('exit', 1, null);
   await Promise.resolve();
   const settledBeforeStreamsClosed = settled.mock.calls.length;
@@ -18,5 +21,7 @@ it('waits for close after exit so trailing stdout/stderr are captured', async ()
 
 it('bounds the wait when close never arrives', async () => {
   const child = new EventEmitter() as ChildProcess;
-  await expect(childClosed(child, 10)).rejects.toThrow('Child did not close in time');
+  await expect(childClosed(child, 10)).rejects.toThrow(
+    'Child did not close in time',
+  );
 });

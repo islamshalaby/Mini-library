@@ -17,6 +17,20 @@ These command names work from both the repository root (forwarding to this packa
 
 GET `/` returns `Hello World!`. Database, frontend and later integrations are separate. This is not deployment readiness.
 
+## Lint and formatting — T003
+
+Run these commands **from the repository root**:
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm lint` | ESLint recommended TypeScript rules, 500-line limit and Express import boundary |
+| `pnpm format` | Apply Nest-style Prettier formatting to backend TypeScript/JSON and root configuration |
+| `pnpm format:check` | Check the same formatting coverage without writing files |
+
+All lines count toward 500, including comments and blank lines; tests and generated source have no exemption. `express` and every `express/*` import (including `import type`) are rejected except under `apps/backend/src/platform/http/`. That exception still requires semantic Nest-first review: use platform APIs only when Nest has no equivalent. JSDoc quality and named-only Nest module imports remain review requirements.
+
+Formatting excludes documentation, Markdown, skills, agent/cloud metadata, the lockfile, dependencies and the actual output directories `apps/backend/dist/` and `apps/backend/coverage/` at the repository root. ESLint ignores those same output directories, dependencies and tsbuildinfo. Directories named `dist` or `coverage` under backend `src/` or `test/` remain linted and format-checked. The [rule harness](test/lint-rules.e2e-spec.ts) runs with `pnpm backend:test:e2e` and uses synthetic in-memory code, not delivered feature fixtures. See the [setup record](../../docs/Engineering/setup/backend-scaffold.md#lint-and-formatting--t003) for pins, compatibility, rule examples and validation evidence.
+
 ## Runtime configuration — T002
 
 The optional [`.env`](./.env.example) belongs in `apps/backend/`; copy [`.env.example`](./.env.example) if needed. It is resolved relative to the application module, not the current working directory, including compiled startup from any directory. Process variables override file entries. The real `.env` and `.env.*` files are ignored; `.env.example` is tracked.

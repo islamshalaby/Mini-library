@@ -62,7 +62,7 @@ Owner answer, 2026-12-01 conversation: always use NestJS abstractions when avail
 
 Only where Nest has no equivalent may platform (Express) APIs/types be used, and only within `apps/backend/src/platform/http/`; never feature modules. There is no blanket exception for other platform directories or a substitute Express Request type in feature contracts.
 
-[T003](../Engineering/Tasks/backend/T003-lint-format.md) plans ESLint flat config + typescript-eslint + Prettier in Nest style, workspace lint/format scripts, `max-lines` 500 and `no-restricted-imports` for `express` outside platform/http. Meaningful JSDoc still needs semantic review. Approval supersedes TDR-020's earlier unapproved-tool exclusion only for this named scope; no tools are installed by this decision.
+[T003](../Engineering/Tasks/backend/T003-lint-format.md) implemented ESLint flat config + typescript-eslint + Prettier in Nest style, workspace lint/format scripts, `max-lines` 500 and `no-restricted-imports` for `express` (including type-only imports and all subpaths) outside platform/http on 2026-12-03; see the [setup record](../Engineering/setup/backend-scaffold.md#lint-and-formatting--t003). Meaningful JSDoc still needs semantic review. Historically, approval superseded TDR-020's earlier unapproved-tool exclusion only for this named scope; the decision itself installed no tools.
 
 Historical enforcement questions about counting and tool choice are resolved for this scope by max-lines without skip exemptions and the named tool set. Generated-file exemptions remain unapproved; do not silently add them. No separate JSDoc plugin or security-certification claim is approved.
 

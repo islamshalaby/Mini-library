@@ -202,3 +202,53 @@ Supersedes the initial T002 logger behavior and test evidence where noted. Owner
 | `git diff --check` | Exit 0 |
 
 The first logging regression test failed on empty successful-start output, then passed with bootstrap-only buffering. Leading-zero tests failed for 080/0080/065535 (00 already failed the range check), then all passed with canonical full matching and no whitespace refine. HTTP provider coverage first failed because the whole module was mocked; fixture-only registration isolation made it Green. The close-helper test first settled at exit before streams closed, then passed when observing close with a timeout. Additional no-create/no-listen coverage and test-harness refactors preserve already-correct runtime behavior; no manufactured Reds. Successful-start output assertions also stop and await child close before reading captured logs.
+
+## Lint and formatting — T003
+
+Verified on **2026-12-03** (Africa/Cairo), using Node 26.13.1 and pnpm 12.23.0. All four tools are exact-pinned root workspace devDependencies in the [root manifest](../../../package.json), with resolution in the existing [lockfile](../../../pnpm-lock.yaml). No other direct dependency or TypeScript version changed, and no additional lint/format package was selected.
+
+| Package | Latest stable / installed | Official registry source / compatibility evidence |
+| --- | --- | --- |
+| eslint | 10.16.0 | [Registry](https://registry.npmjs.org/eslint/10.16.0): Node ^20.19.0 or ^22.13.0 or >=24 |
+| @eslint/js | 10.0.1 | [Registry](https://registry.npmjs.org/@eslint/js/10.0.1): same Node range; eslint ^10.0.0 peer |
+| typescript-eslint | 8.74.0 | [Registry](https://registry.npmjs.org/typescript-eslint/8.74.0): Node ^18.18.0 or ^20.9.0 or >=21.1.0; eslint ^8.57.0 or ^9.0.0 or ^10.0.0; TypeScript >=4.8.4 <6.1.0 |
+| prettier | 3.10.1 | [Registry](https://registry.npmjs.org/prettier/3.10.1): Node >=14 |
+
+Executed release checks were `pnpm view eslint version`, `pnpm view @eslint/js version`, `pnpm view typescript-eslint version`, and `pnpm view prettier version`. Compatibility checks were `pnpm view eslint@10.16.0 engines --json`, `pnpm view @eslint/js@10.0.1 engines peerDependencies --json`, `pnpm view typescript-eslint@8.74.0 engines peerDependencies --json`, and `pnpm view prettier@3.10.1 engines --json`. Node 26.13.1, ESLint 10.16.0 and the existing approved TypeScript 6.0.3 satisfy these constraints; the historical TypeScript exception remains unchanged.
+
+The worker's initial `pnpm add -Dw --save-exact eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 prettier@3.10.1` exited 1 because its sandbox could not lock the pnpm store (`ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK`, read-only filesystem). The lead performed the installation successfully (exit 0) on 2026-12-03; the worker did not retry installation. pnpm expanded the existing engines object formatting and resolved the optional Prettier peers of Nest CLI/schematics without changing their versions. The worker then ran `pnpm backend:typecheck` successfully before implementation.
+
+### Commands and coverage
+
+Run from the repository root, with the approved Node selected:
+
+```bash
+export PATH=$HOME/.nvm/versions/node/v26.13.1/bin:$PATH
+pnpm lint
+pnpm format
+pnpm format:check
+```
+
+[ESLint flat config](../../../eslint.config.mjs) composes `@eslint/js` recommended and non-type-checked typescript-eslint recommended rules. The existing compiler remains TypeScript; no alternative compiler or additional directly selected parser was introduced. `typescript-eslint` brings `@typescript-eslint/parser` transitively. Backend TypeScript sources, tests and configurations plus the root ESLint configuration are linted. ESM and Nest-style TypeScript decorators are covered by the executable harness. Output ignores are scoped to `apps/backend/dist/**` and `apps/backend/coverage/**`; dependencies (`**/node_modules/**`) and tsbuildinfo remain ignored. Directories named `dist` or `coverage` under backend `src/` and `test/` remain linted.
+
+- `max-lines` is an error at 500, with `skipBlankLines: false` and `skipComments: false`. No generated/test/HTTP exception exists. A 500-line synthetic file passes; adding line 501 fails.
+- Core `no-restricted-imports` rejects `express` and `express/*`, including type-only imports. The sole directory exception is `apps/backend/src/platform/http/**`; other platform directories and features remain restricted. Nest-first semantics within HTTP still require review.
+- [Prettier configuration](../../../.prettierrc.json) uses `singleQuote: true` and `trailingComma: "all"`. `format` writes and `format:check` checks backend TS/JSON and root JS/MJS/CJS/JSON/YAML configurations. The [ignore file](../../../.prettierignore) excludes docs, skills, `.agents`, `.claude`, `.codex`, `.aws`, Markdown/MDX, the lockfile, repository-root `apps/backend/dist/` and `apps/backend/coverage/`, node_modules and tsbuildinfo. Backend `src/` and `test/` directories named `dist` or `coverage` remain format-checked. Documentation is edited deliberately, never reformatted by these commands.
+
+Synthetic import examples (not delivered feature fixtures):
+
+```ts
+// Rejected outside apps/backend/src/platform/http/:
+import express from 'express';
+import type { Request } from 'express';
+import { Router } from 'express/lib/router';
+// The same imports pass the lint boundary inside that directory only.
+```
+
+The [Vitest harness](../../../apps/backend/test/lint-rules.e2e-spec.ts) uses ESLint's Node API against the real root config (`lintText` with virtual file paths), Prettier's API with synthetic code, ignore-coverage checks and workspace-command wiring assertions. It writes no feature fixture files. All existing source/test/config TypeScript changes exactly match Prettier normalization of their prior contents (12 files), preserving runtime logic. TD-048 audit found named-only Nest module imports; TD-018 audit found meaningful JSDoc for the starter service/controller, bootstrap and configuration operations; no audit corrections were needed.
+
+### T003 verification
+
+All six required commands ran from the repository root with the Node PATH prefix above: `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` (2 files / 32 tests), and `pnpm backend:test:e2e` (6 files / 71 tests, including 47 tooling cases after independent-review corrections). All exited 0. `pnpm format` also exited 0; its next run left existing covered files unchanged. The full original 24 E2E tests remain passing.
+
+Meaningful Red/Green cycles and actual commands are recorded in [T003's implementation record](../Tasks/backend/T003-lint-format.md#implementation-record). Additional direct CLI probes rejected a synthetic Express import (lint exit 1) and a double-quoted synthetic input (Prettier exit 1); the delivered harness retains API-based synthetic checks. No runtime settings, environment examples, bootstrap cleanup or later foundation integrations changed. Lifecycle status and independent review remain with the lead.

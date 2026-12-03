@@ -19,12 +19,16 @@ describe('AppController (e2e)', () => {
     for (const key of ['PORT', 'HOST', 'NODE_ENV']) delete process.env[key];
     directory = await mkdtemp(join(tmpdir(), 'minilib-http-'));
     // Keep the real module/provider; isolate only its environment-file registration.
-    const fixtureRegistration = createRuntimeConfigRegistration(join(directory, '.env'));
+    const fixtureRegistration = createRuntimeConfigRegistration(
+      join(directory, '.env'),
+    );
     vi.doMock('../src/platform/config/runtime-config.registration.js', () => ({
       runtimeConfigRegistration: fixtureRegistration,
     }));
     const { AppModule } = await import('../src/app.module.js');
-    const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
     app = moduleFixture.createNestApplication();
     await app.init();
   });
@@ -36,13 +40,17 @@ describe('AppController (e2e)', () => {
   });
 
   it('/ (GET)', () => {
-    return agent(app!.getHttpServer()).get('/').expect(200).expect('Hello World!');
+    return agent(app!.getHttpServer())
+      .get('/')
+      .expect(200)
+      .expect('Hello World!');
   });
 
   afterEach(async () => {
     await app?.close();
     app = undefined;
-    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    for (const key of Object.keys(process.env))
+      if (!(key in saved)) delete process.env[key];
     Object.assign(process.env, saved);
     vi.doUnmock('../src/platform/config/runtime-config.registration.js');
     vi.resetModules();

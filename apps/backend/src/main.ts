@@ -1,7 +1,10 @@
 import { ConsoleLogger, Logger, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import { RuntimeConfigValidationError, type RuntimeConfig } from './platform/config/runtime-config.validation.js';
+import {
+  RuntimeConfigValidationError,
+  type RuntimeConfig,
+} from './platform/config/runtime-config.validation.js';
 
 /**
  * Validates before listening and binds only the provider's normalized HOST/PORT.
@@ -17,17 +20,25 @@ async function bootstrap(): Promise<void> {
     const { AppModule } = await import('./app.module.js');
     // Do not auto-flush initialization or bind errors: they may contain inputs.
     app = await NestFactory.create(AppModule, {
-      bufferLogs: true, autoFlushLogs: false, abortOnError: false,
+      bufferLogs: true,
+      autoFlushLogs: false,
+      abortOnError: false,
     });
     const config = app.get(ConfigService<RuntimeConfig, true>);
     binding = true;
-    await app.listen(config.get('PORT', { infer: true }), config.get('HOST', { infer: true }));
+    await app.listen(
+      config.get('PORT', { infer: true }),
+      config.get('HOST', { infer: true }),
+    );
     app.useLogger(logger);
     app.flushLogs();
   } catch (error: unknown) {
-    const message = error instanceof RuntimeConfigValidationError ? error.message
-      : binding ? 'Startup failed: unable to bind HTTP listener (HOST/PORT).'
-        : 'Startup failed: unable to initialize application.';
+    const message =
+      error instanceof RuntimeConfigValidationError
+        ? error.message
+        : binding
+          ? 'Startup failed: unable to bind HTTP listener (HOST/PORT).'
+          : 'Startup failed: unable to initialize application.';
     await app?.close().catch(() => undefined);
     // Discard buffered failure/cleanup logs under a disabled sink, then restore it.
     Logger.overrideLogger(false);

@@ -2,7 +2,9 @@
   "name": "mini-library",
   "private": true,
   "type": "module",
-  "engines": { "node": "26.13.1" },
+  "engines": {
+    "node": "26.13.1"
+  },
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "backend:dev": "pnpm --filter backend backend:dev",
@@ -10,6 +12,15 @@
     "backend:start": "pnpm --filter backend backend:start",
     "backend:typecheck": "pnpm --filter backend backend:typecheck",
     "backend:test": "pnpm --filter backend backend:test",
-    "backend:test:e2e": "pnpm --filter backend backend:test:e2e"
+    "backend:test:e2e": "pnpm --filter backend backend:test:e2e",
+    "lint": "eslint \"apps/backend/**/*.ts\" eslint.config.mjs",
+    "format": "prettier --write \"apps/backend/**/*.{ts,json}\" \"*.{js,mjs,cjs,json,yaml,yml}\" \".prettierrc.json\"",
+    "format:check": "prettier --check \"apps/backend/**/*.{ts,json}\" \"*.{js,mjs,cjs,json,yaml,yml}\" \".prettierrc.json\""
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "typescript-eslint": "8.74.0"
   }
 }
