@@ -15,7 +15,11 @@ These command names work from both the repository root (forwarding to this packa
 | `pnpm backend:test` | Unit tests under `src/` only |
 | `pnpm backend:test:e2e` | Builds first, then runs integration, HTTP and built-process tests under `test/` only |
 
-The entry file imports and awaits `bootstrap()` from `src/platform/bootstrap/bootstrap.ts`. Bootstrap owns configuration evaluation, startup diagnostics and Nest shutdown hooks. The starter greeting was removed in T004. `GET /` returns HTTP 404. Database, frontend and later integrations are separate. This is not deployment readiness.
+Under T010 (TD-072), `main.ts` exports `bootstrap()` and runs it only when Node executes it as the entrypoint. Inside `runStartupSafely`, bootstrap creates the Nest application, configures shutdown hooks, listens on the validated address, then activates the logger and flushes buffered logs. [Backend entrypoint](src/main.ts)
+
+The application stages, safe runner, and entrypoint guard live in `src/platform/bootstrap/`. [Application stages](src/platform/bootstrap/application-stages.ts) · [Safe runner](src/platform/bootstrap/run-startup-safely.ts) · [Entrypoint guard](src/platform/bootstrap/run-if-main-module.ts)
+
+The E2E suite imports `bootstrap()` explicitly and reuses `configureApplication()` when creating the test app. `GET /` returns HTTP 404 following T004's starter removal.
 
 ## Lint and formatting — T003
 

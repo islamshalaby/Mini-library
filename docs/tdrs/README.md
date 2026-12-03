@@ -2,7 +2,7 @@
 
 Created: 2026-11-24.
 
-Last updated: 2026-11-29.
+Last updated: 2026-12-03.
 
 This directory records requirements, alternatives, rationale, and approval status. Product requirements live in [PRDs](../prds/README.md); technical decisions do not change product rules without approval.
 
@@ -88,7 +88,7 @@ Design sessions/authentication/admin permissions, API documentation, mail delive
 
 Owner answer, 2026-12-01 conversation approves TD-064–TD-071 in the [register](decisions.md): Nest-first, lint/format, clean bootstrap, operational logging, versioned HTTP/Problem Details/StandardSchemaValidationPipe, CORS/body-limit settings, local fail-fast Prisma/PostgreSQL and Terminus health. TD-029 is now Approved: Nest built-in security headers, no Helmet; its prior proposal history is retained. Frontend HTML/session credentials stay separate.
 
-[T003–T009](../Engineering/Tasks/README.md) are approved plans, not implementations. T003 is Ready; T004–T009 are Blocked solely on predecessor delivery in the owner-approved construction order. T004 is linked follow-up to the newly reported problem after Completed T002, not a history rewrite. [TDR-020](020-backend-foundation-setup.md) labels LOG_LEVEL/CORS_ORIGINS/BODY_LIMIT/DATABASE_URL as approved-planned; only the original runtime settings are implemented. No business Prisma models/tables/migrations are planned in T008; actual startup/E2E will require its isolated Compose PostgreSQL. PRDs/ERD need no updates because no product rules or business schema change.
+[T003–T009](../Engineering/Tasks/README.md) were approved as plans on 2026-12-01. As of 2026-12-03, T003, T004 and T010 are Completed; following an owner-reported bootstrap maintainability issue after T004, the owner approved TD-072 (superseding TD-066's entry/bootstrap structure while preserving T004's Completed history) and added linked task [T010](../Engineering/Tasks/backend/T010-bootstrap-stage-composition.md) (Completed 2026-12-03) before T005 in the updated TD-062 sequence `T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009`. T005–T009 remain Blocked solely on predecessor delivery. [TDR-020](020-backend-foundation-setup.md) labels LOG_LEVEL/CORS_ORIGINS/BODY_LIMIT/DATABASE_URL as approved-planned; only the original runtime settings are implemented. No business Prisma models/tables/migrations are planned in T008; actual startup/E2E will require its isolated Compose PostgreSQL. PRDs/ERD need no updates because no product rules or business schema change.
 
 ## Approved ERD Summary
 

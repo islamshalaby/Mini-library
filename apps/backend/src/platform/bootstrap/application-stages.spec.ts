@@ -1,0 +1,88 @@
+import { ConsoleLogger, type INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { NestFactory } from '@nestjs/core';
+import { afterEach, expect, it, vi } from 'vitest';
+import {
+  activateStartupLogger,
+  configureApplication,
+  createApplication,
+  startHttpServer,
+} from './application-stages.js';
+
+const { loadAppModule, AppModule } = vi.hoisted(() => ({
+  loadAppModule: vi.fn(),
+  AppModule: class AppModule {},
+}));
+vi.mock('../../app.module.js', () => {
+  loadAppModule();
+  return { AppModule };
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+it('loads AppModule on demand and creates Nest with buffered startup logs', async () => {
+  const app = {} as INestApplication;
+  const create = vi.spyOn(NestFactory, 'create').mockResolvedValue(app);
+  expect(loadAppModule).not.toHaveBeenCalled();
+
+  expect(await createApplication()).toBe(app);
+
+  expect(loadAppModule).toHaveBeenCalledBefore(create);
+  expect(create).toHaveBeenCalledExactlyOnceWith(AppModule, {
+    bufferLogs: true,
+    autoFlushLogs: false,
+    abortOnError: false,
+  });
+});
+
+it('enables Nest shutdown hooks on the supplied application', () => {
+  const enableShutdownHooks = vi.fn();
+  const app = { enableShutdownHooks } as unknown as INestApplication;
+
+  configureApplication(app);
+
+  expect(enableShutdownHooks).toHaveBeenCalledExactlyOnceWith();
+});
+
+it('gets the validated bind address and awaits the HTTP listener in the bind phase', async () => {
+  const getSetting = vi.fn((key: string) =>
+    key === 'PORT' ? 4000 : '127.0.0.1',
+  );
+  const get = vi.fn().mockReturnValue({ get: getSetting });
+  const listening = vi.fn();
+  const listen = vi.fn(async () => {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    listening();
+  });
+  const bind = vi.fn(async (startListener: () => Promise<unknown>) => {
+    await startListener();
+  });
+  const app = { get, listen } as unknown as INestApplication;
+
+  await startHttpServer(app, bind);
+
+  expect(get).toHaveBeenCalledExactlyOnceWith(ConfigService);
+  expect(get).toHaveBeenCalledBefore(bind);
+  expect(getSetting.mock.calls).toEqual([
+    ['PORT', { infer: true }],
+    ['HOST', { infer: true }],
+  ]);
+  expect(bind).toHaveBeenCalledBefore(listen);
+  expect(listen).toHaveBeenCalledExactlyOnceWith(4000, '127.0.0.1');
+  expect(listening).toHaveBeenCalledOnce();
+});
+
+it('installs the startup logger before flushing buffered logs', () => {
+  const useLogger = vi.fn();
+  const flushLogs = vi.fn();
+  const app = { useLogger, flushLogs } as unknown as INestApplication;
+  const logger = new ConsoleLogger();
+
+  activateStartupLogger(app, logger);
+
+  expect(useLogger).toHaveBeenCalledExactlyOnceWith(logger);
+  expect(flushLogs).toHaveBeenCalledExactlyOnceWith();
+  expect(useLogger).toHaveBeenCalledBefore(flushLogs);
+});

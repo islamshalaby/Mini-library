@@ -43,7 +43,7 @@ Owner answer, 2026-12-01 conversation approves [T005](../Engineering/Tasks/backe
 
 Accept incoming `X-Request-Id` only if it is a valid UUID; otherwise generate a UUID. Echo it in the response and use the same ID in logs and TD-068 Problem Details. Redact authorization, cookie, password and token fields as `[Redacted]`; cover applicable nested serializer paths and avoid whole-body logging. Never expose secrets through error logging. No audit-storage choice follows from this approval.
 
-Platform/bootstrap uses the official `bufferLogs` + `app.useLogger(app.get(Logger))` pattern. Preserve TD-060 failure-before-listening and safe init/bind diagnostics, including failures before the logger provider exists; raw framework startup failures must not be flushed with secrets. Main stays delegation-only. Nest-first applies; unavoidable platform request bridges live only in platform/http, not logging or features. This is approved-planned and not installed/configured yet.
+Platform/bootstrap uses the official `bufferLogs` + `app.useLogger(app.get(Logger))` pattern (wired through the startup logger stage under TD-072). Preserve TD-060 failure-before-listening and safe init/bind diagnostics, including failures before the logger provider exists; raw framework startup failures must not be flushed with secrets. `main.ts` stays a concise stage-composing `bootstrap()` with no manual logger juggling or raw process handling. Nest-first applies; unavoidable platform request bridges live only in platform/http, not logging or features. This is approved-planned and not installed/configured yet.
 
 ## Remaining Design
 

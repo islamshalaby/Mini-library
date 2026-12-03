@@ -64,7 +64,7 @@ Registration files must not import their consumer module, avoiding cycles. Final
 - Integration modules export required providers/tokens or re-export imported modules as appropriate. Consumers import the module and inject its exported service.
 - Importing DatabaseModule in AppModule does not automatically expose it to every feature. Each consumer imports its dependency unless an intentional justified global mechanism exists.
 - Consumers do not recreate connections or Prisma Clients. Manage a shared provider per backend process.
-- Pure libraries/helpers do not require modules merely for use. Historical T002 put startup/lifecycle wiring in main. TD-066, delivered by T004, limits main to importing and invoking named bootstrap. Tested platform/bootstrap owns orchestration, not feature integration setup; TD-060 safety remains unchanged.
+- Pure libraries/helpers do not require modules merely for use. Historical T002 put imperative startup/lifecycle wiring in main, and historical TD-066 (delivered by T004) moved that imperative `bootstrap()` into `platform/bootstrap/bootstrap.ts`. Current **TD-072** (2026-12-03, delivered by T010) returns a concise exported `bootstrap()` to `main.ts` composed strictly of named stage calls inside an isolated safe startup boundary (`runStartupSafely`), while tested `platform/bootstrap/` owns cohesive stage functions (including reusable `configureApplication(app)`), safe failure/boundary plumbing, and direct-entrypoint detection — not feature integration setup; TD-060 safety remains unchanged.
 
 ## 2. NestJS Foundations
 
@@ -78,8 +78,8 @@ Paths are relative to `apps/backend/`; documentation does not create them.
 
 | Path | Responsibility |
 | --- | --- |
-| `src/main.ts` | Only import and invoke named bootstrap (TD-066, delivered by T004) |
-| `src/platform/bootstrap/` | Tested startup orchestration, safe failure and lifecycle, with JSDoc (TD-066, delivered by T004) |
+| `src/main.ts` | Concise exported `bootstrap()` composing named `platform/bootstrap/` stage calls inside `runStartupSafely` with guarded direct execution (TD-072, delivered by T010; historical T004 delegation to `platform/bootstrap/bootstrap.ts` superseded) |
+| `src/platform/bootstrap/` | Tested cohesive startup-stage functions (`createApplication`, reusable `configureApplication`, `startHttpServer`, `activateStartupLogger`), safe startup boundary/failure helpers, and entrypoint guard, with JSDoc (TD-072, delivered by T010; files `application-stages.ts`, `run-startup-safely.ts`, `run-if-main-module.ts`, `startup-failure-message.ts`, `report-startup-failure.ts`) |
 | `src/platform/http/` | Planned HTTP setup, APP_PIPE/APP_FILTER and only permitted no-equivalent platform API/type bridge |
 | `src/platform/health/` | Planned Terminus liveness/readiness, using shared database provider |
 | `src/app.module.ts` | Compose ready named modules |
@@ -106,15 +106,15 @@ Loan-related money initially remains in circulation: return freezes the fine and
 | `http/` | Planned HttpModule | Nest StandardSchemaValidationPipe APP_PIPE, Problem Details APP_FILTER, prefix/versioning, parsers, security headers/CORS and HTTP bridges |
 | `health/` | Planned HealthModule | @nestjs/terminus process liveness and shared DB readiness |
 
-`RuntimeConfigModule` and its runtime-only setup are delivered under TD-060. TD-064–TD-071 approve the bootstrap responsibilities delivered by T004 and the planned HTTP, LoggingModule, DatabaseModule and HealthModule responsibilities below; cache/mail/rate-limiting wrapper details remain proposals. Redis, sessions/credentials, mail provider and their operational configuration remain for their areas.
+`RuntimeConfigModule` and its runtime-only setup are delivered under TD-060. TD-064–TD-072 approve the bootstrap responsibilities delivered by T004 and T010 and the planned HTTP, LoggingModule, DatabaseModule and HealthModule responsibilities below; cache/mail/rate-limiting wrapper details remain proposals. Redis, sessions/credentials, mail provider and their operational configuration remain for their areas.
 
-### Approved Foundation Continuation — TD-064–TD-071
+### Approved Foundation Continuation — TD-064–TD-072
 
-Owner answer, 2026-12-01 conversation: complete scaffolding in [T003–T009 order](../Tasks/README.md). At planning, the additions below were approved and pending implementation. T003 was Ready and later tasks were Blocked only on predecessor delivery. Preserve Completed T002; T004 addresses the newly reported entry-file problem through TD-063.
+Owner answers, 2026-12-01 and 2026-12-03 conversations: complete scaffolding in [T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009 order](../Tasks/README.md). T003, T004 and T010 are Completed; T005–T009 remain Blocked only on predecessor delivery. Preserve Completed T002 and T004; T004 and T010 are linked TD-063 cycles for owner-reported issues after prior completions.
 
 Use NestJS abstractions whenever available: route parameter decorators (`@Body`, `@Param`, `@Query`, `@Headers`, `@Ip`), createParamDecorator, ExecutionContext/ArgumentsHost, HttpAdapterHost, HttpException family, Nest Logger interface, ConfigService, APP_* providers, lifecycle hooks, enableShutdownHooks and @nestjs/testing. Only when Nest has no equivalent may platform/Express APIs or types appear, exclusively in platform/http and never feature modules. Inner domain/application code remains framework-independent. T003 enforces restricted Express imports and the 500-line rule with ESLint flat config/typescript-eslint, plus Nest-style Prettier; JSDoc remains mandatory.
 
-T004 delivered the few-line named bootstrap invocation in main under TD-066. Platform/bootstrap owns tested orchestration and safe failures; no raw process handling, dynamic import, Logger juggling or binding flags remain in main. Preserve configuration evaluation inside the safe boundary and TD-060 no-value diagnostics/fail-before-listen/bind-failure behavior. Once logging exists, use official nestjs-pino bufferLogs + app.useLogger(app.get(Logger)); module-owned APP_* providers replace global enhancer wiring in main.
+Historically, T004 delivered a delegation-only `main.ts` under TD-066. On 2026-12-03, **TD-072** (delivered by T010) superseded TD-066's entry/bootstrap structure: `main.ts` defines and exports the concise `bootstrap()` composed strictly of cohesive named stage functions inside an isolated safe startup boundary (`runStartupSafely`), guarded for direct execution so tests import `bootstrap` without side effects. Tested `platform/bootstrap/` owns stage implementations (`createApplication`, reusable `configureApplication` for runtime and E2E tests, `startHttpServer`, `activateStartupLogger`), safe failure/boundary plumbing, and entrypoint detection; no raw process handling, dynamic import, `NestFactory.create` options, `ConfigService` reads, `Logger` juggling, `try/catch`, or binding flags appear in `main.ts`. Preserve configuration evaluation inside the safe boundary and TD-060 no-value diagnostics/fail-before-listen/bind-failure behavior. Once logging exists, use official nestjs-pino `bufferLogs` + `app.useLogger(app.get(Logger))`; module-owned `APP_*` providers replace global enhancer wiring in `main.ts`.
 
 LoggingModule owns Pino registration (pretty development/JSON otherwise), validated LOG_LEVEL default info, UUID X-Request-Id acceptance/generation/echo and redaction. HTTP uses that identity in RFC 9457 errors with requestId/errors extensions, hides internal 5xx details, applies built-in Zod StandardSchemaValidationPipe and global api prefix/URI v1. Named HTTP setup uses Nest useBodyParser for both JSON/urlencoded BODY_LIMIT, useSecurityHeaders (no Helmet) and enableCors with validated CORS_ORIGINS. New settings remain backend-private; see [TDR-020](../../tdrs/020-backend-foundation-setup.md).
 

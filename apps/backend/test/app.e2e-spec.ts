@@ -7,6 +7,7 @@ import type { INestApplication } from '@nestjs/common';
 import { agent } from 'supertest';
 import type { App } from 'supertest/types.js';
 import { vi } from 'vitest';
+import { configureApplication } from '../src/platform/bootstrap/application-stages.js';
 import { createRuntimeConfigRegistration } from '../src/platform/config/runtime-config.loader.js';
 
 describe('AppModule (e2e)', () => {
@@ -30,6 +31,7 @@ describe('AppModule (e2e)', () => {
       imports: [AppModule],
     }).compile();
     app = moduleFixture.createNestApplication();
+    configureApplication(app);
     await app.init();
   });
 

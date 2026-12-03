@@ -40,13 +40,13 @@ Headers/origin admission have no database connections, queries, schema, migratio
 
 ### Technical steps
 
-Construction-order rationale under TD-062: reuse owner-approved T003 → T004 → T005 → T006 → T007 → T008 → T009. T006 first establishes request/errors and HTTP setup so headers and CORS can be checked on normal and failure responses without duplicating bootstrap policy.
+Construction-order rationale under TD-062: reuse owner-approved T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009. T006 first establishes request/errors and HTTP setup so headers and CORS can be checked on normal and failure responses without duplicating bootstrap policy.
 
 1. Revalidate T006 delivery and installed Nest's built-in `useSecurityHeaders(options)` signature/defaults (helmet-8-compatible options). No Helmet install and no duplicated header middleware. Any future dependency change still follows TD-058; no version is selected here.
 2. Extend [runtime schema](../../../../apps/backend/src/platform/config/runtime-config.validation.ts) with CORS_ORIGINS as a validated origin allowlist, default empty. Document the environment representation and normalization in implementation examples; validate origin entries rather than accepting wildcard/reflected arbitrary origins. Malformed settings fail before listening with names/fixed reasons and no input dump; preserve TD-060 precedence and private schema ownership.
 3. Extend planned `apps/backend/src/platform/http/configure-http.ts` with `app.useSecurityHeaders()` and `app.enableCors(...)` from validated ConfigService values. Ensure an empty list grants no cross-origin access and explicit matches alone receive allow-origin headers. Do not activate credentials or claim CORS replaces auth/CSRF.
 4. Drive actual and preflight requests, missing Origin, denied/allowed origins and error responses through real Nest HTTP tests. Check relevant built-in defaults against the installed API and preserve their intended values; do not disable CSP globally to bypass a test. Frontend HTML policy remains separate.
-5. Extend [environment example](../../../../apps/backend/.env.example), [setup record](../../setup/backend-scaffold.md) and backend instructions at implementation with CORS_ORIGINS format/examples, default deny, and deferred credentials. Preserve JSDoc, 500-line limits, named-only module imports and main delegation.
+5. Extend [environment example](../../../../apps/backend/.env.example), [setup record](../../setup/backend-scaffold.md) and backend instructions at implementation with CORS_ORIGINS format/examples, default deny, and deferred credentials. Preserve JSDoc, 500-line limits, named-only module imports and TD-072 stage-composed `main.ts` bootstrap.
 
 ### Documentation synchronization
 

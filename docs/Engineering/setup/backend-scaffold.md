@@ -277,3 +277,42 @@ Commands used Node 26.13.1 and pnpm 12.23.0 from the repository root.
 - `pnpm --filter backend exec vitest run --config vitest.config.ts src/platform/bootstrap/bootstrap.spec.ts -t 'enables Nest shutdown hooks before listening'` exited 1 when the hook had zero calls and exited 0 after the hook was added.
 - `pnpm --filter backend exec vitest run --config vitest.config.e2e.ts test/t004-root-probe.e2e-spec.ts` used a temporary in-process request through the real Nest HTTP stack because Supertest could not bind in the implementer's sandbox. It exited 1 with `expected 200 to be 404` before starter removal and exited 0 with both tests passing afterward. The probe was removed. The regular Supertest case and the built-process tests still use sockets.
 - `pnpm --filter backend exec vitest run --config vitest.config.e2e.ts -t '^(?!.*(built runtime startup|returns 404 for GET /))'` exited 0 with 56 passing tests and 15 socket-dependent tests skipped in that run. A separate compiled-entry probe redirected stdout and stderr to files in a disposable app layout. Invalid configuration and a sandbox-denied bind each produced exit code 1, empty stdout, and byte-exact safe stderr. The live-listener, 404 and SIGTERM startup-log checks then passed in the lead's full `pnpm backend:test:e2e` run above.
+
+## Bootstrap stage composition — T010
+
+`main.ts` exports `bootstrap()` and awaits the direct-entrypoint guard. Bootstrap creates the application, registers it with the safe runner for cleanup, applies Nest shutdown hooks, waits for the validated HTTP bind, then activates the logger and flushes the buffered logs. The invalid-configuration E2E case imports `bootstrap()` from `main.ts`, and the real AppModule E2E case applies `configureApplication(app)` before `app.init()`. [Backend entrypoint](../../../apps/backend/src/main.ts)
+
+- `application-stages.ts` owns `createApplication`, `configureApplication`, `startHttpServer`, and `activateStartupLogger`. `createApplication()` dynamically imports `AppModule` inside the safe runner, so validation failures can be handled before application creation. [Application stages](../../../apps/backend/src/platform/bootstrap/application-stages.ts)
+- `run-startup-safely.ts` provides the callback with a fallback logger, `registerApp(app)`, and `bind(listen)`. Resolving the `ConfigService` provider is part of initialization. The bind wrapper records the phase and awaits the listener. On failure, the runner awaits any registered app's cleanup, then uses the existing TD-060 helpers to discard buffered output and emit the value-free diagnostic. [Safe startup runner](../../../apps/backend/src/platform/bootstrap/run-startup-safely.ts)
+- `run-if-main-module.ts` compares real paths, including symlink targets. Nest CLI 12.0.15 constructs its child script path from the output directory and extensionless entry filename in `@nestjs/cli/actions/start.action.js` (`spawnChildProcess`). The guard checks the exact path first and tries its `.js` sibling if an extensionless path is missing. [Entrypoint guard](../../../apps/backend/src/platform/bootstrap/run-if-main-module.ts)
+
+### T010 verification
+
+Commands ran from the repository root with Node v26.13.1 and pnpm 12.23.0. Baseline lint, format check, typecheck, build and unit gates exited 0, with 39 unit tests in four files. Baseline E2E exited 1 with 56 of 71 tests passing in the implementer's sandbox. Loopback socket binding was denied with `EPERM`.
+
+| Command | Observed result |
+| --- | --- |
+| `pnpm lint` | Exit 0 |
+| `pnpm format:check` | Exit 0 |
+| `pnpm backend:typecheck` | Exit 0 |
+| `pnpm backend:build` | Exit 0 |
+| `pnpm backend:test` | Exit 0, 7 files and 53 tests passed |
+| `pnpm backend:test:e2e` | Exit 1 in the implementer's sandbox. 56 passed, 15 failed across 6 files, with 12 reported errors. The failing case names and counts match the baseline loopback `EPERM` run. |
+| `pnpm --filter backend exec vitest run --config vitest.config.e2e.ts test/bootstrap.e2e-spec.ts` | Exit 0, 1 file and 1 test passed. The invalid `.env` case checks exact stderr, exit code 1, and zero create/listen calls. |
+| `pnpm --filter backend exec vitest run --config vitest.config.e2e.ts test/app.e2e-spec.ts -t 'boots the real runtime configuration provider through AppModule'` | Exit 0, 1 test passed. The filter selected the DI case. |
+| `env -u HOST -u NODE_ENV PORT=SENTINEL_9f3k pnpm backend:start` | Exit 1 with the safe PORT diagnostic and pnpm's command-failure output. |
+| `timeout 8s env -u HOST -u NODE_ENV PORT=SENTINEL_9f3k pnpm backend:dev` | Compiled with zero errors. The child printed the safe PORT diagnostic and exited 1. The timeout stopped watch mode with exit 124. |
+| `git diff --check` | Exit 0 |
+
+TD-061 focused runs used `pnpm --filter backend exec vitest run --config vitest.config.ts` with one of the paths below. Each cycle first exited 1 at its behavioral or structural assertion, then exited 0 after the change.
+
+| Spec path | Red cases and Green counts |
+| --- | --- |
+| `src/platform/bootstrap/run-startup-safely.spec.ts` | Buffer attachment, pre-registration diagnostic, cleanup before the init diagnostic, bind diagnostic. Green counts were 1, 2, 3, and 4. |
+| `src/platform/bootstrap/application-stages.spec.ts` | On-demand AppModule creation, shutdown hooks, configured bind, logger activation. Green counts were 1, 2, 3, and 4. |
+| `src/platform/bootstrap/run-if-main-module.spec.ts` | Direct match, absent argument, symlink and missing-path resolution, extensionless entry. Green counts were 1, 3, 5, and 7. Different-module and existing extensionless-file cases passed on their first run. |
+| `src/main.spec.ts` | Side-effect-free import, then exported stage composition and structure. Green counts were 1 and 3. |
+
+A disposable shell probe ran `node` on `dist/main.js`, `dist/main`, and a symlink to the entry file in a copied app with symlinked dependencies and an invalid `.env`. All three exited 1 with empty stdout and byte-exact safe stderr. `node --input-type=module -e` imported the compiled entry, found the `bootstrap` export, and exited 0 with empty stdout and stderr. The probe exited 0 and deleted its fixtures. Its initial `spawnSync`-based attempt exited 1 with sandbox `EPERM` before running a child. The successful retry used shell redirection to files.
+
+Lead re-run in a socket-capable environment (2026-12-03, same Node/pnpm): `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build` exit 0; `pnpm backend:test` exit 0 (7 files, 53 tests); `pnpm backend:test:e2e` exit 0 (6 files, 71 tests, including Supertest 404, built-process bindings/precedence/failures and SIGTERM startup-log capture); `git diff --check` exit 0. Manual from `apps/backend`: `env -u HOST -u NODE_ENV PORT=38471 node dist/main.js` served `GET /` 404, logged `Nest application successfully started`, and after SIGTERM exited 143 (signal re-raised by Nest shutdown hooks); `env -u HOST -u NODE_ENV PORT=38472 pnpm backend:dev` (Nest CLI extensionless `dist/main` launch) served `GET /` 404 and logged the startup line; interrupting the watch process group left no listener on the port.

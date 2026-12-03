@@ -40,7 +40,7 @@ Infrastructure/connectivity only: create separate local development and isolated
 
 ### Technical steps
 
-Construction-order rationale under TD-062: reuse owner-approved T003 → T004 → T005 → T006 → T007 → T008 → T009. Earlier safety/logging/HTTP boundaries are ready before adding an external startup dependency; database connectivity then supplies the health readiness probe.
+Construction-order rationale under TD-062: reuse owner-approved T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009. Earlier safety/logging/HTTP boundaries are ready before adding an external startup dependency; database connectivity then supplies the health readiness probe.
 
 1. Verify latest stable Prisma/client/PostgreSQL adapter releases and compatibility with the current Node/Nest/ESM/TypeScript set under TD-058. Inspect selected Prisma's model-free client generation and multi-file configuration support. Select no versions in planning; record actual official sources/pins/peers at implementation and consult on conflicts rather than adding a dummy model or downgrading silently.
 2. Plan root `compose.yaml` and narrowly scoped database initialization assets as needed for separate dev/test databases. Document start/stop/readiness commands and test-only ownership; do not introduce destructive reset instructions or shared dev/test credentials by accident. Infrastructure generation/test enablement is bounded to a reachable isolated PostgreSQL test service, not permission for business schema generation.

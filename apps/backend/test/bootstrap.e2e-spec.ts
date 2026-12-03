@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
 import { afterEach, expect, it, vi } from 'vitest';
-import { bootstrap } from '../src/platform/bootstrap/bootstrap.js';
+import { bootstrap } from '../src/main.js';
 
 let directory: string;
 const savedExitCode = process.exitCode;

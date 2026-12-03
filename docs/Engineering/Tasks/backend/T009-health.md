@@ -40,7 +40,7 @@ Read-only connectivity probe through T008's shared client; no schema content, ta
 
 ### Technical steps
 
-Construction-order rationale under TD-062: reuse owner-approved T003 → T004 → T005 → T006 → T007 → T008 → T009. Database lifecycle must be delivered before readiness can measure it; HTTP/error/security/logging boundaries must already be available so health does not bypass them.
+Construction-order rationale under TD-062: reuse owner-approved T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009. Database lifecycle must be delivered before readiness can measure it; HTTP/error/security/logging boundaries must already be available so health does not bypass them.
 
 1. Revalidate T008 delivery and verify latest stable compatible `@nestjs/terminus` under TD-058 at implementation. Record actual source/version/peer evidence; no version is selected now. Generate only HealthModule/controller as needed with the official Nest CLI, recording commands and bounded DI/smoke exit evidence.
 2. Plan `health.module.ts`, `health.controller.ts` and `database-health.indicator.ts` under platform/health. Consume named Terminus registration and DatabaseModule imports. Keep a single shared database provider and meaningful operation JSDoc, within 500 lines per file.
