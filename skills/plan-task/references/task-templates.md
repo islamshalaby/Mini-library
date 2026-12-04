@@ -13,6 +13,13 @@ Resolve source links from the task's subdirectory: the task index is `../README.
 
 Created: <YYYY-MM-DD — original first-save date in the user's known timezone>
 Status: <Blocked | Ready>
+Delivery: —
+Base branch: <set by implement-task on Ready → In Progress under TD-073; omit while planning>
+Branch: <set by implement-task as <type>/Txxx-<slug> on Ready → In Progress under TD-073; omit while planning>
+Target branch: <optional; set by submit-task or merge automation only if retargeted away from original Base branch>
+PR: <optional; set by submit-task as `#N (<url>)` after PR creation>
+Merged commit: <optional; set by merge automation/reconciliation upon verified merge>
+Merged at: <optional; set by merge automation/reconciliation as ISO-8601 UTC timestamp>
 
 ## What
 
@@ -117,10 +124,10 @@ Backend tasks live in backend/ and frontend tasks in frontend/. This single inde
 
 Allocate the next ID after the highest existing T-number across both directories and this index. Preserve historical IDs and never reuse gaps. Ready means planning is resolved, not implementation complete.
 
-| ID | Task | Status | One-line description |
-| --- | --- | --- | --- |
-| Txxx | [<backend title>](backend/Txxx-short-title.md) | <actual status> | <one problem and outcome> |
-| Tyyy | [<frontend title>](frontend/Tyyy-short-title.md) | <actual status> | <one problem and outcome> |
+| ID | Task | Status | Delivery | One-line description |
+| --- | --- | --- | --- | --- |
+| Txxx | [<backend title>](backend/Txxx-short-title.md) | <actual status> | <— \| PR Open \| Merged> | <one problem and outcome> |
+| Tyyy | [<frontend title>](frontend/Tyyy-short-title.md) | <actual status> | <— \| PR Open \| Merged> | <one problem and outcome> |
 ```
 
-TD-063 governs execution after the initial Ready/Blocked planning state: In Progress, In Review, and automatic Completed only after actual independent review and all required checks pass. Preserve original task metadata. Later reported issues get a focused linked new task under the normal planning cycle; do not reopen the Completed record.
+TD-063 governs execution after the initial Ready/Blocked planning state: In Progress, In Review, and automatic Completed only after actual independent review and all required checks pass. TD-073 extends this with isolated `<type>/Txxx-<slug>` branching and unmerged-task guardrails in `implement-task`, separate `Delivery` tracking (`—`, `PR Open`, `Merged`), and dedicated PR submission via `submit-task`. Preserve original task metadata. Later reported issues get a focused linked new task under the normal planning cycle; do not reopen the Completed record.

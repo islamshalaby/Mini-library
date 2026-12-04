@@ -9,6 +9,7 @@ Use only supported fields and remove template guidance:
 
 - Updated: <actual YYYY-MM-DD in the user's known timezone>.
 - Entry readiness: <initial task/index Ready evidence, approvals/dependencies, or recorded entry plus current resumption validation>.
+- Git / Delivery: <`Base branch` (original provenance), `Branch` (`<type>/Txxx-<slug>`), `Delivery` (`—` during implementation/local completion; `PR Open` + `PR` `#N`/URL and optional retargeted `Target branch` once submitted via `submit-task`; `Merged` + `Merged commit`/`Merged at` once integrated into approved target), and any TD-073 unmerged-task, remote-limit, or non-default-base consultation outcome>.
 - Progress: <delivered scope and remaining work, separate from lifecycle status>.
 - Changed paths: <portable relative links and relevant symbols>.
 - Acceptance evidence: <criterion → delivered behavior → command/result or other evidence>.

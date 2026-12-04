@@ -2,7 +2,7 @@
 
 Created: 2026-11-24.
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-04.
 
 This directory records requirements, alternatives, rationale, and approval status. Product requirements live in [PRDs](../prds/README.md); technical decisions do not change product rules without approval.
 
@@ -76,7 +76,7 @@ TD-056/TD-057 approve monochrome Neobrutalism with Tailwind CSS/shadcn/ui, repla
 
 TD-058 applies latest stable at setup/upgrades to all apps/contracts/tools, with whole-set compatibility, pinned versions, and lockfile; no silent downgrades or floating deployment resolution.
 
-TD-061/TD-062 were approved on 2026-11-30: use one standing behavioral TDD loop and propose task-specific construction order in How for owner approval. No universal top-down/bottom-up default is selected. TD-063 subsequently approves execution states, independent review and automatic completion without final owner acceptance. Independent continuation during unresolved drift remains a separate pending question.
+TD-061/TD-062 were approved on 2026-11-30: use one standing behavioral TDD loop and propose task-specific construction order in How for owner approval. No universal top-down/bottom-up default is selected. TD-063 subsequently approves execution states, independent review and automatic completion without final owner acceptance. On 2026-12-04, TD-073 extends [TDR-021](021-task-lifecycle-and-completion.md) with `<type>/Txxx-<slug>` branching and remote-aware unmerged-task guardrails in `implement-task`, separate `Delivery` tracking (`—` / `PR Open` / `Merged` on approved target `base.ref`) in both task files and index, a multi-commit `submit-task` skill (Draft → bookkeeping push → Ready, `Before:`/`After:` commits & PRs, grounded Mermaid diagrams), and same-repo GitHub Actions merge reconciliation. Independent continuation during unresolved drift remains a separate pending question.
 
 ## Details for Implementation
 

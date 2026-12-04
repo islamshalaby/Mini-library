@@ -1,0 +1,182 @@
+name: Mark Task Delivery Merged
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Merged PR number to reconcile manually'
+        required: true
+        type: string
+
+permissions: {}
+
+# Group per PR rather than per target branch so GitHub's single pending slot
+# never drops a queued merge event when multiple PRs merge rapidly into the same
+# target branch. Concurrent pushes to the same target are serialized safely by
+# the atomic fast-forward compare-and-swap (CAS) retry loop below.
+concurrency:
+  group: >-
+    mark-task-merged-pr-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: false
+
+jobs:
+  mark-merged:
+    name: Reconcile Delivery Merged
+    runs-on: ubuntu-latest
+    if: >-
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.merged == true &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      ) ||
+      github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+      pull-requests: read
+
+    steps:
+      - name: Resolve PR metadata from GitHub
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO_FULL_NAME: ${{ github.repository }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          EV_PR_NUMBER: ${{ github.event.pull_request.number }}
+          EV_PR_URL: ${{ github.event.pull_request.html_url }}
+          EV_HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          EV_TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
+          EV_MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          EV_MERGED_AT: ${{ github.event.pull_request.merged_at }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            {
+              echo "pr_number=$EV_PR_NUMBER"
+              echo "pr_url=$EV_PR_URL"
+              echo "head_branch=$EV_HEAD_BRANCH"
+              echo "target_branch=$EV_TARGET_BRANCH"
+              echo "merge_sha=$EV_MERGE_SHA"
+              echo "merged_at=$EV_MERGED_AT"
+            } >> "$GITHUB_OUTPUT"
+          else
+            if ! [[ "$INPUT_PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+              echo "Invalid PR number input." >&2
+              exit 1
+            fi
+            PR_JSON="$(gh pr view "$INPUT_PR_NUMBER" --repo "$REPO_FULL_NAME" --json number,url,state,mergedAt,mergeCommit,headRefName,baseRefName,headRepository,headRepositoryOwner)"
+            PR_JSON="$PR_JSON" node -e '
+              const fs = require("node:fs");
+              const pr = JSON.parse(process.env.PR_JSON);
+              const repo = process.env.REPO_FULL_NAME;
+              const headRepo = `${pr.headRepositoryOwner?.login ?? ""}/${pr.headRepository?.name ?? ""}`;
+              if (pr.state !== "MERGED" || !pr.mergedAt || !pr.mergeCommit?.oid) {
+                throw new Error(`PR #${pr.number} is not merged (state=${pr.state}).`);
+              }
+              if (headRepo !== repo) {
+                throw new Error(`Refusing cross-repository/fork PR (${headRepo} !== ${repo}).`);
+              }
+              const lines = [
+                `pr_number=${pr.number}`,
+                `pr_url=${pr.url}`,
+                `head_branch=${pr.headRefName}`,
+                `target_branch=${pr.baseRefName}`,
+                `merge_sha=${pr.mergeCommit.oid}`,
+                `merged_at=${pr.mergedAt}`,
+              ];
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, lines.join("\n") + "\n");
+            '
+          fi
+
+      - name: Checkout trusted default branch for script execution
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Reconcile and push Delivery Merged with atomic CAS retry
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
+          PR_URL: ${{ steps.pr.outputs.pr_url }}
+          HEAD_BRANCH: ${{ steps.pr.outputs.head_branch }}
+          TARGET_BRANCH: ${{ steps.pr.outputs.target_branch }}
+          MERGE_COMMIT_SHA: ${{ steps.pr.outputs.merge_sha }}
+          MERGED_AT: ${{ steps.pr.outputs.merged_at }}
+        run: |
+          set -euo pipefail
+
+          # Keep the trusted script outside the target checkout with an explicit .mjs
+          # extension so Node executes it as ESM and target files stay data-only.
+          TRUSTED_SCRIPT="$(mktemp --suffix=.mjs)"
+          cp scripts/tasks/mark-task-merged.mjs "$TRUSTED_SCRIPT"
+          trap 'rm -f "$TRUSTED_SCRIPT"' EXIT
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          MAX_ATTEMPTS=5
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            if ! git ls-remote --exit-code --heads origin "refs/heads/${TARGET_BRANCH}" >/dev/null; then
+              echo "Target branch '${TARGET_BRANCH}' no longer exists on origin; refusing to recreate deleted branch." >&2
+              exit 1
+            fi
+
+            git fetch origin "refs/heads/${TARGET_BRANCH}:refs/remotes/origin/${TARGET_BRANCH}"
+            EXPECTED_OLD_SHA="$(git rev-parse "refs/remotes/origin/${TARGET_BRANCH}")"
+            git checkout -B "reconcile-target" "$EXPECTED_OLD_SHA"
+
+            STEP_OUT="$(mktemp)"
+            GITHUB_OUTPUT="$STEP_OUT" REPO_ROOT="$PWD" node "$TRUSTED_SCRIPT"
+            CHANGED="$(grep '^changed=' "$STEP_OUT" | cut -d= -f2 || echo 'false')"
+            SKIPPED="$(grep '^skipped=' "$STEP_OUT" | cut -d= -f2 || echo 'false')"
+
+            if [ "$SKIPPED" = "true" ] || [ "$CHANGED" != "true" ]; then
+              rm -f "$STEP_OUT"
+              echo "No delivery update required (skipped=${SKIPPED}, changed=${CHANGED})."
+              exit 0
+            fi
+
+            TASK_FILE="$(grep '^task_file=' "$STEP_OUT" | cut -d= -f2-)"
+            INDEX_FILE="$(grep '^index_file=' "$STEP_OUT" | cut -d= -f2-)"
+            COMMIT_MSG_FILE="$(mktemp)"
+            STEP_OUT="$STEP_OUT" COMMIT_MSG_FILE="$COMMIT_MSG_FILE" node -e '
+              const fs = require("node:fs");
+              const raw = fs.readFileSync(process.env.STEP_OUT, "utf8");
+              const match = /commit_message<<([^\n]+)\n([\s\S]*?)\n\1/.exec(raw);
+              if (!match) throw new Error("Missing commit_message output.");
+              fs.writeFileSync(process.env.COMMIT_MSG_FILE, match[2] + "\n", "utf8");
+            '
+            rm -f "$STEP_OUT"
+
+            git add -- "$TASK_FILE" "$INDEX_FILE"
+            git commit -F "$COMMIT_MSG_FILE"
+            rm -f "$COMMIT_MSG_FILE"
+
+            # Verify strict fast-forward descendant of EXPECTED_OLD_SHA, then use
+            # compare-and-swap (--force-with-lease=<ref>:<old_sha>) so Git atomically
+            # rejects both concurrent pushes AND a target branch deleted after fetch
+            # (never rewriting history and never recreating a deleted branch).
+            if [ "$(git rev-parse HEAD^)" != "$EXPECTED_OLD_SHA" ]; then
+              echo "Refusing non-fast-forward update: HEAD^ does not match EXPECTED_OLD_SHA." >&2
+              exit 1
+            fi
+
+            if git push --force-with-lease="refs/heads/${TARGET_BRANCH}:${EXPECTED_OLD_SHA}" origin "HEAD:refs/heads/${TARGET_BRANCH}"; then
+              echo "Successfully updated Delivery: Merged on ${TARGET_BRANCH}."
+              exit 0
+            fi
+
+            echo "Atomic CAS push attempt ${attempt}/${MAX_ATTEMPTS} rejected (concurrent update or deleted target); re-checking..." >&2
+            sleep 2
+          done
+
+          echo "Exhausted ${MAX_ATTEMPTS} atomic push attempts without overwriting history." >&2
+          exit 1

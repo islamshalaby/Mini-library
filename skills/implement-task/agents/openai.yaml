@@ -1,4 +1,4 @@
 interface:
   display_name: "Implement Task"
-  short_description: "Implement Ready tasks with evidence and no assumptions"
-  default_prompt: "Use $implement-task to implement the selected Ready task using approved behavioral TDD and construction order, verify its plan against current code and approved decisions, ask me about unresolved drift before affected changes, and automatically complete it after required checks and independent review pass."
+  short_description: "Implement Ready tasks on an isolated branch with TDD and independent review"
+  default_prompt: "Use $implement-task to implement the selected Ready task following TD-061/TD-062/TD-063/TD-073: revalidate against current code and decisions, enforce clean-tree and unmerged-task Git guardrails before branching <type>/Txxx-<slug> from the current branch, ask about unresolved drift, and automatically mark Completed after required checks and independent review pass without committing or pushing."

@@ -2,7 +2,7 @@
 
 Document: TDR-021.
 
-Approved: 2026-11-30. Decision: TD-063.
+Approved: 2026-11-30 (TD-063); extended 2026-12-04 (TD-073). Decisions: TD-063, TD-073.
 
 ## Owner Approval
 
@@ -48,6 +48,62 @@ Keep the previous Completed task, Created date, implementation/review evidence, 
 
 The owner's instruction already authorizes this normal planning route when they report a subsequent problem; do not repeatedly ask permission to start the cycle or what differs if their report and investigation already establish the delta. Ask focused questions when the actual difference, outcome, architecture or data strategy is unresolved. Do not blindly duplicate a solved problem, silently reopen the historical task, or let grooming declare a new issue implemented.
 
+## Task Git Branching, Delivery Tracking, `submit-task`, and Merge Automation — TD-073
+
+Approved: 2026-12-04 (Africa/Cairo; owner answers, 2026-12-04 conversation, informed by high-effort Astra 6 review). Extends TD-063 without changing its engineering lifecycle states (`Ready`, `In Progress`, `Blocked`, `In Review`, `Completed`) or automatic completion boundary.
+
+### Branching Policy in `implement-task`
+
+- **When to branch:** Create a dedicated task branch on initial entry (`Ready → In Progress`), **after** readiness, prerequisite, and current-code/decision revalidation succeed. Do not create branches for `Blocked` tasks or before confirming eligibility.
+- **Branch naming:** Use `<type>/Txxx-<slug>` where `<type>` reflects the approved task nature (`feat`, `fix`, `hotfix`, `refactor`, `chore`, `docs`, or `test`). Ask the owner if the type is genuinely ambiguous.
+- **Source branch:** Branch from the currently checked-out branch (`HEAD`) and record both `Base branch` (original branch provenance) and `Branch` in the task record so downstream submission targets the exact source branch (supporting ordinary stacked branch chains when intentional; GitHub native stacks are distinct and not assumed).
+- **Pre-branch guardrails (never bypass or auto-merge silently):**
+  - **Clean working tree:** Inspect `git status` before branching. If uncommitted edits exist, pause and consult the owner before creating the branch so unrelated or unreviewed changes are not silently carried onto the new branch.
+  - **Unmerged predecessor/previous tasks and fresh remote evidence:** Before branching, establish current remote evidence (`git fetch` / `git ls-remote` without mutating the working tree) and discover **recorded, local, and remote** task branches (`*/Txxx-*`) plus upstream lag (`HEAD` vs `origin/<source>`). If current remote evidence is unavailable, explicitly report that limitation instead of treating the guard as passed. Cross-check Git ancestry with task `Delivery` metadata (`Merged`) and actual delivered artifacts on `HEAD` so squash/rebase merges are handled accurately. Never auto-merge or auto-pull silently: if an unmerged task branch or stale upstream is detected, alert the owner with exact branch/status details and wait for their decision (pause while they merge/pull themselves, perform a local merge only if explicitly instructed, stack directly from that task branch, or proceed from the current source branch when the unmerged task is not a required prerequisite).
+  - **Non-default source confirmation:** If the current branch is neither `main` nor an expected predecessor branch for the selected task, ask the owner to confirm branching from it.
+- **Resuming started work:** When resuming an already-started `In Progress`, `In Review`, or unblocked `Blocked` task, do not create a second branch; verify the recorded `Branch` and confirm execution continues on it. For legacy pre-TD-073 tasks that lack recorded branch metadata, preserve history and consult/confirm the active branch rather than inventing historical branch names.
+
+### Separate `Delivery` Tracking and Stacked-Merge Semantics
+
+Keep engineering `Status` focused on execution/review completion (TD-063) and track Git/PR delivery in **both** the task file (`Delivery`, plus `Base branch`, `Branch`, and when submitted/merged: `Target branch` if retargeted, `PR`, `Merged commit`, `Merged at`) and the `Delivery` column of `docs/Engineering/Tasks/README.md`:
+
+| Delivery | Meaning |
+| --- | --- |
+| `—` | Not yet submitted as a Pull Request (planned, in progress, blocked, or completed locally only). |
+| `PR Open` | Pushed on the task branch and backed by an actually created Pull Request on GitHub against the approved target branch. |
+| `Merged` | Verified integration into the task's approved target branch (`pull_request.base.ref`). |
+
+- **Stacked-merge distinction:** `Merged` records a verified integration event into the approved target branch (for example, `T006` merging into `feat/T005-logging`); it does **not** prove availability on `main` or deployment. `implement-task` checks prerequisite availability separately against actual delivered artifacts on the current source branch.
+- **Retargeting provenance:** If GitHub auto-retargets an open child PR after a merged parent branch is deleted, preserve the original `Base branch` provenance separately from the approved current `Target branch` rather than silently overwriting history.
+- **Historical tasks:** `T001`–`T004` and `T010` landed directly on `main` (`origin/main`) before TD-073 took effect and record `Delivery: Merged` in both task files and `docs/Engineering/Tasks/README.md` without fabricated branch or PR fields. Unstarted `T005`–`T009` record `Delivery: —` in both task files and index, leaving `Base branch`/`Branch` unset until `implement-task` entry.
+
+### Dedicated `submit-task` Skill (Multi-Commit, Draft → Ready, `Before`/`After`, Diagrams)
+
+`implement-task` continues to stop at `Completed` without committing, pushing, or opening a Pull Request. Once the owner is satisfied with a `Completed` task, they invoke `submit-task` (`skills/submit-task/SKILL.md`):
+
+- **Eligibility:** Require `Status: Completed` in both the task file and `docs/Engineering/Tasks/README.md`, recorded passing verification and independent review, and **zero unresolved essential/blocking Open Questions or blockers**. Refuse submission if any essential blocker or open question remains unresolved.
+- **GitHub as authoritative for PR state:** Multiple commits on a PR are permitted. Preserve existing verified commits without mandatory squashing or rewriting pushed history; never invent fictitious rollbacks for a PR that already exists. Treat GitHub as authoritative for PR existence (`open`, `merged`, `closed-unmerged`) and repository `Delivery` metadata as a record that may temporarily lag and be reconciled idempotently without creating duplicate PRs or overwriting `Merged` with `PR Open`.
+- **Pre-push inspection:** Verify the checked-out branch matches the task's recorded `Branch` (never submit directly from `main`), verify the target base branch exists on `origin` (consulting if stacked on an unpushed or deleted base branch), verify PR tooling authentication (`gh auth status`), and inspect staged (`git diff --cached`), unstaged (`git diff`), untracked file contents, full PR diff (`git diff origin/<Target>...HEAD`), and individual outgoing commits (`git log -p origin/<Target>..HEAD`) for scope and secrets before pushing.
+- **Draft → Bookkeeping → Ready flow:**
+  1. Commit uncommitted verified task work (if any) without creating empty commits.
+  2. Push the branch (`git push -u origin <Branch>`).
+  3. Query GitHub (`gh pr list --state all` filtered by head, base, and task identity) before creating to discover/reuse any existing PR and handle retries safely.
+  4. Create the PR as a **Draft** targeting the approved target branch so it is not merged before delivery metadata lands.
+  5. Only **after** the PR actually exists on GitHub, record `Delivery: PR Open` in both the task file and `docs/Engineering/Tasks/README.md` (keeping the index's `Delivery` column cleanly `—` / `PR Open` / `Merged`) and record the real `PR: #N (<url>)` (plus `Target branch` if retargeted) in the task file, commit (`chore(tasks): record PR #N for Txxx`), and push.
+  6. Recheck the final diff, PR description, and diagram, then mark the Draft PR **Ready for review**.
+- **`Before` / `After` commit and PR rule:** Newly authored work and delivery-bookkeeping commits use a Conventional Commit subject (`<type>(<scope>): Txxx <summary>`) and a concise plain-text `Before:` / `After:` body describing that commit's actual change (bookkeeping describes metadata changes only, derived from actual prior values). Preserve pre-existing commits without rewriting; every PR description provides the aggregate `Before / After` outcome relative to its target base (excluding inherited predecessor work on stacked PRs), applied decisions (`TD-xxx`/`PD-xxx`), executed verification/independent review evidence, and non-blocking observations/deferred items (`None` if none).
+- **Diagrams:** Include a small, evidence-grounded fenced **Mermaid** diagram in the PR description for material architecture, request/data flow, state-transition, or multi-component wiring changes (optional when helpful for simpler changes; omit when it adds no explanatory value). Keep commit messages plain text; every node and arrow must reflect verified code, config, or workflow rules without depicting planned work as delivered.
+- **Boundaries:** `submit-task` never auto-merges PRs, force-pushes, deploys, or runs production/database operations without separate explicit owner instruction.
+
+### Automatic `Delivery: Merged` via GitHub Actions
+
+Same-repository task PR merges are reconciled automatically by `.github/workflows/mark-task-merged.yml` and `scripts/tasks/mark-task-merged.mjs` (tested under TD-061 in `scripts/tasks/mark-task-merged.test.mjs`):
+
+- **Trigger and trust boundary:** Runs on `pull_request: types: [closed]` only when `merged == true` and `head.repo.full_name == github.repository` (same-repo PRs only; never executes PR-controlled code with a write token), plus `workflow_dispatch` for manual reconciliation of missed events or failed runs.
+- **Target and identification:** Updates `pull_request.base.ref` (supporting both `main` and ordinary stacked base branches). Identifies exactly one primary task structurally from the anchored head branch (`<type>/Txxx-<slug>`), validates that no ancestor or leaf path segment under the repository root is a symlink or escapes the repo, matches exactly one task file and one index row, rejects duplicate metadata headers or missing/mismatched `Branch`, verifies `Status: Completed` agreement, validates that the merged target matches the task's approved target (`Target branch` if retargeted, otherwise `Base branch`), validates existing `PR` metadata strictly, allows direct `—` → `Merged` reconciliation, records `PR`, `Target branch`, `Merged commit`, and `Merged at` in the task file plus `Delivery: Merged` in both task file and index while preserving `Base branch`/`Created`/`Status`, and stays idempotent (no commit when already reconciled).
+- **Concurrency, atomic CAS retries, and CI safety:** Groups concurrency per PR (`cancel-in-progress: false`) so rapid merges into the same target branch are never dropped by GitHub's single pending slot. Serializes concurrent pushes to the same target via bounded fetch/recompute retries and an atomic fast-forward compare-and-swap push (`--force-with-lease=refs/heads/<target>:<expected_old_sha>` after confirming `HEAD^ == <expected_old_sha>`), which rejects both concurrent push races and any branch deleted after fetch — never rewriting history and never recreating a deleted branch. Uses a truthful `Before:`/`After:` commit body and **omits `[skip ci]`** so required status checks are never left pending.
+- **Protected-branch and stacked-PR caveats:** `contents: write` does not silently bypass strict branch protection; if protection blocks direct pushes later, use a bookkeeping PR or explicitly approved ruleset bypass. On stacked PRs, allow child merge bookkeeping to finish before merging the parent PR, and note that `GITHUB_TOKEN` pushes to an open parent PR head may require CI workflow approval rather than unattended re-runs.
+
 ## Synchronization and Scope
 
-This approval updates the three task skills, their records/templates, project guidance, technical register/index, and the single task index's lifecycle explanation. Existing real task statuses and original creation dates are unchanged by adopting this workflow. Product requirements/decisions are unaffected; no application implementation or deployment occurred.
+TD-063 (2026-11-30) updated the three task skills, their records/templates, project guidance, technical register/index, and the single task index's lifecycle explanation. TD-073 (2026-12-04) adds `skills/submit-task/` (with `.agents/skills/submit-task` symlink), `.github/workflows/mark-task-merged.yml`, and `scripts/tasks/mark-task-merged.{mjs,test.mjs}`, and synchronizes `skills/implement-task/`, `skills/plan-task/`, `skills/groom-task/`, `docs/Engineering/Tasks/README.md`, `docs/Engineering/Tasks/backend/T001`–`T010` (`Delivery` header only), `docs/Engineering/README.md`, `AGENTS.md`, and the technical register/index. Existing real task `Status` values, original `Created` dates, and completed history remain intact. Product requirements/decisions and ERD are unaffected; no application business code or deployment occurred.

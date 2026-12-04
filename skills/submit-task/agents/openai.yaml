@@ -1,0 +1,4 @@
+interface:
+  display_name: "Submit Task"
+  short_description: "Push, open Draft→Ready PR, and record Delivery for a Completed task under TD-073"
+  default_prompt: "Use $submit-task to submit or reconcile the selected Completed task under TD-073: verify Completed status with zero essential blockers, inspect staged/unstaged/untracked/full-diff/per-commit patches, push verified task commits with Before:/After: bodies, create or reuse a Draft PR against the approved target branch with aggregate Before/After and a grounded Mermaid diagram when materially helpful, record Delivery: PR Open and the real PR #N/URL in a bookkeeping commit, push, and mark the PR Ready."
