@@ -110,7 +110,7 @@ Loan-related money initially remains in circulation: return freezes the fine and
 
 ### Approved Foundation Continuation — TD-064–TD-072
 
-Owner answers, 2026-12-01 and 2026-12-03 conversations: complete scaffolding in [T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009 order](../Tasks/README.md). T003, T004 and T010 are Completed; T005–T009 remain Blocked only on predecessor delivery. Preserve Completed T002 and T004; T004 and T010 are linked TD-063 cycles for owner-reported issues after prior completions.
+Owner answers, 2026-12-01 and 2026-12-03 conversations: complete scaffolding in [T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009 order](../Tasks/README.md). T003, T004, T010 and T005 are Completed; T006–T009 remain Blocked only on predecessor delivery. Preserve Completed T002 and T004; T004 and T010 are linked TD-063 cycles for owner-reported issues after prior completions.
 
 Use NestJS abstractions whenever available: route parameter decorators (`@Body`, `@Param`, `@Query`, `@Headers`, `@Ip`), createParamDecorator, ExecutionContext/ArgumentsHost, HttpAdapterHost, HttpException family, Nest Logger interface, ConfigService, APP_* providers, lifecycle hooks, enableShutdownHooks and @nestjs/testing. Only when Nest has no equivalent may platform/Express APIs or types appear, exclusively in platform/http and never feature modules. Inner domain/application code remains framework-independent. T003 enforces restricted Express imports and the 500-line rule with ESLint flat config/typescript-eslint, plus Nest-style Prettier; JSDoc remains mandatory.
 

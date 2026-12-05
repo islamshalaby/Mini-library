@@ -316,3 +316,18 @@ TD-061 focused runs used `pnpm --filter backend exec vitest run --config vitest.
 A disposable shell probe ran `node` on `dist/main.js`, `dist/main`, and a symlink to the entry file in a copied app with symlinked dependencies and an invalid `.env`. All three exited 1 with empty stdout and byte-exact safe stderr. `node --input-type=module -e` imported the compiled entry, found the `bootstrap` export, and exited 0 with empty stdout and stderr. The probe exited 0 and deleted its fixtures. Its initial `spawnSync`-based attempt exited 1 with sandbox `EPERM` before running a child. The successful retry used shell redirection to files.
 
 Lead re-run in a socket-capable environment (2026-12-03, same Node/pnpm): `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build` exit 0; `pnpm backend:test` exit 0 (7 files, 53 tests); `pnpm backend:test:e2e` exit 0 (6 files, 71 tests, including Supertest 404, built-process bindings/precedence/failures and SIGTERM startup-log capture); `git diff --check` exit 0. Manual from `apps/backend`: `env -u HOST -u NODE_ENV PORT=38471 node dist/main.js` served `GET /` 404, logged `Nest application successfully started`, and after SIGTERM exited 143 (signal re-raised by Nest shutdown hooks); `env -u HOST -u NODE_ENV PORT=38472 pnpm backend:dev` (Nest CLI extensionless `dist/main` launch) served `GET /` 404 and logged the startup line; interrupting the watch process group left no listener on the port.
+
+## Operational logging — T005
+
+The T005 setup verified these exact runtime pins against the registry's `latest` tags on 2026-12-04.
+
+| Package | Version |
+| --- | --- |
+| `nestjs-pino` | `5.3.2` |
+| `pino` | `10.4.0` |
+| `pino-http` | `11.0.0` |
+| `pino-pretty` | `13.2.0` |
+
+`nestjs-pino` declares peers `pino ^10`, `pino-http ^11`, and `^11.0.8 || ^12.0.2` for both `@nestjs/common` and `@nestjs/core`. The pinned `pino-pretty` transport is used in development.
+
+From `apps/backend`, the official Nest CLI generated the module skeleton with `pnpm exec nest g module platform/logging --no-spec --skip-import`. The command reported `CREATE src/platform/logging/logging.module.ts (84 bytes)`. `AppModule` was wired by name after generation, and `LoggingModule` imports the named async registration that consumes the validated `ConfigService`. [Operational logging instructions](../../../apps/backend/README.md#operational-logging--t005)

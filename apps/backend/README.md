@@ -45,7 +45,7 @@ The optional [`.env`](./.env.example) belongs in `apps/backend/`; copy [`.env.ex
 | `HOST` | `127.0.0.1` | Nonempty binding value; actual binding must succeed |
 | `NODE_ENV` | `development` | Exactly `development`, `test` or `production` |
 
-Explicit empty/invalid values fail rather than receiving defaults; unrelated OS variables are ignored. Validation completes before opening HTTP. Errors name settings with fixed safe reasons, never supplied values or environment/file dumps. Binding failures also exit nonzero with a fixed `HOST/PORT` message; bootstrap buffers framework output only until binding succeeds. Success flushes normal Nest startup logs and retains normal runtime/error logging; failure discards buffered output and emits only the safe diagnostic (no logging integration is added).
+Explicit empty/invalid values fail rather than receiving defaults; unrelated OS variables are ignored. Validation completes before opening HTTP. Errors name settings with fixed safe reasons, never supplied values or environment/file dumps. Binding failures also exit nonzero with a fixed `HOST/PORT` message. On successful bind, bootstrap flushes Nest startup logs through Pino. On startup failure, it discards buffered framework output and emits the safe diagnostic.
 
 From the repository root:
 
@@ -64,3 +64,19 @@ HOST=127.0.0.1 PORT=4000 pnpm backend:dev
 ```
 
 Compiled startup from the repository root also works with `node apps/backend/dist/main.js`. `pnpm backend:test:e2e` automatically builds first; its process tests resolve artifacts from the test module location, not cwd, and execute them unchanged in disposable app layouts with isolated `.env` files, never a developer's real file. Unit discovery (`src/**/*.spec.ts`) and E2E discovery (`test/**/*.e2e-spec.ts`) do not overlap. Fixtures restore process variables and dispose children, listeners and temporary files.
+
+## Operational logging — T005
+
+| Setting | Default only when absent | Explicit values |
+| --- | --- | --- |
+| `LOG_LEVEL` | `info` | Exactly `fatal`, `error`, `warn`, `info`, `debug` or `trace`. The `silent` level is intentionally rejected. |
+
+Logs go to stdout. With `NODE_ENV=development`, `pino-pretty` formats them for local reading. With `NODE_ENV=test` or `production`, each record is a plain JSON line. Process environment settings take precedence over `.env`.
+
+`X-Request-Id` accepts one UUID in canonical `8-4-4-4-12` hexadecimal form with version 1–8 and an RFC 9562 variant nibble of `8`, `9`, `a`, or `b`. The supplied letter case is preserved. Missing, empty, malformed, duplicate, nil, max, and out-of-range version or variant values produce a new UUID v4. The response echoes the resolved value in `X-Request-Id`, and the request log uses the same value as `req.id`. T006 can read that middleware-populated `req.id` in the HTTP context for Problem Details.
+
+Request logs allowlist `Host`, `User-Agent`, `Content-Type`, `Content-Length`, and `Accept`. When `Authorization`, `Cookie`, or `Proxy-Authorization` is present, only its `[Redacted]` marker is logged. The request path excludes query strings and fragments. Logs omit query and route parameter objects and request bodies. Response logs contain the status code and allowlist `Content-Type`, `Content-Length`, and `X-Request-Id`, plus a `[Redacted]` marker when `Set-Cookie` is present. Pino's configured HTTP redaction paths also cover credential headers.
+
+Structured log payloads and bindings use the same case-insensitive sanitizer. A key matches if it equals or ends with `password`, `password-hash`, `passwd`, `passphrase`, `token`, `secret`, `api-key`, `private-key`, `authorization`, `cookie`, `cookies`, `set-cookie`, `credential`, `credentials`, or `session-id`. The separator in `password-hash`, `api-key`, `private-key`, and `session-id` can also be an underscore or omitted. Matches include `userPasswordHash`, `clientSecret`, `x-api-key`, and `proxy-authorization`. Matching values become `[Redacted]`. HTTP request and response fields go through their allowlist serializers, and the `err` and `error` serializers preserve the error type, message, and stack.
+
+Each sanitization call limits traversal to depth 8 and 256 visited nodes. Deeper values use `[MaxDepth]` and truncated data uses `[Truncated]`. Buffers, array buffers, and typed arrays use `[Binary]`, and cycles use `[Circular]`. The sanitizer skips accessor properties. Keep sensitive values out of free-form log messages and error text.

@@ -9,12 +9,12 @@ import { runStartupSafely } from './platform/bootstrap/run-startup-safely.js';
 
 /** Creates and configures the backend, then starts HTTP and releases startup logs. */
 export async function bootstrap(): Promise<void> {
-  await runStartupSafely(async ({ registerApp, bind, logger }) => {
+  await runStartupSafely(async ({ registerApp, bind }) => {
     const app = await createApplication();
     registerApp(app);
     configureApplication(app);
     await startHttpServer(app, bind);
-    activateStartupLogger(app, logger);
+    activateStartupLogger(app);
   });
 }
 

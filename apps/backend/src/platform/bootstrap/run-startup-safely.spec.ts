@@ -1,4 +1,4 @@
-import { ConsoleLogger, Logger, type INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { validateRuntimeConfig } from '../config/runtime-config.validation.js';
 import { runStartupSafely } from './run-startup-safely.js';
@@ -24,7 +24,7 @@ it('attaches the log buffer before startup and awaits the listener before contin
   const listening = vi.fn();
   const activateLogger = vi.fn();
 
-  await runStartupSafely(async ({ registerApp, bind, logger }) => {
+  await runStartupSafely(async ({ registerApp, bind }) => {
     initialize();
     registerApp(app);
     await bind(async () => {
@@ -32,16 +32,14 @@ it('attaches the log buffer before startup and awaits the listener before contin
       await new Promise<void>((resolve) => setImmediate(resolve));
       listening();
     });
-    activateLogger(logger);
+    activateLogger(app);
   });
 
   expect(Logger.attachBuffer).toHaveBeenCalledOnce();
   expect(Logger.attachBuffer).toHaveBeenCalledBefore(initialize);
   expect(initialize).toHaveBeenCalledBefore(listen);
   expect(listening).toHaveBeenCalledBefore(activateLogger);
-  expect(activateLogger).toHaveBeenCalledExactlyOnceWith(
-    expect.any(ConsoleLogger),
-  );
+  expect(activateLogger).toHaveBeenCalledExactlyOnceWith(app);
   expect(close).not.toHaveBeenCalled();
   expect(process.exitCode).toBe(savedExitCode);
 });
