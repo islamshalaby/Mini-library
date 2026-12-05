@@ -13,6 +13,9 @@ export const runtimeConfigSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
+  LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])
+    .default('info'),
 });
 
 export type RuntimeConfig = z.output<typeof runtimeConfigSchema>;
@@ -24,6 +27,7 @@ const safeReasons = {
   PORT: 'must be a decimal integer from 1 through 65535',
   HOST: 'must be nonempty',
   NODE_ENV: 'must be development, test or production',
+  LOG_LEVEL: 'must be one of fatal, error, warn, info, debug or trace',
 } as const;
 
 /**

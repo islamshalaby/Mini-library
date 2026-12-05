@@ -26,7 +26,7 @@ Business traceability serves approved [fine requirements](../prds/004-overdue-fi
 | Pino through nestjs-pino | Integrates request logs/context with NestJS |
 | Winston | Alternative for customized multi-destination transports; no present requirement favors it |
 
-Approved: Pino through nestjs-pino. Historically, JSON deployment output and readable development formatting were setup proposals. TD-067 resolves operational configuration on 2026-12-01: pino-pretty in development, JSON otherwise. nestjs-pino is a community integration, not the built-in NestJS logger. This configuration is approved-planned, not implemented.
+Approved: Pino through nestjs-pino. Historically, JSON deployment output and readable development formatting were setup proposals. TD-067 resolves operational configuration on 2026-12-01: pino-pretty in development, JSON otherwise. nestjs-pino is a community integration, not the built-in NestJS logger. This configuration is implemented by [T005](../Engineering/Tasks/backend/T005-logging.md) on 2026-12-04.
 
 ## Proposed Logging Requirements
 
@@ -43,7 +43,7 @@ Owner answer, 2026-12-01 conversation approves [T005](../Engineering/Tasks/backe
 
 Accept incoming `X-Request-Id` only if it is a valid UUID; otherwise generate a UUID. Echo it in the response and use the same ID in logs and TD-068 Problem Details. Redact authorization, cookie, password and token fields as `[Redacted]`; cover applicable nested serializer paths and avoid whole-body logging. Never expose secrets through error logging. No audit-storage choice follows from this approval.
 
-Platform/bootstrap uses the official `bufferLogs` + `app.useLogger(app.get(Logger))` pattern (wired through the startup logger stage under TD-072). Preserve TD-060 failure-before-listening and safe init/bind diagnostics, including failures before the logger provider exists; raw framework startup failures must not be flushed with secrets. `main.ts` stays a concise stage-composing `bootstrap()` with no manual logger juggling or raw process handling. Nest-first applies; unavoidable platform request bridges live only in platform/http, not logging or features. This is approved-planned and not installed/configured yet.
+Platform/bootstrap uses the official `bufferLogs` + `app.useLogger(app.get(Logger))` pattern (wired through the startup logger stage under TD-072). Preserve TD-060 failure-before-listening and safe init/bind diagnostics, including failures before the logger provider exists; raw framework startup failures must not be flushed with secrets. `main.ts` stays a concise stage-composing `bootstrap()` with no manual logger juggling or raw process handling. Nest-first applies; unavoidable platform request bridges live only in platform/http, not logging or features. This is implemented by [T005](../Engineering/Tasks/backend/T005-logging.md) on 2026-12-04 (nestjs-pino 5.3.2, pino 10.4.0, pino-http 11.0.0, pino-pretty 13.2.0).
 
 ## Remaining Design
 

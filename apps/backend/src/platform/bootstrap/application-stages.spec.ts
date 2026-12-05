@@ -1,6 +1,7 @@
-import { ConsoleLogger, type INestApplication } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   activateStartupLogger,
@@ -74,14 +75,17 @@ it('gets the validated bind address and awaits the HTTP listener in the bind pha
   expect(listening).toHaveBeenCalledOnce();
 });
 
-it('installs the startup logger before flushing buffered logs', () => {
+it('resolves the nestjs-pino Logger and attaches it before flushing buffered logs', () => {
+  const logger = { log: vi.fn() };
+  const get = vi.fn().mockReturnValue(logger);
   const useLogger = vi.fn();
   const flushLogs = vi.fn();
-  const app = { useLogger, flushLogs } as unknown as INestApplication;
-  const logger = new ConsoleLogger();
+  const app = { get, useLogger, flushLogs } as unknown as INestApplication;
 
-  activateStartupLogger(app, logger);
+  activateStartupLogger(app);
 
+  expect(get).toHaveBeenCalledExactlyOnceWith(Logger);
+  expect(get).toHaveBeenCalledBefore(useLogger);
   expect(useLogger).toHaveBeenCalledExactlyOnceWith(logger);
   expect(flushLogs).toHaveBeenCalledExactlyOnceWith();
   expect(useLogger).toHaveBeenCalledBefore(flushLogs);

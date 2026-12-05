@@ -2,6 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { validateRuntimeConfig } from './runtime-config.validation.js';
 
 describe('runtime configuration', () => {
+  it('defaults absent LOG_LEVEL to info', () => {
+    expect(validateRuntimeConfig({})).toHaveProperty('LOG_LEVEL', 'info');
+  });
+
+  it.each(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])(
+    'accepts LOG_LEVEL %s',
+    (LOG_LEVEL) => {
+      expect(validateRuntimeConfig({ LOG_LEVEL })).toHaveProperty(
+        'LOG_LEVEL',
+        LOG_LEVEL,
+      );
+    },
+  );
+
+  it.each(['', 'INFO', ' info', 'silent', 'SENTINEL_LOG_LEVEL_9f3k'])(
+    'rejects invalid LOG_LEVEL %j with a fixed diagnostic',
+    (LOG_LEVEL) => {
+      expect(() => validateRuntimeConfig({ LOG_LEVEL })).toThrow(
+        /^Invalid runtime configuration: LOG_LEVEL: must be one of fatal, error, warn, info, debug or trace$/,
+      );
+    },
+  );
+
   it.each([
     ['PORT', 3000],
     ['HOST', '127.0.0.1'],

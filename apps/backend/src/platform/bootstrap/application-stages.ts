@@ -1,6 +1,7 @@
-import type { INestApplication, LoggerService } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 import type { RuntimeConfig } from '../config/runtime-config.validation.js';
 import type { BindHttpListener } from './run-startup-safely.js';
 
@@ -38,10 +39,7 @@ export async function startHttpServer(
 }
 
 /** Installs the logger and flushes buffered Nest output once HTTP is listening. */
-export function activateStartupLogger(
-  app: INestApplication,
-  logger: LoggerService,
-): void {
-  app.useLogger(logger);
+export function activateStartupLogger(app: INestApplication): void {
+  app.useLogger(app.get(Logger));
   app.flushLogs();
 }

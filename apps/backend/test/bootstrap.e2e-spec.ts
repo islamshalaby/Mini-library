@@ -1,34 +1,24 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { NestFactory } from '@nestjs/core';
-import type { INestApplication } from '@nestjs/common';
-import { afterEach, expect, it, vi } from 'vitest';
+import { NestApplication, NestFactory } from '@nestjs/core';
+import { ConsoleLogger, Logger, type INestApplication } from '@nestjs/common';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { bootstrap } from '../src/main.js';
 
 let directory: string;
+let envFile: string;
+let saved: NodeJS.ProcessEnv;
 const savedExitCode = process.exitCode;
 
-afterEach(async () => {
-  process.exitCode = savedExitCode;
-  vi.restoreAllMocks();
-  vi.doUnmock('../src/platform/config/runtime-config.loader.js');
-  vi.resetModules();
-  await rm(directory, { recursive: true, force: true });
-});
-
-it('never creates an application or invokes listen when configuration validation fails', async () => {
+beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'minilib-bootstrap-'));
-  const envFile = join(directory, '.env');
-  await writeFile(envFile, 'PORT=SENTINEL_9f3k\n');
+  envFile = join(directory, '.env');
   // Clear only declared variables, restoring the original object in place afterward.
-  const saved = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'NODE_ENV']) delete process.env[key];
-  const listen = vi.fn();
-  const create = vi
-    .spyOn(NestFactory, 'create')
-    .mockResolvedValue({ listen } as unknown as INestApplication);
-  const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  saved = { ...process.env };
+  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL']) {
+    delete process.env[key];
+  }
   vi.doMock(
     '../src/platform/config/runtime-config.loader.js',
     async (importOriginal) => {
@@ -43,17 +33,86 @@ it('never creates an application or invokes listen when configuration validation
       };
     },
   );
+});
+
+afterEach(async () => {
+  process.exitCode = savedExitCode;
+  Logger.overrideLogger(new ConsoleLogger());
+  vi.restoreAllMocks();
+  vi.doUnmock('../src/platform/config/runtime-config.loader.js');
+  vi.resetModules();
+  for (const key of Object.keys(process.env))
+    if (!(key in saved)) delete process.env[key];
+  Object.assign(process.env, saved);
+  await rm(directory, { recursive: true, force: true });
+});
+
+it('never creates an application or invokes listen when configuration validation fails', async () => {
+  await writeFile(envFile, 'PORT=SENTINEL_9f3k\n');
+  const listen = vi.fn();
+  const create = vi
+    .spyOn(NestFactory, 'create')
+    .mockResolvedValue({ listen } as unknown as INestApplication);
+  const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+  await bootstrap();
+  expect(create).not.toHaveBeenCalled();
+  expect(listen).not.toHaveBeenCalled();
+  expect(process.exitCode).toBe(1);
+  expect(stderr.mock.calls.map(([message]) => String(message)).join('')).toBe(
+    'Invalid runtime configuration: PORT: must be a decimal integer from 1 through 65535\n',
+  );
+});
+
+it('flushes buffered Nest logs as JSON after the bind stage succeeds', async () => {
+  await writeFile(envFile, 'NODE_ENV=test\n');
+  const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+  const create = vi.spyOn(NestFactory, 'create');
+  const listen = vi
+    .spyOn(NestApplication.prototype, 'listen')
+    .mockImplementation(async function (this: NestApplication) {
+      await this.init();
+      expect(stdout).not.toHaveBeenCalled();
+      return this.getHttpServer();
+    });
+
   try {
     await bootstrap();
-    expect(create).not.toHaveBeenCalled();
-    expect(listen).not.toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
-    expect(stderr.mock.calls.map(([message]) => String(message)).join('')).toBe(
-      'Invalid runtime configuration: PORT: must be a decimal integer from 1 through 65535\n',
+    expect(listen).toHaveBeenCalledExactlyOnceWith(3000, '127.0.0.1');
+    expect(process.exitCode).toBe(savedExitCode);
+    const records: unknown[] = stdout.mock.calls.map(([line]) =>
+      JSON.parse(String(line)),
+    );
+    expect(records).toContainEqual(
+      expect.objectContaining({
+        context: 'NestApplication',
+        msg: 'Nest application successfully started',
+      }),
     );
   } finally {
-    for (const key of Object.keys(process.env))
-      if (!(key in saved)) delete process.env[key];
-    Object.assign(process.env, saved);
+    const app = await create.mock.results[0]?.value;
+    await app?.close();
   }
+});
+
+it('discards buffered framework errors when binding fails with Pino initialized', async () => {
+  await writeFile(envFile, 'NODE_ENV=test\n');
+  const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+  const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  const listen = vi
+    .spyOn(NestApplication.prototype, 'listen')
+    .mockImplementation(async function (this: NestApplication) {
+      await this.init();
+      Logger.error('SENTINEL_BUFFERED_BIND_FAILURE');
+      throw new Error('SENTINEL_BIND_FAILURE');
+    });
+
+  await bootstrap();
+
+  expect(listen).toHaveBeenCalledOnce();
+  expect(stdout).not.toHaveBeenCalled();
+  expect(stderr).toHaveBeenCalledExactlyOnceWith(
+    'Startup failed: unable to bind HTTP listener (HOST/PORT).\n',
+  );
+  expect(process.exitCode).toBe(1);
 });

@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { closeSync, openSync, readFileSync } from 'node:fs';
 import { cp, mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { get } from 'node:http';
 import { createServer, type Server } from 'node:net';
@@ -47,7 +48,13 @@ afterEach(async () => {
 /** Reserves an OS-assigned port, released explicitly before application startup. */
 async function reservePort() {
   const server = createServer();
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  await new Promise<void>((done, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      server.off('error', reject);
+      done();
+    });
+  });
   servers.push(server);
   const address = server.address();
   if (!address || typeof address === 'string')
@@ -74,27 +81,40 @@ async function freePort() {
 }
 
 /** Starts the real built entrypoint with controlled settings and captured output. */
-function launch(env: NodeJS.ProcessEnv = {}, cwd = root) {
+function launch(
+  env: NodeJS.ProcessEnv = {},
+  cwd = root,
+  entrypoint = join(app, 'dist/main.js'),
+) {
   const controlled = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'NODE_ENV']) delete controlled[key];
-  const child = spawn(process.execPath, [join(app, 'dist/main.js')], {
-    cwd,
-    env: { ...controlled, ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL']) {
+    delete controlled[key];
+  }
+  const stdout = join(root, `stdout-${children.length}`);
+  const stderr = join(root, `stderr-${children.length}`);
+  const descriptors: number[] = [];
+  let child: ChildProcess;
+  try {
+    descriptors.push(openSync(stdout, 'w'));
+    descriptors.push(openSync(stderr, 'w'));
+    child = spawn(process.execPath, [entrypoint], {
+      cwd,
+      env: { ...controlled, ...env },
+      stdio: ['ignore', ...descriptors],
+    });
+  } finally {
+    descriptors.forEach((descriptor) => closeSync(descriptor));
+  }
   children.push(child);
   const closed = childClosed(child, 10000);
   closures.set(child, closed);
   // Cleanup still awaits the original promise; avoid unhandled rejection on a failed test.
   void closed.catch(() => undefined);
-  let output = '';
-  child.stdout.on('data', (data) => {
-    output += data;
-  });
-  child.stderr.on('data', (data) => {
-    output += data;
-  });
-  return { child, output: () => output };
+  return {
+    child,
+    output: () => readFileSync(stdout, 'utf8') + readFileSync(stderr, 'utf8'),
+    stdout: () => readFileSync(stdout, 'utf8'),
+  };
 }
 
 /** Fetches without proxies and with a bounded connection/read timeout. */
@@ -134,13 +154,74 @@ async function exited(child: ChildProcess) {
 }
 
 describe('built runtime startup', () => {
-  it('emits normal Nest startup logs after successful listen', async () => {
+  it('rejects invalid LOG_LEVEL before listening without exposing the value', async () => {
+    const sentinel = 'SENTINEL_LOG_LEVEL_9f3k';
+    const run = launch({ NODE_ENV: 'test', LOG_LEVEL: sentinel });
+    const timeout = new AbortController();
+    try {
+      const result = await Promise.race([
+        exited(run.child),
+        delay(3000, 'still running', { ref: false, signal: timeout.signal }),
+      ]);
+      expect(result).toBe(1);
+    } finally {
+      timeout.abort();
+    }
+    expect(run.output()).toBe(
+      'Invalid runtime configuration: LOG_LEVEL: must be one of fatal, error, warn, info, debug or trace\n',
+    );
+    expect(run.output()).not.toContain(sentinel);
+  });
+
+  it('emits JSON Nest startup and HTTP logs on successful startup', async () => {
     const port = await freePort();
-    const run = launch({ PORT: String(port) });
+    const run = launch({ PORT: String(port), NODE_ENV: 'test' });
     expect(await listening(port)).toBe(404);
     run.child.kill('SIGTERM');
     await exited(run.child);
-    expect(run.output()).toContain('Nest application successfully started');
+    const records: unknown[] = run
+      .stdout()
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(records).toContainEqual(
+      expect.objectContaining({
+        context: 'NestApplication',
+        msg: 'Nest application successfully started',
+      }),
+    );
+    expect(records).toContainEqual(
+      expect.objectContaining({
+        req: expect.objectContaining({ method: 'GET', url: '/' }),
+        res: expect.objectContaining({ statusCode: 404 }),
+      }),
+    );
+  });
+
+  it('prints sanitized structured Nest logs through pino-pretty in development', async () => {
+    const fixture = join(app, 'pretty-probe.mjs');
+    await writeFile(
+      fixture,
+      `
+import { Logger } from 'nestjs-pino';
+import { createApplication, activateStartupLogger } from './dist/platform/bootstrap/application-stages.js';
+const app = await createApplication();
+try {
+  await app.init();
+  activateStartupLogger(app);
+  app.get(Logger).log({ accessToken: 'SENTINEL_PRETTY_TOKEN', note: 'pretty probe' });
+} finally {
+  await app.close();
+}
+`,
+    );
+    const run = launch({ NODE_ENV: 'development' }, root, fixture);
+
+    expect(await exited(run.child)).toBe(0);
+    expect(run.stdout()).toMatch(/INFO.*Nest application successfully started/);
+    expect(run.stdout()).toContain('note: "pretty probe"');
+    expect(run.output()).not.toContain('SENTINEL');
+    expect(run.stdout()).toContain('accessToken: "[Redacted]"');
   });
 
   it('defaults to loopback port 3000 without a file; unrelated OS vars are fine', async () => {

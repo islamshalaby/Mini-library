@@ -1,9 +1,4 @@
-import {
-  ConsoleLogger,
-  Logger,
-  type INestApplication,
-  type LoggerService,
-} from '@nestjs/common';
+import { ConsoleLogger, Logger, type INestApplication } from '@nestjs/common';
 import { reportStartupFailure } from './report-startup-failure.js';
 import { startupFailureMessage } from './startup-failure-message.js';
 
@@ -12,7 +7,6 @@ export type BindHttpListener = (
 ) => Promise<void>;
 
 interface StartupContext {
-  logger: LoggerService;
   registerApp: (app: INestApplication) => void;
   bind: BindHttpListener;
 }
@@ -27,11 +21,10 @@ export async function runStartupSafely(
 ): Promise<void> {
   let app: INestApplication | undefined;
   let binding = false;
-  const logger = new ConsoleLogger();
+  const fallbackLogger = new ConsoleLogger();
   Logger.attachBuffer();
   try {
     await run({
-      logger,
       registerApp: (createdApp) => {
         app = createdApp;
       },
@@ -47,6 +40,6 @@ export async function runStartupSafely(
     } catch {
       // Preserve the original startup diagnostic if cleanup also fails.
     }
-    reportStartupFailure(message, logger);
+    reportStartupFailure(message, fallbackLogger);
   }
 }
