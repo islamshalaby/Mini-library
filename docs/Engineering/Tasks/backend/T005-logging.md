@@ -4,7 +4,8 @@ Created: 2026-12-01
 Status: Completed
 Base branch: main
 Branch: feat/T005-operational-logging
-Delivery: —
+Delivery: PR Open
+PR: #1 (https://github.com/islamshalaby/Mini-library/pull/1)
 
 ## What
 
@@ -113,3 +114,4 @@ None — all planning decisions resolved. The former sole blocker (T010 delivery
 - Documentation: Updated [backend README](../../../../apps/backend/README.md) (Operational logging — T005), [.env.example](../../../../apps/backend/.env.example) (`LOG_LEVEL`), and [setup record](../../setup/backend-scaffold.md) (T005 pins, peers, generation command). No decision substance changed; the applied details implement existing TD-067/TDR-003 rules. Implementation status synchronized to "implemented by T005 on 2026-12-04" / T005 Completed in [logging TDR](../../../tdrs/003-logging-and-audit.md) (TD-067 status and pins), [decision register](../../../tdrs/decisions.md) (TD-067 row), [foundation](../../../tdrs/020-backend-foundation-setup.md) (`LOG_LEVEL` row, order and status), [TDR index](../../../tdrs/README.md), [Engineering README](../../README.md), [architecture](../../architecture/002-backend-architecture.md) and the [task index](../README.md) delivery note. PRDs unaffected.
 - Blockers: None.
 - Result: Completed — all acceptance criteria, required checks, documentation and independent review passed (automatic TD-063 transition). Delivery remains `—` until `submit-task`.
+- Delivery (2026-12-05, `submit-task`): work commit 6bd9ad9 pushed to `origin/feat/T005-operational-logging`; Draft PR #1 opened against target `main` (https://github.com/islamshalaby/Mini-library/pull/1); Delivery set to PR Open.
