@@ -12,7 +12,7 @@ let saved: NodeJS.ProcessEnv;
 
 beforeEach(async () => {
   saved = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL']) {
+  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL', 'BODY_LIMIT']) {
     delete process.env[key];
   }
   directory = await mkdtemp(join(tmpdir(), 'minilib-config-'));
@@ -41,6 +41,7 @@ async function loadedSettings() {
       HOST: config.get('HOST'),
       NODE_ENV: config.get('NODE_ENV'),
       LOG_LEVEL: config.get('LOG_LEVEL'),
+      BODY_LIMIT: config.get('BODY_LIMIT'),
     };
   } finally {
     await module.close();
@@ -51,26 +52,28 @@ describe('runtime configuration integration', () => {
   it('loads all declared settings from an isolated optional file', async () => {
     await writeFile(
       envFile,
-      'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\nLOG_LEVEL=warn\n',
+      'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\nLOG_LEVEL=warn\nBODY_LIMIT=1mb\n',
     );
     expect(await loadedSettings()).toEqual({
       PORT: 3001,
       HOST: '0.0.0.0',
       NODE_ENV: 'production',
       LOG_LEVEL: 'warn',
+      BODY_LIMIT: '1mb',
     });
   });
 
   it('prefers process settings, including LOG_LEVEL, over file settings', async () => {
     await writeFile(
       envFile,
-      'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\nLOG_LEVEL=warn\n',
+      'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\nLOG_LEVEL=warn\nBODY_LIMIT=1mb\n',
     );
     Object.assign(process.env, {
       PORT: '4000',
       HOST: '127.0.0.1',
       NODE_ENV: 'test',
       LOG_LEVEL: 'debug',
+      BODY_LIMIT: '5mb',
       FOO_UNRELATED: 'x',
     });
     expect(await loadedSettings()).toEqual({
@@ -78,6 +81,7 @@ describe('runtime configuration integration', () => {
       HOST: '127.0.0.1',
       NODE_ENV: 'test',
       LOG_LEVEL: 'debug',
+      BODY_LIMIT: '5mb',
     });
   });
 
@@ -125,8 +129,25 @@ describe('runtime configuration integration', () => {
       expect(config.get('HOST')).toBe('127.0.0.1');
       expect(config.get('NODE_ENV')).toBe('development');
       expect(config.get('LOG_LEVEL')).toBe('info');
+      expect(config.get('BODY_LIMIT')).toBe('100kb');
     } finally {
       await module.close();
     }
   });
+});
+
+it.each(['SENTINEL_BODY_LIMIT', '6mb'])(
+  'rejects invalid file BODY_LIMIT %s safely',
+  async (value) => {
+    await writeFile(envFile, `BODY_LIMIT=${value}\n`);
+    await expect(loadedSettings()).rejects.toThrow(
+      'Invalid runtime configuration: BODY_LIMIT: must be a canonical positive integer with lowercase kb or mb and at most 5 MiB',
+    );
+  },
+);
+
+it('rejects empty process BODY_LIMIT rather than using a valid file value', async () => {
+  await writeFile(envFile, 'BODY_LIMIT=1mb\n');
+  process.env.BODY_LIMIT = '';
+  await expect(loadedSettings()).rejects.toThrow('BODY_LIMIT');
 });

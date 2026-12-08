@@ -18,7 +18,7 @@ Topic names paraphrase the guide; the application/evidence columns are project-s
 
 | ID | Guide topic | Proposed library application | Timing and evidence |
 | --- | --- | --- | --- |
-| SEC-01 | Request size | TD-069 approves BODY_LIMIT (default 100kb), fully matched canonical positive integer + lowercase kb/mb, inclusive ceiling 5 MiB (1 kb = 1024 bytes; 1 mb = 1024 kb), Nest json/urlencoded parser limits; prevents mis-set values silently accepting huge payloads | T006 planned: accept 5mb/5120kb; reject 5121kb/6mb and larger settings before listening with fixed safe diagnostics naming BODY_LIMIT, never its supplied value; 413 Problem Details tests. Content-type/item-count policies and separate multipart upload design remain feature work, no implemented closure claimed |
+| SEC-01 | Request size | TD-069 approves BODY_LIMIT (default 100kb), fully matched canonical positive integer + lowercase kb/mb, inclusive ceiling 5 MiB (1 kb = 1024 bytes; 1 mb = 1024 kb), Nest json/urlencoded parser limits; prevents mis-set values silently accepting huge payloads | Implemented by T006 (Completed 2026-12-07): accept 5mb/5120kb; urlencoded `extended: true`; reject 5121kb/6mb and larger settings before listening with fixed safe diagnostics naming BODY_LIMIT, never its supplied value; correlated 413 Problem Details tests. Content-type/item-count policies and separate multipart upload design remain feature work, no implemented closure claimed |
 | SEC-02 | Avoid blocking the event loop | Async operations and bounds on expensive work | Development; measure sign-in pressure |
 | SEC-03 | Input validation | Strict schemas at API boundaries | Now; rejection tests |
 | SEC-04 | Output safety | Safe book text and SSR serialization | Now; inspect HTML/route data |

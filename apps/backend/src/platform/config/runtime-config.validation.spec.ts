@@ -106,3 +106,42 @@ describe('runtime configuration', () => {
     );
   });
 });
+
+describe('BODY_LIMIT', () => {
+  it('defaults only absent BODY_LIMIT to 100kb', () => {
+    expect(validateRuntimeConfig({}).BODY_LIMIT).toBe('100kb');
+  });
+
+  it.each(['1kb', '100kb', '1mb', '5mb', '5120kb'])(
+    'accepts canonical bounded %s',
+    (BODY_LIMIT) => {
+      expect(validateRuntimeConfig({ BODY_LIMIT }).BODY_LIMIT).toBe(BODY_LIMIT);
+    },
+  );
+
+  it.each([
+    '',
+    '0kb',
+    '01kb',
+    '+1kb',
+    '-1kb',
+    '1.5kb',
+    ' 1kb',
+    '1kb ',
+    '1KB',
+    '1Kb',
+    '1gb',
+    '1kbjunk',
+    '1kb\n',
+    '5121kb',
+    '6mb',
+    '999999999999999999999999999999999999kb',
+  ])(
+    'rejects invalid or above-ceiling %j with fixed value-free diagnostics',
+    (BODY_LIMIT) => {
+      expect(() => validateRuntimeConfig({ BODY_LIMIT })).toThrow(
+        'Invalid runtime configuration: BODY_LIMIT: must be a canonical positive integer with lowercase kb or mb and at most 5 MiB',
+      );
+    },
+  );
+});

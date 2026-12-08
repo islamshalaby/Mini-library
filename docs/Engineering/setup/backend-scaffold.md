@@ -331,3 +331,40 @@ The T005 setup verified these exact runtime pins against the registry's `latest`
 `nestjs-pino` declares peers `pino ^10`, `pino-http ^11`, and `^11.0.8 || ^12.0.2` for both `@nestjs/common` and `@nestjs/core`. The pinned `pino-pretty` transport is used in development.
 
 From `apps/backend`, the official Nest CLI generated the module skeleton with `pnpm exec nest g module platform/logging --no-spec --skip-import`. The command reported `CREATE src/platform/logging/logging.module.ts (84 bytes)`. `AppModule` was wired by name after generation, and `LoggingModule` imports the named async registration that consumes the validated `ConfigService`. [Operational logging instructions](../../../apps/backend/README.md#operational-logging--t005)
+
+## Versioned HTTP foundation — T006
+
+Implemented on 2026-12-07 using the existing dependency pins; no packages were added. Before generation, `pnpm exec nest generate --help` and `nest-cli.json` were inspected from `apps/backend`. Exact official generation command from that directory:
+
+```bash
+pnpm exec nest generate module platform/http --flat --no-spec --no-interactive
+```
+
+The CLI exited 0 and reported `CREATE src/platform/http.module.ts (81 bytes)` and `UPDATE src/app.module.ts (342 bytes)`. The generated module was moved into the existing HTTP boundary as `src/platform/http/http.module.ts`, and its named import retained the ESM `.js` suffix. The initial build caught a doubled `.js` in that relocation; correcting the import restored the build. Subsequent real Nest initialization/DI and in-memory HTTP tests verified the module without adding a product route.
+
+HttpModule registers Nest StandardSchemaValidationPipe through an `APP_PIPE` factory and the singleton ProblemDetailsFilter through `APP_FILTER`. Zod schemas remain backend-private and attach explicitly to Body/Query/object Param metadata. The pipe maps a closed issue-code allowlist to fixed messages, never raw Zod messages/keys/patterns, and enforces 25 errors, 16 path segments and 128 path characters. Overlong paths drop their issue; dropped issues add `errorsTruncated: true`. Invalid record keys lose their final client-supplied segment.
+
+`configureApplication` now accepts NestExpressApplication and synchronously invokes `configureHttp`. HTTP setup mounts LoggingModule's single exported pino-http middleware first, then registers JSON and urlencoded parsers by name (`extended: true`), then configures global `api` prefix and URI versioning with default version `1`. Logging retains one shared Pino instance, development pretty transport and nestjs-pino ALS context with `useExisting: true`. A separate token-only file preserves lazy configuration evaluation inside the startup boundary.
+
+`BODY_LIMIT` defaults only when absent to `100kb`. Explicit values must be canonical positive integers with lowercase `kb`/`mb`, resolving to at most 5 MiB (1024 bytes/kb). `5mb` and `5120kb` pass; `5121kb`, `6mb`, huge integers and malformed/empty values fail before listen. The fixed diagnostic is `Invalid runtime configuration: BODY_LIMIT: must be a canonical positive integer with lowercase kb or mb and at most 5 MiB`; it never prints the supplied value. Process values still override the optional app-local `.env`. Multipart limits remain separate.
+
+API fixtures resolve only under `/api/v1`; no fixture handler is shipped in source. `/health/live` and `/health/ready` are prefix exclusions verified using test-only VERSION_NEUTRAL handlers, ready for T009. HttpModule's onModuleInit fallback forwards unmatched paths anywhere to NotFoundException, before Nest's error handler and after real routes.
+
+Errors use `application/problem+json` with type/title/status/detail/instance/requestId. Generic types are `about:blank` with HTTP reason-phrase titles; validation is `urn:mini-library:problem:validation-error` / `Validation Failed`. Instance is `urn:uuid:<requestId>`, and requestId equals the response `x-request-id`. Status details are fixed; malformed JSON has its own fixed 400 detail, 413 and 415 stay safe and correlated, and every server error hides internal messages/stacks. Only ProblemDetailsException permits trusted custom 4xx text; construction rejects other statuses and never serializes causes. The filter logs sanitized server errors itself, suppressing raw JSON-parser causes. Request access logs remain single and correlated for parser failures and non-API 404s.
+
+Tests use real Nest DI and Supertest over a real socket for the root 404 contract. The existing T005 memory-socket harness exercises Node's HTTP parser for duplicate headers and log projections. The built-process suite retains actual socket checks.
+
+### T006 implementer verification
+
+Verification commands run from the repository root using Node 26.13.1 and pnpm 12.23.0:
+
+```bash
+pnpm lint
+pnpm format:check
+pnpm backend:typecheck
+pnpm backend:build
+pnpm backend:test
+pnpm backend:test:e2e
+```
+
+Final results observed by the orchestrator on 2026-12-07 after review round 1 fixes (Node 26.13.1, loopback TCP available): lint, format:check, typecheck and build pass; `backend:test` 203 passed (14 files); `backend:test:e2e` 135 passed (8 files).

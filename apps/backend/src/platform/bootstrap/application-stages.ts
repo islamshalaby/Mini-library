@@ -1,4 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { configureHttp } from '../http/configure-http.js';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
@@ -10,18 +12,19 @@ import type { BindHttpListener } from './run-startup-safely.js';
  * startup boundary. Keeps Nest errors buffered and lets that boundary handle
  * creation failures.
  */
-export async function createApplication(): Promise<INestApplication> {
+export async function createApplication(): Promise<NestExpressApplication> {
   const { AppModule } = await import('../../app.module.js');
-  return NestFactory.create(AppModule, {
+  return NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
     autoFlushLogs: false,
     abortOnError: false,
   });
 }
 
-/** Enables Nest lifecycle shutdown hooks for runtime and test applications. */
-export function configureApplication(app: INestApplication): void {
+/** Enables shutdown hooks and applies shared HTTP configuration through configureHttp. */
+export function configureApplication(app: NestExpressApplication): void {
   app.enableShutdownHooks();
+  configureHttp(app);
 }
 
 /** Resolves the configuration provider before binding to its validated address. */

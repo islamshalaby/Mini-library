@@ -4,7 +4,12 @@ import { join } from 'node:path';
 import { NestApplication, NestFactory } from '@nestjs/core';
 import { ConsoleLogger, Logger, type INestApplication } from '@nestjs/common';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { bootstrap } from '../src/main.js';
+
+/** Reloads the startup boundary with the same isolated module graph as config. */
+async function bootstrap() {
+  const main = await import('../src/main.js');
+  await main.bootstrap();
+}
 
 let directory: string;
 let envFile: string;
@@ -16,7 +21,7 @@ beforeEach(async () => {
   envFile = join(directory, '.env');
   // Clear only declared variables, restoring the original object in place afterward.
   saved = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL']) {
+  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL', 'BODY_LIMIT']) {
     delete process.env[key];
   }
   vi.doMock(
@@ -116,3 +121,24 @@ it('discards buffered framework errors when binding fails with Pino initialized'
   );
   expect(process.exitCode).toBe(1);
 });
+
+it.each(['SENTINEL_BODY_LIMIT', '5121kb'])(
+  'fails BODY_LIMIT %s before creating an app or listening',
+  async (value) => {
+    await writeFile(envFile, `BODY_LIMIT=${value}\n`);
+    const listen = vi.fn();
+    const create = vi
+      .spyOn(NestFactory, 'create')
+      .mockResolvedValue({ listen } as unknown as INestApplication);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    await bootstrap();
+    expect(create).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+    const output = stderr.mock.calls.map(([line]) => String(line)).join('');
+    expect(output).toBe(
+      'Invalid runtime configuration: BODY_LIMIT: must be a canonical positive integer with lowercase kb or mb and at most 5 MiB\n',
+    );
+    expect(output).not.toContain(value);
+  },
+);

@@ -15,8 +15,8 @@ import {
   HttpCode,
   Logger,
   Post,
-  type INestApplication,
 } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { agent } from 'supertest';
 import { vi } from 'vitest';
 import {
@@ -106,14 +106,15 @@ function logRecords(output: string): unknown[] {
 }
 
 describe('AppModule (e2e)', () => {
-  let app: INestApplication<Server> | undefined;
+  let app: NestExpressApplication<Server> | undefined;
   let directory: string;
   let saved: NodeJS.ProcessEnv;
   let output: string;
 
   beforeEach(async () => {
     saved = { ...process.env };
-    for (const key of ['PORT', 'HOST', 'LOG_LEVEL']) delete process.env[key];
+    for (const key of ['PORT', 'HOST', 'LOG_LEVEL', 'BODY_LIMIT'])
+      delete process.env[key];
     process.env.NODE_ENV = 'test';
     output = '';
     vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
@@ -133,7 +134,7 @@ describe('AppModule (e2e)', () => {
       imports: [AppModule],
       controllers: [LoggingFixtureController],
     }).compile();
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication<NestExpressApplication>();
     configureApplication(app);
     await app.init();
   });
@@ -144,8 +145,22 @@ describe('AppModule (e2e)', () => {
     expect(config.get('HOST')).toBe('127.0.0.1');
   });
 
-  it('returns 404 for GET /', () => {
-    return agent(app!.getHttpServer()).get('/').expect(404);
+  it('returns 404 Problem Details for GET /', async () => {
+    const response = await agent(app!.getHttpServer()).get('/');
+    expect(response.status).toBe(404);
+    expect(response.headers['content-type']).toMatch(
+      /^application\/problem\+json/,
+    );
+    const body = JSON.parse(response.text);
+    const requestId = response.headers['x-request-id'];
+    expect(body).toMatchObject({
+      type: 'about:blank',
+      title: 'Not Found',
+      status: 404,
+      detail: 'The requested resource was not found.',
+      requestId,
+      instance: `urn:uuid:${requestId}`,
+    });
   });
 
   it.each([
@@ -186,6 +201,8 @@ describe('AppModule (e2e)', () => {
         '',
       ]);
       expect(response).toMatch(/^HTTP\/1\.1 404 /);
+      expect(response).toContain('application/problem+json');
+      expect(response).toContain('urn:uuid:');
       const id = /^x-request-id: ([^\r\n]+)/im.exec(response)?.[1];
       expect(id ?? '').toEqual(
         typeof expected === 'string'
@@ -226,6 +243,9 @@ describe('AppModule (e2e)', () => {
       body,
     ]);
     expect(response).toMatch(/^HTTP\/1\.1 404 /);
+    expect(response).toContain('application/problem+json');
+    expect(response).toContain('urn:uuid:');
+    expect(response).not.toContain('SENTINEL');
     expect(output).not.toContain('SENTINEL');
     expect(logRecords(output)).toContainEqual(
       expect.objectContaining({
@@ -250,7 +270,7 @@ describe('AppModule (e2e)', () => {
 
   it('logs only allowlisted response headers and a set-cookie marker', async () => {
     const response = await sendHttp(app!.getHttpServer(), [
-      'GET /logging-fixture/redirect HTTP/1.1',
+      'GET /api/v1/logging-fixture/redirect HTTP/1.1',
       'Host: localhost',
       'Connection: close',
       `X-Request-Id: ${suppliedId}`,
@@ -285,7 +305,7 @@ describe('AppModule (e2e)', () => {
     let response: string;
     try {
       response = await sendHttp(app!.getHttpServer(), [
-        'POST /logging-fixture?password=SENTINEL_QUERY_PASSWORD&token=SENTINEL_QUERY_TOKEN HTTP/1.1',
+        'POST /api/v1/logging-fixture?password=SENTINEL_QUERY_PASSWORD&token=SENTINEL_QUERY_TOKEN HTTP/1.1',
         'Host: localhost',
         'Connection: close',
         `X-Request-Id: ${suppliedId}`,
@@ -301,19 +321,22 @@ describe('AppModule (e2e)', () => {
     }
 
     expect(response).toMatch(/^HTTP\/1\.1 500 /);
+    expect(response).toContain('application/problem+json');
+    expect(response).not.toContain('Logging fixture failed');
+    expect(response).not.toContain('SENTINEL');
     expect(/^x-request-id: ([^\r\n]+)$/im.exec(response)?.[1]).toBe(suppliedId);
     const records = logRecords(output);
     expect(records).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          context: 'ExceptionsHandler',
+          context: 'ProblemDetailsFilter',
           req: expect.objectContaining({ id: suppliedId }),
           err: expect.objectContaining({ message: 'Logging fixture failed' }),
         }),
         expect.objectContaining({
           req: expect.objectContaining({
             id: suppliedId,
-            url: '/logging-fixture',
+            url: '/api/v1/logging-fixture',
           }),
           res: expect.objectContaining({ statusCode: 500 }),
           responseTime: expect.any(Number),
@@ -323,7 +346,7 @@ describe('AppModule (e2e)', () => {
     expect(output).not.toContain('SENTINEL');
     expect(records).toContainEqual(
       expect.objectContaining({
-        context: 'ExceptionsHandler',
+        context: 'ProblemDetailsFilter',
         err: expect.objectContaining({
           details: { request: { headers: { authorization: '[Redacted]' } } },
         }),

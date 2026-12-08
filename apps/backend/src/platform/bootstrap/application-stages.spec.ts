@@ -1,3 +1,4 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -9,6 +10,9 @@ import {
   createApplication,
   startHttpServer,
 } from './application-stages.js';
+
+const { configureHttp } = vi.hoisted(() => ({ configureHttp: vi.fn() }));
+vi.mock('../http/configure-http.js', () => ({ configureHttp }));
 
 const { loadAppModule, AppModule } = vi.hoisted(() => ({
   loadAppModule: vi.fn(),
@@ -40,11 +44,12 @@ it('loads AppModule on demand and creates Nest with buffered startup logs', asyn
 
 it('enables Nest shutdown hooks on the supplied application', () => {
   const enableShutdownHooks = vi.fn();
-  const app = { enableShutdownHooks } as unknown as INestApplication;
+  const app = { enableShutdownHooks } as unknown as NestExpressApplication;
 
   configureApplication(app);
 
   expect(enableShutdownHooks).toHaveBeenCalledExactlyOnceWith();
+  expect(configureHttp).toHaveBeenCalledExactlyOnceWith(app);
 });
 
 it('gets the validated bind address and awaits the HTTP listener in the bind phase', async () => {
