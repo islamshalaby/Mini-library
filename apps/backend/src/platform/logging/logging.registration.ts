@@ -23,7 +23,7 @@ import {
 /** Builds the Pino HTTP options from validated application settings. */
 export function createLoggingParams(
   config: ConfigService<RuntimeConfig, true>,
-): { pinoHttp: Options } {
+): { pinoHttp: Options; useExisting: true } {
   const pinoHttp: Options = {
     level: config.get('LOG_LEVEL', { infer: true }),
     genReqId: generateHttpRequestId,
@@ -57,13 +57,13 @@ export function createLoggingParams(
   if (config.get('NODE_ENV', { infer: true }) === 'development') {
     pinoHttp.transport = { target: 'pino-pretty' };
   }
-  return { pinoHttp };
+  return { pinoHttp, useExisting: true };
 }
 
 /** Creates the shared Pino logger and retains binding redaction on its descendants. */
 function createRegisteredLoggingParams(
   config: ConfigService<RuntimeConfig, true>,
-): { pinoHttp: Options } {
+): { pinoHttp: Options; useExisting: true } {
   const { pinoHttp } = createLoggingParams(config);
   const logger = pino(pinoHttp);
   const createChild = logger.child;
@@ -78,7 +78,7 @@ function createRegisteredLoggingParams(
       formatters: { ...options?.formatters, bindings: sanitizeLogBindings },
     });
   };
-  return { pinoHttp: { ...pinoHttp, logger } };
+  return { pinoHttp: { ...pinoHttp, logger }, useExisting: true };
 }
 
 export const loggingRegistration = LoggerModule.forRootAsync({

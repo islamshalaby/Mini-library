@@ -87,7 +87,7 @@ function launch(
   entrypoint = join(app, 'dist/main.js'),
 ) {
   const controlled = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL']) {
+  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL', 'BODY_LIMIT']) {
     delete controlled[key];
   }
   const stdout = join(root, `stdout-${children.length}`);
@@ -318,4 +318,17 @@ try {
     );
     expect(run.output()).not.toContain('SENTINEL_9f3k');
   });
+  it.each(['SENTINEL_BODY_LIMIT', '6mb'])(
+    'rejects BODY_LIMIT %s in the built process before listening',
+    async (BODY_LIMIT) => {
+      const port = await freePort();
+      const run = launch({ PORT: String(port), NODE_ENV: 'test', BODY_LIMIT });
+      expect(await exited(run.child)).toBe(1);
+      expect(run.output()).toBe(
+        'Invalid runtime configuration: BODY_LIMIT: must be a canonical positive integer with lowercase kb or mb and at most 5 MiB\n',
+      );
+      expect(run.output()).not.toContain(BODY_LIMIT);
+      await expect(response(port)).rejects.toThrow();
+    },
+  );
 });

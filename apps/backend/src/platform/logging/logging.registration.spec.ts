@@ -13,10 +13,18 @@ function config(
   NODE_ENV: RuntimeConfig['NODE_ENV'],
   LOG_LEVEL: RuntimeConfig['LOG_LEVEL'],
 ) {
-  return new ConfigService<RuntimeConfig, true>({ NODE_ENV, LOG_LEVEL });
+  return new ConfigService<RuntimeConfig, true>({
+    NODE_ENV,
+    LOG_LEVEL,
+    BODY_LIMIT: '100kb',
+  });
 }
 
 describe('logging registration', () => {
+  it('reuses the externally mounted HTTP logger', () => {
+    expect(createLoggingParams(config('test', 'info')).useExisting).toBe(true);
+  });
+
   it('uses the validated LOG_LEVEL supplied by ConfigService', () => {
     const { pinoHttp } = createLoggingParams(config('test', 'warn'));
     expect(pinoHttp.level).toBe('warn');

@@ -9,6 +9,18 @@ export const runtimeConfigSchema = z.object({
     .transform(Number)
     .pipe(z.number().int().min(1).max(65535))
     .default(3000),
+  BODY_LIMIT: z
+    .string()
+    .refine((value) => {
+      if (!/^[1-9][0-9]*(?:kb|mb)$/.test(value) || value.endsWith('\n'))
+        return false;
+      const amount = Number(value.slice(0, -2));
+      return (
+        Number.isSafeInteger(amount) &&
+        amount <= (value.endsWith('mb') ? 5 : 5120)
+      );
+    })
+    .default('100kb'),
   HOST: z.string().min(1).default('127.0.0.1'),
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -25,6 +37,8 @@ export class RuntimeConfigValidationError extends Error {}
 
 const safeReasons = {
   PORT: 'must be a decimal integer from 1 through 65535',
+  BODY_LIMIT:
+    'must be a canonical positive integer with lowercase kb or mb and at most 5 MiB',
   HOST: 'must be nonempty',
   NODE_ENV: 'must be development, test or production',
   LOG_LEVEL: 'must be one of fatal, error, warn, info, debug or trace',

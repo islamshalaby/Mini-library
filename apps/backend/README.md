@@ -15,11 +15,11 @@ These command names work from both the repository root (forwarding to this packa
 | `pnpm backend:test` | Unit tests under `src/` only |
 | `pnpm backend:test:e2e` | Builds first, then runs integration, HTTP and built-process tests under `test/` only |
 
-Under T010 (TD-072), `main.ts` exports `bootstrap()` and runs it only when Node executes it as the entrypoint. Inside `runStartupSafely`, bootstrap creates the Nest application, configures shutdown hooks, listens on the validated address, then activates the logger and flushes buffered logs. [Backend entrypoint](src/main.ts)
+Under T010 (TD-072), `main.ts` exports `bootstrap()` and runs it only when Node executes it as the entrypoint. Inside `runStartupSafely`, bootstrap creates the Nest application, configures shutdown hooks and HTTP, listens on the validated address, then activates the logger and flushes buffered logs. [Backend entrypoint](src/main.ts)
 
 The application stages, safe runner, and entrypoint guard live in `src/platform/bootstrap/`. [Application stages](src/platform/bootstrap/application-stages.ts) · [Safe runner](src/platform/bootstrap/run-startup-safely.ts) · [Entrypoint guard](src/platform/bootstrap/run-if-main-module.ts)
 
-The E2E suite imports `bootstrap()` explicitly and reuses `configureApplication()` when creating the test app. `GET /` returns HTTP 404 following T004's starter removal.
+The E2E suite imports `bootstrap()` explicitly and reuses `configureApplication()` when creating the test app. `GET /` returns correlated HTTP 404 Problem Details. There are no shipped product/demo handlers.
 
 ## Lint and formatting — T003
 
@@ -73,10 +73,28 @@ Compiled startup from the repository root also works with `node apps/backend/dis
 
 Logs go to stdout. With `NODE_ENV=development`, `pino-pretty` formats them for local reading. With `NODE_ENV=test` or `production`, each record is a plain JSON line. Process environment settings take precedence over `.env`.
 
-`X-Request-Id` accepts one UUID in canonical `8-4-4-4-12` hexadecimal form with version 1–8 and an RFC 9562 variant nibble of `8`, `9`, `a`, or `b`. The supplied letter case is preserved. Missing, empty, malformed, duplicate, nil, max, and out-of-range version or variant values produce a new UUID v4. The response echoes the resolved value in `X-Request-Id`, and the request log uses the same value as `req.id`. T006 can read that middleware-populated `req.id` in the HTTP context for Problem Details.
+`X-Request-Id` accepts one UUID in canonical `8-4-4-4-12` hexadecimal form with version 1–8 and an RFC 9562 variant nibble of `8`, `9`, `a`, or `b`. The supplied letter case is preserved. Missing, empty, malformed, duplicate, nil, max, and out-of-range version or variant values produce a new UUID v4. The response echoes the resolved value in `X-Request-Id`, and the request log uses the same value as `req.id`. Problem Details uses that middleware-populated `req.id` for `requestId` and `instance`.
 
 Request logs allowlist `Host`, `User-Agent`, `Content-Type`, `Content-Length`, and `Accept`. When `Authorization`, `Cookie`, or `Proxy-Authorization` is present, only its `[Redacted]` marker is logged. The request path excludes query strings and fragments. Logs omit query and route parameter objects and request bodies. Response logs contain the status code and allowlist `Content-Type`, `Content-Length`, and `X-Request-Id`, plus a `[Redacted]` marker when `Set-Cookie` is present. Pino's configured HTTP redaction paths also cover credential headers.
 
 Structured log payloads and bindings use the same case-insensitive sanitizer. A key matches if it equals or ends with `password`, `password-hash`, `passwd`, `passphrase`, `token`, `secret`, `api-key`, `private-key`, `authorization`, `cookie`, `cookies`, `set-cookie`, `credential`, `credentials`, or `session-id`. The separator in `password-hash`, `api-key`, `private-key`, and `session-id` can also be an underscore or omitted. Matches include `userPasswordHash`, `clientSecret`, `x-api-key`, and `proxy-authorization`. Matching values become `[Redacted]`. HTTP request and response fields go through their allowlist serializers, and the `err` and `error` serializers preserve the error type, message, and stack.
 
 Each sanitization call limits traversal to depth 8 and 256 visited nodes. Deeper values use `[MaxDepth]` and truncated data uses `[Truncated]`. Buffers, array buffers, and typed arrays use `[Binary]`, and cycles use `[Circular]`. The sanitizer skips accessor properties. Keep sensitive values out of free-form log messages and error text.
+
+## HTTP foundation — T006
+
+`configureApplication(app)` synchronously calls `configureHttp(app)` before initialization/listening. LoggingModule's single mounted pino-http middleware runs before the JSON and urlencoded parsers. It reuses the shared Pino logger (`useExisting: true`), so parser failures and unmatched paths receive a request ID and exactly one access log.
+
+| Setting | Default only when absent | Explicit values |
+| --- | --- | --- |
+| `BODY_LIMIT` | `100kb` | Canonical positive integer followed by lowercase `kb` or `mb`, up to 5 MiB inclusive (1 kb = 1024 bytes). `5mb` and `5120kb` are accepted; `5121kb`, `6mb`, empty, zero, leading zeros, signs, fractions, spaces, uppercase units and trailing junk fail startup with a value-free diagnostic. |
+
+Both parsers use the validated limit; urlencoded uses `extended: true`. Registering parsers by name prevents Nest's defaults from preempting the setting, including settings above 100kb. Multipart uploads are outside this setting.
+
+API handlers use `/api/v1/...` with default URI version `1`. `/health/live` and `/health/ready` are reserved prefix exclusions; future health handlers must declare `VERSION_NEUTRAL`. T006 tests this through test-only fixtures; it adds no health endpoint.
+
+HttpModule owns a DI-registered StandardSchemaValidationPipe (`APP_PIPE`) and singleton Problem Details filter (`APP_FILTER`). Handlers attach backend-private Zod object schemas using `@Body({ schema })`, `@Query({ schema })`, or `@Param({ schema: z.object(...) })`. The global pipe validates only parameters with an explicit schema.
+
+All errors, including unmatched paths outside `/api`, parser 400/413/415 and unexpected failures, use `application/problem+json` with `type`, `title`, `status`, `detail`, `instance: "urn:uuid:<requestId>"`, and `requestId` equal to `X-Request-Id`. Generic errors use `about:blank` and the HTTP reason phrase. Validation uses `urn:mini-library:problem:validation-error`, `Validation Failed`, and `Request validation failed.` with fixed-message `{ path, code, message }` errors. At most 25 issues, 16 dot-path segments and 128 path characters are exposed; issues exceeding path bounds are dropped, and any omitted issues add `errorsTruncated: true`. Invalid record-key issues omit the final supplied key segment.
+
+Generic details are fixed per status; malformed JSON uses `The request body is not valid JSON.` and 5xx uses `An unexpected internal error occurred.` Raw exception messages, URLs, schema messages, regex patterns, unrecognized keys, parser fragments and stacks never enter responses. Trusted code may explicitly supply a safe 4xx detail through `ProblemDetailsException({ status, detail, title?, type?, cause? })`; its constructor rejects non-integer/non-4xx statuses. Causes remain internal. The filter logs sanitized server failures through Nest/Pino and suppresses raw JSON-parser causes.
