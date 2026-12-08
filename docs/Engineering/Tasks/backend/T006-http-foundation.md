@@ -4,7 +4,8 @@ Created: 2026-12-01
 Status: Completed
 Base branch: main
 Branch: feat/T006-http-foundation
-Delivery: —
+Delivery: PR Open
+PR: #2 (https://github.com/islamshalaby/Mini-library/pull/2)
 
 ## What
 
@@ -141,3 +142,4 @@ None — all planning and 2026-12-07 contract/mechanism decisions resolved.
 - Documentation: Updated [backend README](../../../../apps/backend/README.md), [.env.example](../../../../apps/backend/.env.example) (`BODY_LIMIT`) and [setup record](../../setup/backend-scaffold.md) (generation command, delivered behavior, final counts). Implementation status synchronized to T006 Completed / implemented on 2026-12-07 in [decision register](../../../tdrs/decisions.md) (TD-068, TD-069 rows), [input validation](../../../tdrs/012-input-validation.md), [foundation](../../../tdrs/020-backend-foundation-setup.md), [security](../../../tdrs/008-security-and-rate-limiting.md), [OWASP coverage](../../../tdrs/014-owasp-security-coverage.md), [TDR index](../../../tdrs/README.md), [Engineering README](../../README.md), [architecture](../../architecture/002-backend-architecture.md) and the [task index](../README.md). PRDs unaffected.
 - Blockers: None.
 - Result: Completed — all acceptance criteria, required checks, documentation and independent review passed (automatic TD-063 transition). Delivery remains `—` until `submit-task`.
+- Delivery (2026-12-08, `submit-task`): work commit d6276ac pushed to `origin/feat/T006-http-foundation`; Draft PR #2 opened against target `main` (https://github.com/islamshalaby/Mini-library/pull/2); Delivery set to PR Open.
