@@ -2,7 +2,7 @@
 
 Document: TDR-008.
 
-Last updated: 2026-11-29.
+Last updated: 2026-12-21.
 
 ## Approved Requirements
 
@@ -22,9 +22,15 @@ Configure CSP for scripts, component styles, and SSR. Disabling it wholesale to 
 
 Owner answer, 2026-12-01 conversation: RuntimeConfigModule/Zod validates `CORS_ORIGINS` as an origin allowlist, default empty = no cross-origin allowance. Configure through Nest `enableCors` and ConfigService, never permissive arbitrary-origin reflection. Document environment serialization and reject malformed origins safely at implementation. Credentials are decided later with sessions; do not enable them here. CORS is not authentication or CSRF protection.
 
+Refined by owner answers, 2026-12-21 grooming consultation (T007):
+- `CORS_ORIGINS` defaults to `[]` only when absent; explicit empty `CORS_ORIGINS=` or whitespace-only is rejected before listening with a fixed safe diagnostic naming `CORS_ORIGINS` and never printing its value (TD-060).
+- Accepted format is a comma-separated list of exact `http` or `https` origins (`scheme://host[:port]`): trim optional spaces around commas, reject empty segments, wildcards (`*`), `null`, non-`http(s)` schemes, paths/trailing slashes, query strings, fragments, userinfo, and embedded whitespace; normalize entries to canonical `URL.origin` and deduplicate.
+- In `configureHttp(app)`, wire `HTTP_LOGGING_MIDDLEWARE` (`pino-http`) → `app.useSecurityHeaders()` (full Nest 12 / Helmet-8-compatible defaults) → `app.enableCors(...)` → `useBodyParser('json' | 'urlencoded')` → prefix/versioning so preflights and parser failures (`413`/`400`/`415`) stay correlated, access-logged, security-headered, and CORS-readable for allowed origins.
+- When `CORS_ORIGINS` is empty, pass `enableCors({ origin: false })` so no CORS headers are emitted and `OPTIONS` is not intercepted as `204`. When non-empty, use an exact-match `Set` callback with `credentials: false`, `methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE']`, `allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id']`, and `exposedHeaders: ['x-request-id']`; disallowed origins receive no CORS headers and fall through to Nest routing (yielding correlated 404 Problem Details on unmatched `OPTIONS`).
+
 `BODY_LIMIT` defaults to `100kb` only when absent. Accepted explicit format is a fully matched canonical positive integer followed by lowercase `kb` or `mb` (for example `100kb`, `1mb`); reject empty, zero, leading zeros, signs, fractions, whitespace and other units with TD-060-safe diagnostics. The resolved size has an inclusive upper ceiling of 5 MiB, using 1 kb = 1024 bytes and 1 mb = 1024 kb (body-parser/`bytes` semantics): `5mb` and `5120kb` are accepted; `5121kb`, `6mb` and anything larger are rejected. Invalid syntax or an above-limit setting fails startup before listening with a fixed safe diagnostic naming `BODY_LIMIT`, never its supplied value (TD-060). The owner added this ceiling later on 2026-12-01: the API carries small JSON/urlencoded payloads, and the ceiling prevents a mis-set value from silently accepting huge payloads (SEC-01). Multipart file uploads (for example cover images) are outside BODY_LIMIT and receive their own design later. Apply to json and urlencoded through `NestExpressApplication.useBodyParser(type, { limit })`; default parsers must not preempt the chosen limit. Refined by owner answers, 2026-12-07 conversation: urlencoded uses `extended: true`, and both parsers are registered after LoggingModule's pino-http middleware so parser failures stay correlated and access-logged. Oversize returns 413 RFC 9457 Problem Details through the HTTP error boundary, including requestId.
 
-[T006](../Engineering/Tasks/backend/T006-http-foundation.md) owns parser limits/error mapping (SEC-01); [T007](../Engineering/Tasks/backend/T007-security-cors.md) owns headers/CORS. T006 parser limits/error mapping were implemented on 2026-12-07 (Completed); T007 remains approved-planned, not implemented. Frontend HTML, sessions, throttling and deployment policies remain separate.
+[T006](../Engineering/Tasks/backend/T006-http-foundation.md) owns parser limits/error mapping (SEC-01); [T007](../Engineering/Tasks/backend/T007-security-cors.md) owns headers/CORS. T006 parser limits/error mapping were implemented on 2026-12-07 and merged on 2026-12-08 (PR #2); T007 was groomed to Ready on 2026-12-21 and remains approved-planned, not implemented. Frontend HTML, sessions, throttling and deployment policies remain separate.
 
 ## Rate Limiting
 
