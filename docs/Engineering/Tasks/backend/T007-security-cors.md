@@ -2,9 +2,10 @@
 
 Created: 2026-12-01
 Status: Completed
-Delivery: —
+Delivery: PR Open
 Base branch: main
 Branch: feat/T007-security-cors
+PR: #3 (https://github.com/islamshalaby/Mini-library/pull/3)
 
 ## What
 
@@ -186,7 +187,7 @@ Synchronized on 2026-12-21 in the same pass: [TDR-008](../../../tdrs/008-securit
 
 - Updated: 2026-12-21.
 - Entry readiness: Both task file and index showed `Status: Ready` and `Delivery: —` at entry; T006 is Completed and Merged on `main` (PR #2, merge `b8e7abb`); all grooming decisions (Q1–Q3) were settled and synchronized on 2026-12-21; installed `@nestjs/core@12.6.3` (`security/security-headers.js`, `nest-application.js`), `@nestjs/platform-express@12.6.3` (`adapters/express-adapter.js`), and `cors@2.8.6` (`lib/index.js`) plus `zod@4.6.7` (`v4/classic/schemas.d.ts`) were revalidated directly.
-- Git / Delivery: `Base branch`: `main` (synced with `origin/main` at `cfc9530`); `Branch`: `feat/T007-security-cors`; `Delivery`: `—`. TD-073 guardrails passed before branching: `git status --porcelain` empty, `git fetch origin --prune` succeeded, and `git branch -a --no-merged HEAD` empty. No commits, pushes, or PR created (`implement-task` stops at `Completed` for explicit `submit-task` handoff).
+- Git / Delivery: `Base branch`: `main` (synced with `origin/main` at `cfc9530`); `Branch`: `feat/T007-security-cors`; `Delivery`: `PR Open`; `PR`: `#3` (`https://github.com/islamshalaby/Mini-library/pull/3`, target `main`, work commit `295f3dc`, submitted 2026-12-26 via `submit-task`). TD-073 guardrails passed before branching: `git status --porcelain` empty, `git fetch origin --prune` succeeded, and `git branch -a --no-merged HEAD` empty.
 - Progress: Implementation, tests, documentation, and independent review all complete; all six required verification gates passed.
 - Changed paths:
   - Production: [runtime-config.validation.ts](../../../../apps/backend/src/platform/config/runtime-config.validation.ts) (`parseCorsOrigins`, `CORS_ORIGINS` schema with `.default(() => [])`, `safeReasons.CORS_ORIGINS`), [cors-options.ts](../../../../apps/backend/src/platform/http/cors-options.ts) (new helper `createCorsOptions`), [configure-http.ts](../../../../apps/backend/src/platform/http/configure-http.ts) (`app.useSecurityHeaders()` and `app.enableCors(createCorsOptions(...))` in approved order).
