@@ -24,6 +24,8 @@ it('imports main without evaluating AppModule or starting Nest', async () => {
     get: vi.fn().mockReturnValue({ get: vi.fn() }),
     enableShutdownHooks: vi.fn(),
     use: vi.fn(),
+    useSecurityHeaders: vi.fn(),
+    enableCors: vi.fn(),
     useBodyParser: vi.fn(),
     setGlobalPrefix: vi.fn(),
     enableVersioning: vi.fn(),
@@ -44,10 +46,17 @@ it('runs the startup stages in order when bootstrap is called explicitly', async
   const listening = vi.fn();
   const app = {
     get: vi.fn().mockReturnValue({
-      get: (setting: string) => (setting === 'PORT' ? 4000 : '127.0.0.1'),
+      get: (setting: string) =>
+        setting === 'PORT'
+          ? 4000
+          : setting === 'CORS_ORIGINS'
+            ? []
+            : '127.0.0.1',
     }),
     enableShutdownHooks: vi.fn(),
     use: vi.fn(),
+    useSecurityHeaders: vi.fn(),
+    enableCors: vi.fn(),
     useBodyParser: vi.fn(),
     setGlobalPrefix: vi.fn(),
     enableVersioning: vi.fn(),

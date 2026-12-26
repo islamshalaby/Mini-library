@@ -12,7 +12,14 @@ let saved: NodeJS.ProcessEnv;
 
 beforeEach(async () => {
   saved = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL', 'BODY_LIMIT']) {
+  for (const key of [
+    'PORT',
+    'HOST',
+    'NODE_ENV',
+    'LOG_LEVEL',
+    'BODY_LIMIT',
+    'CORS_ORIGINS',
+  ]) {
     delete process.env[key];
   }
   directory = await mkdtemp(join(tmpdir(), 'minilib-config-'));
@@ -42,6 +49,7 @@ async function loadedSettings() {
       NODE_ENV: config.get('NODE_ENV'),
       LOG_LEVEL: config.get('LOG_LEVEL'),
       BODY_LIMIT: config.get('BODY_LIMIT'),
+      CORS_ORIGINS: config.get('CORS_ORIGINS'),
     };
   } finally {
     await module.close();
@@ -52,7 +60,7 @@ describe('runtime configuration integration', () => {
   it('loads all declared settings from an isolated optional file', async () => {
     await writeFile(
       envFile,
-      'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\nLOG_LEVEL=warn\nBODY_LIMIT=1mb\n',
+      'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\nLOG_LEVEL=warn\nBODY_LIMIT=1mb\nCORS_ORIGINS=https://reader.example, http://localhost:5173\n',
     );
     expect(await loadedSettings()).toEqual({
       PORT: 3001,
@@ -60,13 +68,14 @@ describe('runtime configuration integration', () => {
       NODE_ENV: 'production',
       LOG_LEVEL: 'warn',
       BODY_LIMIT: '1mb',
+      CORS_ORIGINS: ['https://reader.example', 'http://localhost:5173'],
     });
   });
 
-  it('prefers process settings, including LOG_LEVEL, over file settings', async () => {
+  it('prefers process settings, including LOG_LEVEL and CORS_ORIGINS, over file settings', async () => {
     await writeFile(
       envFile,
-      'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\nLOG_LEVEL=warn\nBODY_LIMIT=1mb\n',
+      'PORT=3001\nHOST=0.0.0.0\nNODE_ENV=production\nLOG_LEVEL=warn\nBODY_LIMIT=1mb\nCORS_ORIGINS=https://file.example\n',
     );
     Object.assign(process.env, {
       PORT: '4000',
@@ -74,6 +83,7 @@ describe('runtime configuration integration', () => {
       NODE_ENV: 'test',
       LOG_LEVEL: 'debug',
       BODY_LIMIT: '5mb',
+      CORS_ORIGINS: 'https://process.example, https://process.example',
       FOO_UNRELATED: 'x',
     });
     expect(await loadedSettings()).toEqual({
@@ -82,6 +92,7 @@ describe('runtime configuration integration', () => {
       NODE_ENV: 'test',
       LOG_LEVEL: 'debug',
       BODY_LIMIT: '5mb',
+      CORS_ORIGINS: ['https://process.example'],
     });
   });
 
@@ -130,6 +141,7 @@ describe('runtime configuration integration', () => {
       expect(config.get('NODE_ENV')).toBe('development');
       expect(config.get('LOG_LEVEL')).toBe('info');
       expect(config.get('BODY_LIMIT')).toBe('100kb');
+      expect(config.get('CORS_ORIGINS')).toEqual([]);
     } finally {
       await module.close();
     }
@@ -150,4 +162,22 @@ it('rejects empty process BODY_LIMIT rather than using a valid file value', asyn
   await writeFile(envFile, 'BODY_LIMIT=1mb\n');
   process.env.BODY_LIMIT = '';
   await expect(loadedSettings()).rejects.toThrow('BODY_LIMIT');
+});
+
+it.each(['SENTINEL_CORS_9f3k', '*', 'https://reader.example/'])(
+  'rejects invalid file CORS_ORIGINS %s safely',
+  async (value) => {
+    await writeFile(envFile, `CORS_ORIGINS=${value}\n`);
+    await expect(loadedSettings()).rejects.toThrow(
+      /^Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins$/,
+    );
+  },
+);
+
+it('rejects empty process CORS_ORIGINS rather than using a valid file value', async () => {
+  await writeFile(envFile, 'CORS_ORIGINS=https://reader.example\n');
+  process.env.CORS_ORIGINS = '';
+  await expect(loadedSettings()).rejects.toThrow(
+    /^Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins$/,
+  );
 });

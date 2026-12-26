@@ -1,8 +1,10 @@
 # T007 — Enable Nest security headers and restricted CORS
 
 Created: 2026-12-01
-Status: Ready
+Status: Completed
 Delivery: —
+Base branch: main
+Branch: feat/T007-security-cors
 
 ## What
 
@@ -179,3 +181,38 @@ Synchronized on 2026-12-21 in the same pass: [TDR-008](../../../tdrs/008-securit
 ### Readiness
 
 `Status: Ready` (with `Delivery: —` preserved under TD-073). T006 is Completed and Merged on `main`, all product/architecture/contract decisions are settled and synchronized across TDRs/registers/index, and no essential questions or blockers remain. Implementation and independent review remain future work under `implement-task`.
+
+## Implementation Record
+
+- Updated: 2026-12-21.
+- Entry readiness: Both task file and index showed `Status: Ready` and `Delivery: —` at entry; T006 is Completed and Merged on `main` (PR #2, merge `b8e7abb`); all grooming decisions (Q1–Q3) were settled and synchronized on 2026-12-21; installed `@nestjs/core@12.6.3` (`security/security-headers.js`, `nest-application.js`), `@nestjs/platform-express@12.6.3` (`adapters/express-adapter.js`), and `cors@2.8.6` (`lib/index.js`) plus `zod@4.6.7` (`v4/classic/schemas.d.ts`) were revalidated directly.
+- Git / Delivery: `Base branch`: `main` (synced with `origin/main` at `cfc9530`); `Branch`: `feat/T007-security-cors`; `Delivery`: `—`. TD-073 guardrails passed before branching: `git status --porcelain` empty, `git fetch origin --prune` succeeded, and `git branch -a --no-merged HEAD` empty. No commits, pushes, or PR created (`implement-task` stops at `Completed` for explicit `submit-task` handoff).
+- Progress: Implementation, tests, documentation, and independent review all complete; all six required verification gates passed.
+- Changed paths:
+  - Production: [runtime-config.validation.ts](../../../../apps/backend/src/platform/config/runtime-config.validation.ts) (`parseCorsOrigins`, `CORS_ORIGINS` schema with `.default(() => [])`, `safeReasons.CORS_ORIGINS`), [cors-options.ts](../../../../apps/backend/src/platform/http/cors-options.ts) (new helper `createCorsOptions`), [configure-http.ts](../../../../apps/backend/src/platform/http/configure-http.ts) (`app.useSecurityHeaders()` and `app.enableCors(createCorsOptions(...))` in approved order).
+  - Tests: [runtime-config.validation.spec.ts](../../../../apps/backend/src/platform/config/runtime-config.validation.spec.ts) (+43 `CORS_ORIGINS` unit tests), [http-security-cors.e2e-spec.ts](../../../../apps/backend/test/http-security-cors.e2e-spec.ts) (new, 11 E2E tests over real TCP sockets via Supertest), [runtime-config.e2e-spec.ts](../../../../apps/backend/test/runtime-config.e2e-spec.ts) (env reset + file/process precedence + empty/invalid rejection), [bootstrap.e2e-spec.ts](../../../../apps/backend/test/bootstrap.e2e-spec.ts) (env reset + fail-before-create/listen for invalid/empty `CORS_ORIGINS`), [startup.e2e-spec.ts](../../../../apps/backend/test/startup.e2e-spec.ts) (env reset + built-process fail-before-listen for invalid/empty `CORS_ORIGINS`), [main.spec.ts](../../../../apps/backend/src/main.spec.ts) (added `useSecurityHeaders`, `enableCors`, and `CORS_ORIGINS: []` to mock `app` object so bootstrap stage test matches updated `configureHttp`), and env reset / config helper updates in [logging.registration.spec.ts](../../../../apps/backend/src/platform/logging/logging.registration.spec.ts), [app.e2e-spec.ts](../../../../apps/backend/test/app.e2e-spec.ts), [http.e2e-spec.ts](../../../../apps/backend/test/http.e2e-spec.ts), and [http-parsers.e2e-spec.ts](../../../../apps/backend/test/http-parsers.e2e-spec.ts).
+  - Docs: [apps/backend/.env.example](../../../../apps/backend/.env.example), [apps/backend/README.md](../../../../apps/backend/README.md), [backend-scaffold.md](../../setup/backend-scaffold.md), [README.md](../README.md), and this task file.
+- Acceptance evidence:
+  - 12 default Nest security headers + absent `X-Powered-By` on 2xx/400/404/413/500/204 preflights, no `helmet` package → `apps/backend/test/http-security-cors.e2e-spec.ts` (11/11 passed; `package.json` and `pnpm-lock.yaml` untouched).
+  - `CORS_ORIGINS` Zod validation (absent-only `[]`, explicit empty/whitespace/malformed rejected with fixed value-free diagnostic, ASCII-space trimming around commas, `URL.origin` normalization, order-preserving dedup) → `runtime-config.validation.spec.ts` (108/108 passed), `runtime-config.e2e-spec.ts` (13/13 passed), `bootstrap.e2e-spec.ts` (9/9 passed), `startup.e2e-spec.ts` (22/22 passed).
+  - Middleware order in `configureHttp(app)`: `HTTP_LOGGING_MIDDLEWARE` → `app.useSecurityHeaders()` → `app.enableCors(...)` → `useBodyParser('json' | 'urlencoded')` → prefix/versioning → verified in `configure-http.ts` and E2E suite (preflight `204` and disallowed `404` each emit security headers + single correlated `pino-http` access log; parser `413` and malformed JSON `400` carry security and CORS headers for allowed origins).
+  - Empty allowlist (`origin: false`): no CORS headers, `OPTIONS` returns correlated `404` Problem Details (not `204`) → `http-security-cors.e2e-spec.ts`.
+  - Non-empty allowlist: exact-match `Set` callback, `credentials: false`, `methods: ['GET','HEAD','PUT','PATCH','POST','DELETE']`, `allowedHeaders: ['Content-Type','Accept','X-Request-Id']`, `exposedHeaders: ['x-request-id']`; disallowed origins (including suffix/subdomain/scheme tricks and `null`) and no-`Origin` requests withhold CORS headers and return correlated `404` Problem Details on `OPTIONS` without reflecting `Access-Control-Request-Headers`; never `*` or `Access-Control-Allow-Credentials` → `http-security-cors.e2e-spec.ts`.
+  - Credentials/session/CSRF/frontend HTML remain deferred and untouched; `main.ts`, `platform/bootstrap/`, `app.module.ts`, `platform/http/http.module.ts`, `platform/logging/` (production files), `docs/prds/`, `docs/Engineering/database/`, and `.mentor/` are untouched.
+- Development method: TD-062 approved construction order (`CORS_ORIGINS` validation/tests → `configureHttp` security headers + CORS → E2E matrix → docs). TD-061 cycles (all on Node `v26.13.1` / pnpm `12.23.0`):
+  - Cycle 1 Red: `pnpm --filter backend exec vitest run --config vitest.config.ts src/platform/config/runtime-config.validation.spec.ts` exited 1 (`43 failed | 65 passed (108)`, `CORS_ORIGINS` missing/ignored). Green after implementing `parseCorsOrigins` + schema + `safeReasons`: `108 passed (108)`. (Also verified `runtime-config.e2e-spec.ts` + `bootstrap.e2e-spec.ts`: `22 passed (22)`.)
+  - Cycle 2 Red: `pnpm --filter backend exec vitest run --config vitest.config.e2e.ts test/http-security-cors.e2e-spec.ts` exited 1 (`11 failed (11)`, missing `content-security-policy`).
+  - Cycle 2a (headers only): added `app.useSecurityHeaders()` to `configure-http.ts`; re-run exited 1 (`3 failed | 8 passed (11)` — all security-header/empty/disallowed/no-origin checks Green, allowed-origin CORS checks Red with `access-control-allow-origin: undefined`).
+  - Cycle 2b (CORS): added `cors-options.ts` and `app.enableCors(createCorsOptions(...))` to `configure-http.ts`; re-run exited 0 (`11 passed (11)`).
+  - Test mock alignment: initial full `pnpm backend:test` caught `src/main.spec.ts` mocking `app` without `useSecurityHeaders`/`enableCors`/`CORS_ORIGINS: []`; updated mock and formatted 4 files with `pnpm format`.
+- Validation/reviews: All six gates executed from repository root on Node `v26.13.1` / pnpm `12.23.0` (final run exited 0):
+  - `pnpm lint`: exit 0
+  - `pnpm format:check`: exit 0 (`All matched files use Prettier code style!`)
+  - `pnpm backend:typecheck`: exit 0 (`tsc --noEmit`)
+  - `pnpm backend:build`: exit 0 (`nest build`)
+  - `pnpm backend:test`: exit 0 (`14 passed (14)`, `246 passed (246)`)
+  - `pnpm backend:test:e2e`: exit 0 (`9 passed (9)`, `158 passed (158)`)
+  - Independent review (TD-063): **PASS** by separate independent reviewer (`verifier`, Gemini Neon High, separate agent and model from `implementer` / Gemini Helium High). Audited `feat/T007-security-cors` diff and untracked files, all 9 edited test files (zero weakened/skipped assertions), `parseCorsOrigins` edge cases, `cors-options.ts`/`configure-http.ts` middleware ordering against installed `@nestjs/core@12.6.3` and `cors@2.8.6`, all T007 acceptance criteria, docs/links, and standards (TD-018/TD-048/TD-064/TD-065); independently re-ran all 6 gates (`pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` 14 files / 246 tests, `pnpm backend:test:e2e` 9 files / 158 tests — all exit 0). Blocking findings: None. Non-blocking observations: (1) task index narrative lines updated during closure bookkeeping, (2) no separate unit test asserts mutation-isolation of Zod v4 `.default(() => [])` (verified statically in `zod/v4/classic/schemas.d.ts`).
+- Documentation: Updated `apps/backend/.env.example`, `apps/backend/README.md`, and `docs/Engineering/setup/backend-scaffold.md`. TDR-008/020/014, PRDs, registers, architecture, and ERD required no further edits beyond the 2026-12-21 grooming synchronization.
+- Blockers: None.
+- Result: Task and index automatically transitioned to `Status: Completed` (`Delivery: —`) under TD-063 after all acceptance criteria, required checks, documentation, and independent review passed; no commit, push, or PR created (ready for explicit `submit-task`).

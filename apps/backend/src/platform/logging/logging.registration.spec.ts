@@ -17,6 +17,7 @@ function config(
     NODE_ENV,
     LOG_LEVEL,
     BODY_LIMIT: '100kb',
+    CORS_ORIGINS: [],
   });
 }
 

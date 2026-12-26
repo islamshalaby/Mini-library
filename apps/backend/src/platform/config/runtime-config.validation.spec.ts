@@ -145,3 +145,82 @@ describe('BODY_LIMIT', () => {
     },
   );
 });
+
+describe('CORS_ORIGINS', () => {
+  const diagnostic =
+    /^Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins$/;
+
+  it('defaults only absent CORS_ORIGINS to an empty allowlist', () => {
+    expect(validateRuntimeConfig({})).toHaveProperty('CORS_ORIGINS', []);
+  });
+
+  it.each([
+    ['https://reader.example', ['https://reader.example']],
+    ['http://localhost:5173', ['http://localhost:5173']],
+    ['http://[::1]:5173', ['http://[::1]:5173']],
+    [
+      'https://reader.example, http://localhost:5173',
+      ['https://reader.example', 'http://localhost:5173'],
+    ],
+    [
+      '  https://reader.example ,  http://localhost:5173  ',
+      ['https://reader.example', 'http://localhost:5173'],
+    ],
+    [
+      'HTTPS://Reader.Example:443, https://reader.example, https://admin.example:8443',
+      ['https://reader.example', 'https://admin.example:8443'],
+    ],
+    [
+      'https://b.example, https://a.example, https://b.example',
+      ['https://b.example', 'https://a.example'],
+    ],
+  ])('normalizes and deduplicates %j', (CORS_ORIGINS, expected) => {
+    expect(validateRuntimeConfig({ CORS_ORIGINS })).toHaveProperty(
+      'CORS_ORIGINS',
+      expected,
+    );
+  });
+
+  it.each([
+    '',
+    ' ',
+    '   ',
+    '*',
+    'https://*.example',
+    'null',
+    'NULL',
+    'ftp://reader.example',
+    'javascript:alert(1)',
+    'reader.example',
+    'https:reader.example',
+    'https://reader.example/',
+    'https://reader.example/app',
+    'https://reader.example?x=1',
+    'https://reader.example?',
+    'https://reader.example#frag',
+    'https://reader.example#',
+    'https://user:pass@reader.example',
+    'https://user@reader.example',
+    'https://reader.example\\path',
+    'https://reader.example:',
+    'http://reader.example:0',
+    'http://reader.example:99999',
+    'http://reader.example:abc',
+    'https://reader.example,',
+    ',https://reader.example',
+    'https://reader.example, ,https://admin.example',
+    'https://reader.example\n',
+    'https://reader.example\r\n',
+    'https://reader.example\t',
+    '\thttps://reader.example',
+    'https://reader.example\u0000',
+    'https://reader.example\u00a0',
+    'https://reader.example https://admin.example',
+    'SENTINEL_CORS_9f3k',
+  ])(
+    'rejects invalid CORS_ORIGINS %j with a fixed value-free diagnostic',
+    (CORS_ORIGINS) => {
+      expect(() => validateRuntimeConfig({ CORS_ORIGINS })).toThrow(diagnostic);
+    },
+  );
+});

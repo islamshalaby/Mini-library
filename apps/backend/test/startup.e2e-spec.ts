@@ -87,7 +87,14 @@ function launch(
   entrypoint = join(app, 'dist/main.js'),
 ) {
   const controlled = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL', 'BODY_LIMIT']) {
+  for (const key of [
+    'PORT',
+    'HOST',
+    'NODE_ENV',
+    'LOG_LEVEL',
+    'BODY_LIMIT',
+    'CORS_ORIGINS',
+  ]) {
     delete controlled[key];
   }
   const stdout = join(root, `stdout-${children.length}`);
@@ -328,6 +335,24 @@ try {
         'Invalid runtime configuration: BODY_LIMIT: must be a canonical positive integer with lowercase kb or mb and at most 5 MiB\n',
       );
       expect(run.output()).not.toContain(BODY_LIMIT);
+      await expect(response(port)).rejects.toThrow();
+    },
+  );
+
+  it.each(['', '*', 'https://reader.example/', 'SENTINEL_CORS_9f3k'])(
+    'rejects CORS_ORIGINS %j in the built process before listening',
+    async (CORS_ORIGINS) => {
+      const port = await freePort();
+      const run = launch({
+        PORT: String(port),
+        NODE_ENV: 'test',
+        CORS_ORIGINS,
+      });
+      expect(await exited(run.child)).toBe(1);
+      expect(run.output()).toBe(
+        'Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins\n',
+      );
+      if (CORS_ORIGINS) expect(run.output()).not.toContain(CORS_ORIGINS);
       await expect(response(port)).rejects.toThrow();
     },
   );
