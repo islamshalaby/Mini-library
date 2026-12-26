@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRuntimeConfigRegistration } from '../src/platform/config/runtime-config.loader.js';
+import { COMPOSE_TEST_DATABASE_URL } from './test-database.js';
 
 let directory: string;
 let envFile: string;
@@ -22,6 +23,7 @@ beforeEach(async () => {
   ]) {
     delete process.env[key];
   }
+  process.env.DATABASE_URL = COMPOSE_TEST_DATABASE_URL;
   directory = await mkdtemp(join(tmpdir(), 'minilib-config-'));
   envFile = join(directory, '.env');
 });
@@ -94,6 +96,27 @@ describe('runtime configuration integration', () => {
       BODY_LIMIT: '5mb',
       CORS_ORIGINS: ['https://process.example'],
     });
+  });
+
+  it('loads DATABASE_URL from the file and prefers the process value', async () => {
+    const fileUrl = 'postgresql://file@127.0.0.1:5432/from_file_test';
+    await writeFile(envFile, `DATABASE_URL=${fileUrl}\n`);
+    delete process.env.DATABASE_URL;
+    const fileRegistration = createRuntimeConfigRegistration(envFile);
+    const fromFile = await Test.createTestingModule({
+      imports: [fileRegistration],
+    }).compile();
+    expect(fromFile.get(ConfigService).get('DATABASE_URL')).toBe(fileUrl);
+    await fromFile.close();
+
+    const processUrl = 'postgresql://process@127.0.0.1:5432/from_process_test';
+    process.env.DATABASE_URL = processUrl;
+    const processRegistration = createRuntimeConfigRegistration(envFile);
+    const fromProcess = await Test.createTestingModule({
+      imports: [processRegistration],
+    }).compile();
+    expect(fromProcess.get(ConfigService).get('DATABASE_URL')).toBe(processUrl);
+    await fromProcess.close();
   });
 
   it('rejects an empty process LOG_LEVEL even with a valid file level', async () => {

@@ -8,6 +8,8 @@ export default [
       '**/node_modules/**',
       'apps/backend/coverage/**',
       '**/*.tsbuildinfo',
+      // TD-065: generated `prisma contract emit` output is the only exempt source.
+      'apps/backend/src/platform/database/generated/**',
     ],
   },
   js.configs.recommended,

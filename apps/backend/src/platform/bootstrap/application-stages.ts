@@ -27,12 +27,17 @@ export function configureApplication(app: NestExpressApplication): void {
   configureHttp(app);
 }
 
-/** Resolves the configuration provider before binding to its validated address. */
+/**
+ * Initializes the application, then binds it to the validated address.
+ * Initialization runs before the bind phase so that a failing startup
+ * dependency is never reported as a HOST/PORT problem.
+ */
 export async function startHttpServer(
   app: INestApplication,
   bind: BindHttpListener,
 ): Promise<void> {
   const config = app.get(ConfigService<RuntimeConfig, true>);
+  await app.init();
   await bind(() =>
     app.listen(
       config.get('PORT', { infer: true }),

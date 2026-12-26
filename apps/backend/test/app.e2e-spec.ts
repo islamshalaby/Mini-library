@@ -24,6 +24,7 @@ import {
   configureApplication,
 } from '../src/platform/bootstrap/application-stages.js';
 import { createRuntimeConfigRegistration } from '../src/platform/config/runtime-config.loader.js';
+import { COMPOSE_TEST_DATABASE_URL } from './test-database.js';
 
 const suppliedId = '01234567-89AB-4DEF-8123-456789ABCDEF';
 const generatedId =
@@ -122,6 +123,7 @@ describe('AppModule (e2e)', () => {
     ])
       delete process.env[key];
     process.env.NODE_ENV = 'test';
+    process.env.DATABASE_URL = COMPOSE_TEST_DATABASE_URL;
     output = '';
     vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
       output += chunk.toString();

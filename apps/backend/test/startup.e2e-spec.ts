@@ -1,48 +1,34 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import { closeSync, openSync, readFileSync } from 'node:fs';
-import { cp, mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import type { ChildProcess } from 'node:child_process';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { get } from 'node:http';
 import { createServer, type Server } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { childClosed } from './child-process-output.js';
+import { createBuiltApp, freePort } from './built-app.js';
+import {
+  COMPOSE_TEST_DATABASE_URL,
+  unreachableDatabaseUrl,
+} from './test-database.js';
 
 let root: string;
 let app: string;
-const children: ChildProcess[] = [];
+let launch: Awaited<ReturnType<typeof createBuiltApp>>['launch'];
+let exited: (child: ChildProcess) => Promise<number | null>;
+let dispose: () => Promise<void>;
 const servers: Server[] = [];
-const closures = new WeakMap<ChildProcess, Promise<number | null>>();
-const backend = resolve(import.meta.dirname, '..');
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'minilib-startup-'));
-  app = join(root, 'apps/backend');
-  await mkdir(app, { recursive: true });
-  // Execute unchanged built artifacts in an isolated app layout, never the real .env.
-  await cp(join(backend, 'dist'), join(app, 'dist'), { recursive: true });
-  await cp(join(backend, 'package.json'), join(app, 'package.json'));
-  await symlink(
-    join(backend, 'node_modules'),
-    join(app, 'node_modules'),
-    'dir',
-  );
+  ({ root, app, launch, exited, dispose } = await createBuiltApp());
 });
 
 afterEach(async () => {
-  for (const child of children.splice(0)) {
-    if (child.exitCode === null && child.signalCode === null) {
-      child.kill('SIGKILL');
-    }
-    await closures.get(child);
-  }
+  await dispose();
   for (const server of servers.splice(0)) {
     await new Promise<void>((done, reject) =>
       server.close((error) => (error ? reject(error) : done())),
     );
   }
-  await rm(root, { recursive: true, force: true });
 });
 
 /** Reserves an OS-assigned port, released explicitly before application startup. */
@@ -72,58 +58,6 @@ async function requireFreePort(port: number) {
   await new Promise<void>((done) => server.close(() => done()));
 }
 
-/** Obtains a free candidate port; a competing bind still correctly fails startup. */
-async function freePort() {
-  const { server, port } = await reservePort();
-  await new Promise<void>((done) => server.close(() => done()));
-  servers.splice(servers.indexOf(server), 1);
-  return port;
-}
-
-/** Starts the real built entrypoint with controlled settings and captured output. */
-function launch(
-  env: NodeJS.ProcessEnv = {},
-  cwd = root,
-  entrypoint = join(app, 'dist/main.js'),
-) {
-  const controlled = { ...process.env };
-  for (const key of [
-    'PORT',
-    'HOST',
-    'NODE_ENV',
-    'LOG_LEVEL',
-    'BODY_LIMIT',
-    'CORS_ORIGINS',
-  ]) {
-    delete controlled[key];
-  }
-  const stdout = join(root, `stdout-${children.length}`);
-  const stderr = join(root, `stderr-${children.length}`);
-  const descriptors: number[] = [];
-  let child: ChildProcess;
-  try {
-    descriptors.push(openSync(stdout, 'w'));
-    descriptors.push(openSync(stderr, 'w'));
-    child = spawn(process.execPath, [entrypoint], {
-      cwd,
-      env: { ...controlled, ...env },
-      stdio: ['ignore', ...descriptors],
-    });
-  } finally {
-    descriptors.forEach((descriptor) => closeSync(descriptor));
-  }
-  children.push(child);
-  const closed = childClosed(child, 10000);
-  closures.set(child, closed);
-  // Cleanup still awaits the original promise; avoid unhandled rejection on a failed test.
-  void closed.catch(() => undefined);
-  return {
-    child,
-    output: () => readFileSync(stdout, 'utf8') + readFileSync(stderr, 'utf8'),
-    stdout: () => readFileSync(stdout, 'utf8'),
-  };
-}
-
 /** Fetches without proxies and with a bounded connection/read timeout. */
 function response(
   port: number,
@@ -143,7 +77,8 @@ function response(
 
 /** Waits a bounded interval for the expected HTTP binding, then fails the example. */
 async function listening(port: number, host = '127.0.0.1') {
-  for (let attempt = 0; attempt < 100; attempt++) {
+  const deadline = Date.now() + 4000;
+  while (Date.now() < deadline) {
     try {
       return await response(port, host);
     } catch {
@@ -151,13 +86,6 @@ async function listening(port: number, host = '127.0.0.1') {
     }
   }
   throw new Error('No HTTP listener opened on the expected binding');
-}
-
-/** Waits for close (including both output streams), not merely exit/exitCode. */
-async function exited(child: ChildProcess) {
-  const closed = closures.get(child);
-  if (!closed) throw new Error('Child close was not tracked at spawn');
-  return closed;
 }
 
 describe('built runtime startup', () => {
@@ -168,7 +96,7 @@ describe('built runtime startup', () => {
     try {
       const result = await Promise.race([
         exited(run.child),
-        delay(3000, 'still running', { ref: false, signal: timeout.signal }),
+        delay(4000, 'still running', { ref: false, signal: timeout.signal }),
       ]);
       expect(result).toBe(1);
     } finally {
@@ -356,4 +284,120 @@ try {
       await expect(response(port)).rejects.toThrow();
     },
   );
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['malformed', 'SENTINEL_DATABASE_URL_9f3k'],
+    // The driver would throw on this port and leave shutdown unsettled.
+    [
+      'port-overriding',
+      'postgresql://SENTINEL_USER@127.0.0.1:5433/minilib_test?port=65536',
+    ],
+    [
+      'stray-% IPv6',
+      'postgresql://SENTINEL_USER:SENTINEL_PASSWORD@[::1]/SENTINEL_test?application_name=%zz',
+    ],
+    [
+      'silently truncated',
+      'postgresql://SENTINEL_USER:SENTINEL#PASSWORD@127.0.0.1:5433/minilib_test',
+    ],
+  ])(
+    'rejects a %s DATABASE_URL in the built process before listening',
+    async (_case, DATABASE_URL) => {
+      const port = await freePort();
+      const run = launch({
+        PORT: String(port),
+        NODE_ENV: 'test',
+        DATABASE_URL,
+      });
+      expect(await exited(run.child)).toBe(1);
+      expect(run.output()).toBe(
+        'Invalid runtime configuration: DATABASE_URL: must be a PostgreSQL connection URL\n',
+      );
+      await expect(response(port)).rejects.toThrow();
+    },
+  );
+
+  /** A reachable server that refuses the supplied password. */
+  function wrongPasswordUrl() {
+    const url = new URL(COMPOSE_TEST_DATABASE_URL);
+    url.password = 'SENTINEL_WRONG_PASSWORD';
+    return url.href;
+  }
+
+  it.each([
+    ['no listener', 'test', unreachableDatabaseUrl],
+    ['no listener', 'development', unreachableDatabaseUrl],
+    ['a refused password', 'production', async () => wrongPasswordUrl()],
+  ])(
+    'exits with one fixed line for %s (%s)',
+    async (_case, NODE_ENV, databaseUrl) => {
+      const port = await freePort();
+      const run = launch({
+        PORT: String(port),
+        NODE_ENV,
+        DATABASE_URL: await databaseUrl(),
+      });
+      expect(await exited(run.child)).toBe(1);
+      // The exact output leaves no room for a host, user, password or driver text.
+      expect(run.output()).toBe(
+        'Startup failed: unable to connect to the database (DATABASE_URL).\n',
+      );
+      await expect(response(port)).rejects.toThrow();
+    },
+  );
+
+  it.each([
+    [
+      'an unusable PGPORT and a URL without a port',
+      { PGPORT: '65536' },
+      async (): Promise<string> =>
+        'postgresql://SENTINEL_USER:SENTINEL_PASSWORD@127.0.0.2/SENTINEL_test',
+    ],
+    [
+      'an sslmode alias, without a driver warning',
+      {},
+      async (): Promise<string> =>
+        `${await unreachableDatabaseUrl()}?sslmode=require`,
+    ],
+  ])('prints only the fixed line for %s', async (_case, env, databaseUrl) => {
+    const run = launch({
+      ...env,
+      PORT: String(await freePort()),
+      NODE_ENV: 'test',
+      DATABASE_URL: await databaseUrl(),
+    });
+    expect(await exited(run.child)).toBe(1);
+    expect(run.output()).toBe(
+      'Startup failed: unable to connect to the database (DATABASE_URL).\n',
+    );
+  });
+
+  it('ends promptly when the server asks for a password the URL lacks', async () => {
+    const url = new URL(COMPOSE_TEST_DATABASE_URL);
+    url.password = '';
+    const run = launch({
+      PORT: String(await freePort()),
+      NODE_ENV: 'test',
+      DATABASE_URL: url.href,
+      // No other password source, or the server would accept the connection.
+      PGPASSWORD: undefined,
+      PGPASSFILE: join(root, 'no-pgpass'),
+    });
+    const timeout = new AbortController();
+    try {
+      expect(
+        await Promise.race([
+          exited(run.child),
+          delay(4000, 'still running', { ref: false, signal: timeout.signal }),
+        ]),
+      ).toBe(1);
+    } finally {
+      timeout.abort();
+    }
+    expect(run.output()).toBe(
+      'Startup failed: unable to connect to the database (DATABASE_URL).\n',
+    );
+  });
 });

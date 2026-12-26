@@ -51,7 +51,10 @@ it('reports invalid configuration before any application has been registered', a
 
   await expect(
     runStartupSafely(async ({ registerApp }) => {
-      validateRuntimeConfig({ PORT: 'SENTINEL_9f3k' });
+      validateRuntimeConfig({
+        DATABASE_URL: 'postgresql://user@127.0.0.1:5432/library',
+        PORT: 'SENTINEL_9f3k',
+      });
       registerApp(create());
     }),
   ).resolves.toBeUndefined();

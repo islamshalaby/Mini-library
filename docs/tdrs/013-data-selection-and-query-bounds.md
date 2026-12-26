@@ -29,15 +29,14 @@ Define purpose-specific named projections when actual reuse exists, such as publ
 
 ## Illustration
 
-The following Prisma ORM v7 syntax illustrates the principle only. Model/field names and page size are examples, not approval of a schema, version, or final limit:
+The following Prisma ORM 8 syntax illustrates the principle only. Model/field names and page size are examples, not approval of a schema or final limit:
 
 ```typescript
-const books = await prisma.book.findMany({
-  where: { title: { contains: searchText } },
-  select: { id: true, title: true },
-  orderBy: { id: 'asc' },
-  take: pageSize,
-});
+const books = await db.orm.public.Book.select('id', 'title')
+  .where((book) => book.categoryId.eq(categoryId))
+  .orderBy((book) => book.id.asc())
+  .limit(pageSize)
+  .all();
 ```
 
 Validate pageSize at the application boundary and enforce an agreed maximum before use.
@@ -59,4 +58,4 @@ Choose version-compatible enforcement tooling at setup. The rule is binding befo
 
 ## Reference
 
-[Prisma ORM v7: field and nested selection](https://docs.prisma.io/docs/orm/v7/prisma-client/queries/select-fields), reviewed on 2026-11-24.
+[Prisma ORM 8: reading data and selecting fields](https://www.prisma.io/docs/orm/fundamentals/reading-data), reviewed on 2026-12-26. The illustration used Prisma ORM 7 syntax until TD-009 selected Prisma 8 on that date.
