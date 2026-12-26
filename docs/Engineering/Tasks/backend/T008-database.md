@@ -2,7 +2,8 @@
 
 Created: 2026-12-01
 Status: Completed
-Delivery: —
+Delivery: PR Open
+PR: #4 (https://github.com/islamshalaby/Mini-library/pull/4)
 Base branch: main
 Branch: feat/T008-database
 
@@ -184,7 +185,7 @@ Reviewed against TD-009/TD-010/TD-017/TD-048/TD-055/TD-058/TD-060 through TD-065
 
 - Updated: 2026-12-26.
 - Entry readiness: task file and index showed `Status: Ready`, `Delivery: —` at entry; T007 is Completed and Merged on `main` (`dd9dec1`).
-- Git / Delivery: `Base branch`: `main` (`cffab7d`, one unpushed grooming commit ahead of `origin/main`, known to the owner); `Branch`: `feat/T008-database`; `Delivery`: `—`. TD-073 guardrails passed before branching: `git status --porcelain` empty, `git fetch origin --prune` succeeded, `git branch -a --no-merged HEAD` empty. Nothing is staged or committed.
+- Git / Delivery: `Base branch`: `main` (`cffab7d`, one unpushed grooming commit ahead of `origin/main`, known to the owner); `Branch`: `feat/T008-database`; `Delivery`: `—`. TD-073 guardrails passed before branching: `git status --porcelain` empty, `git fetch origin --prune` succeeded, `git branch -a --no-merged HEAD` empty. Submitted on 2026-12-26 at the owner's request: work commit `c0c9986` was pushed with the grooming commit `cffab7d`, and [PR #4](https://github.com/islamshalaby/Mini-library/pull/4) targets `main`. `Delivery` is now `PR Open`; the `—` above is the value during implementation.
 - Progress: all nine steps delivered, the review round 1 and 2 findings fixed and the two findings left open after round 2 resolved in round 3. Neon and Astra both passed the final state. History: the task was `Blocked` on Q3 during step 1 and resumed on the same branch after the coordinator decision of 2026-12-26. Exact pins, warnings, image digest and generator commands are in the [setup record](../../setup/backend-scaffold.md#database-connectivity--t008). `pnpm add` and `pnpm install` were run with `--store-dir node_modules/.pnpm-store`, the store the existing `node_modules` is linked from; `pnpm add` without it stopped with `ERR_PNPM_UNEXPECTED_STORE`.
 - Changed paths:
   - Database: [module](../../../../apps/backend/src/platform/database/database.module.ts), [`DatabaseService`](../../../../apps/backend/src/platform/database/database.service.ts), [`DatabaseConnectionError`](../../../../apps/backend/src/platform/database/database-connection.error.ts), [`clientDatabaseUrl`](../../../../apps/backend/src/platform/database/client-database-url.ts) with [its spec](../../../../apps/backend/src/platform/database/client-database-url.spec.ts), [generated contract](../../../../apps/backend/src/platform/database/generated/contract.json) and types, [contract source](../../../../apps/backend/prisma/contract.prisma), [Prisma config](../../../../apps/backend/prisma.config.ts).
