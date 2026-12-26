@@ -13,9 +13,11 @@ These command names work from both the repository root (forwarding to this packa
 | `pnpm backend:start` | Run `dist/main.js` after building |
 | `pnpm backend:typecheck` | Strictly type-check source, tests and test configuration |
 | `pnpm backend:test` | Unit tests under `src/` only |
-| `pnpm backend:test:e2e` | Builds first, then runs integration, HTTP and built-process tests under `test/` only |
+| `pnpm backend:test:e2e` | Builds first, then runs integration, HTTP and built-process tests under `test/` only; needs `postgres-test` |
 
-Under T010 (TD-072), `main.ts` exports `bootstrap()` and runs it only when Node executes it as the entrypoint. Inside `runStartupSafely`, bootstrap creates the Nest application, configures shutdown hooks and HTTP, listens on the validated address, then activates the logger and flushes buffered logs. [Backend entrypoint](src/main.ts)
+`pnpm contract:emit` is defined only in this directory; from the root use `pnpm --filter backend contract:emit`. See [Database](#database--t008).
+
+Under T010 (TD-072), `main.ts` exports `bootstrap()` and runs it only when Node executes it as the entrypoint. Inside `runStartupSafely`, bootstrap creates the Nest application, configures shutdown hooks and HTTP, initializes the application (which checks the database), listens on the validated address, then activates the logger and flushes buffered logs. [Backend entrypoint](src/main.ts)
 
 The application stages, safe runner, and entrypoint guard live in `src/platform/bootstrap/`. [Application stages](src/platform/bootstrap/application-stages.ts) · [Safe runner](src/platform/bootstrap/run-startup-safely.ts) · [Entrypoint guard](src/platform/bootstrap/run-if-main-module.ts)
 
@@ -31,7 +33,7 @@ Run these commands **from the repository root**:
 | `pnpm format` | Apply Nest-style Prettier formatting to backend TypeScript/JSON and root configuration |
 | `pnpm format:check` | Check the same formatting coverage without writing files |
 
-All lines count toward 500, including comments and blank lines; tests and generated source have no exemption. `express` and every `express/*` import (including `import type`) are rejected except under `apps/backend/src/platform/http/`. That exception still requires semantic Nest-first review: use platform APIs only when Nest has no equivalent. JSDoc quality and named-only Nest module imports remain review requirements.
+All lines count toward 500, including comments and blank lines; tests have no exemption. The only exempted generated source is the Prisma output in `apps/backend/src/platform/database/generated/`, which ESLint and Prettier skip. `express` and every `express/*` import (including `import type`) are rejected except under `apps/backend/src/platform/http/`. That exception still requires semantic Nest-first review: use platform APIs only when Nest has no equivalent. JSDoc quality and named-only Nest module imports remain review requirements.
 
 Formatting excludes documentation, Markdown, skills, agent/cloud metadata, the lockfile, dependencies and the actual output directories `apps/backend/dist/` and `apps/backend/coverage/` at the repository root. ESLint ignores those same output directories, dependencies and tsbuildinfo. Directories named `dist` or `coverage` under backend `src/` or `test/` remain linted and format-checked. The [rule harness](test/lint-rules.e2e-spec.ts) runs with `pnpm backend:test:e2e` and uses synthetic in-memory code, not delivered feature fixtures. See the [setup record](../../docs/Engineering/setup/backend-scaffold.md#lint-and-formatting--t003) for pins, compatibility, rule examples and validation evidence.
 
@@ -44,6 +46,7 @@ The optional [`.env`](./.env.example) belongs in `apps/backend/`; copy [`.env.ex
 | `PORT` | `3000` | Fully matched canonical decimal form `^[1-9][0-9]*$`, 1–65535; no leading zeros, signs, whitespace, fractions, hexadecimal or exponent notation |
 | `HOST` | `127.0.0.1` | Nonempty binding value; actual binding must succeed |
 | `NODE_ENV` | `development` | Exactly `development`, `test` or `production` |
+| `DATABASE_URL` | No default; required | Secret PostgreSQL URL; see [Database](#database--t008) |
 
 Explicit empty/invalid values fail rather than receiving defaults; unrelated OS variables are ignored. Validation completes before opening HTTP. Errors name settings with fixed safe reasons, never supplied values or environment/file dumps. Binding failures also exit nonzero with a fixed `HOST/PORT` message. On successful bind, bootstrap flushes Nest startup logs through Pino. On startup failure, it discards buffered framework output and emits the safe diagnostic.
 
@@ -64,6 +67,53 @@ HOST=127.0.0.1 PORT=4000 pnpm backend:dev
 ```
 
 Compiled startup from the repository root also works with `node apps/backend/dist/main.js`. `pnpm backend:test:e2e` automatically builds first; its process tests resolve artifacts from the test module location, not cwd, and execute them unchanged in disposable app layouts with isolated `.env` files, never a developer's real file. Unit discovery (`src/**/*.spec.ts`) and E2E discovery (`test/**/*.e2e-spec.ts`) do not overlap. Fixtures restore process variables and dispose children, listeners and temporary files.
+
+## Database — T008
+
+The backend uses PostgreSQL 18 through Prisma ORM 8. It does not listen until one real query succeeds. There are no models, tables, migrations or seeds yet.
+
+### Local PostgreSQL
+
+[`compose.yaml`](../../compose.yaml) has two services on loopback only:
+
+| Service | Address | Data | Credentials |
+| --- | --- | --- | --- |
+| `postgres-dev` | `127.0.0.1:5432`, database `minilib_dev`, user `minilib` | Named volume | `POSTGRES_DEV_PASSWORD` from an untracked root `.env` |
+| `postgres-test` | `127.0.0.1:5433`, database `minilib_test`, user `minilib_test` | In memory, discarded when the container stops | Fixed test-only values in `compose.yaml` |
+
+From the repository root:
+
+```bash
+cp .env.example .env                          # then set POSTGRES_DEV_PASSWORD
+cp apps/backend/.env.example apps/backend/.env   # put that password in DATABASE_URL
+docker compose up -d --wait postgres-dev      # --wait returns once it accepts connections
+docker compose up -d --wait postgres-test     # needed by the E2E tests; needs no .env
+docker compose ps                             # readiness shows as "healthy"
+docker compose stop                           # stops both and keeps the development data
+```
+
+The image applies the password only when it first initializes the development volume.
+
+### `DATABASE_URL` and startup
+
+A missing, empty or malformed value fails with `Invalid runtime configuration: DATABASE_URL: must be a PostgreSQL connection URL`. It must be `postgres://` or `postgresql://` with a host and exactly one database name; a port, when present, is 1 to 65535 without leading zeros. The only query parameters are `sslmode`, `sslrootcert`, `sslcert`, `sslkey` and `application_name`, each at most once; every other parameter is refused. Whitespace, `#`, control characters (raw or encoded, such as `%00`) and `%` escapes that cannot be decoded are rejected; write a literal `%` as `%25`.
+
+Before the client gets the URL, [`clientDatabaseUrl`](src/platform/database/client-database-url.ts) makes two changes that keep its meaning:
+
+- An omitted port is written as `5432`, so `PGPORT` is never read.
+- `sslmode=prefer`, `require` and `verify-ca` are written as `verify-full`, which the driver already treats them as; otherwise it prints a warning of its own.
+
+A database that does not answer fails with `Startup failed: unable to connect to the database (DATABASE_URL).` and exit code 1, without `listen` being called. Neither line includes the URL or a driver message. Opening or waiting for a connection times out after 5 seconds, and the startup query has its own 5-second limit, so a server that accepts the login and then stays silent also ends startup. No other query has a limit yet.
+
+Put the password in `DATABASE_URL`; `PGPASSWORD` also works. A password file (`~/.pgpass` or `PGPASSFILE`) is never read. A failed startup that something still holds open, such as the socket left when the server asks for a missing password, is ended after about a second.
+
+[`DatabaseModule`](src/platform/database/database.module.ts) exports [`DatabaseService`](src/platform/database/database.service.ts), which owns one `pg` pool and the single Prisma client over it, offers `ping()` (a `SELECT 1` through the pool) and closes both after the HTTP server has finished in-flight requests. Import the module by name; keep Prisma types out of domain and application code.
+
+### Contract and tests
+
+Contract sources are `prisma/**/*.prisma`, and each file starts with `// use prisma-8`. After changing them run `pnpm --filter backend contract:emit` and commit the two files in `src/platform/database/generated/`; never edit those by hand. Emitting needs no database. The database signature check is off until the first feature migration, which must turn it on; it then runs on the first query made through the Prisma client, not on `ping()`. Do not run `prisma db` or migration commands before then.
+
+The E2E suites give the application the fixed `postgres-test` URL from [`test/test-database.ts`](test/test-database.ts). There is no override, and an inherited `DATABASE_URL` is never used.
 
 ## Operational logging — T005
 

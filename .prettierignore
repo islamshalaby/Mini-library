@@ -11,3 +11,4 @@ pnpm-lock.yaml
 **/node_modules/
 /apps/backend/coverage/
 **/*.tsbuildinfo
+/apps/backend/src/platform/database/generated/

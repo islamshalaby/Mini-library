@@ -64,7 +64,7 @@ Only where Nest has no equivalent may platform (Express) APIs/types be used, and
 
 [T003](../Engineering/Tasks/backend/T003-lint-format.md) implemented ESLint flat config + typescript-eslint + Prettier in Nest style, workspace lint/format scripts, `max-lines` 500 and `no-restricted-imports` for `express` (including type-only imports and all subpaths) outside platform/http on 2026-12-03; see the [setup record](../Engineering/setup/backend-scaffold.md#lint-and-formatting--t003). Meaningful JSDoc still needs semantic review. Historically, approval superseded TDR-020's earlier unapproved-tool exclusion only for this named scope; the decision itself installed no tools.
 
-Historical enforcement questions about counting and tool choice are resolved for this scope by max-lines without skip exemptions and the named tool set. Generated-file exemptions stay limited to the Prisma output directory approved on 2026-12-26 (see [File Limit](#file-limit)); do not silently add others. T008 implements that exclusion; it is not configured yet. No separate JSDoc plugin or security-certification claim is approved.
+Historical enforcement questions about counting and tool choice are resolved for this scope by max-lines without skip exemptions and the named tool set. Generated-file exemptions stay limited to the Prisma output directory approved on 2026-12-26 (see [File Limit](#file-limit)); do not silently add others. T008 configured that exclusion in `eslint.config.mjs` and `.prettierignore`. No separate JSDoc plugin or security-certification claim is approved.
 
 ## Reference
 

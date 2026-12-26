@@ -98,3 +98,42 @@ it('prefers an existing extensionless entry over its .js sibling', async () => {
 
   expect(run).not.toHaveBeenCalled();
 });
+
+/** Runs the entrypoint guard while recording the timer and exit it asks for. */
+async function runRecordingExit(exitCode: number | undefined) {
+  const savedExitCode = process.exitCode;
+  const timer = { unref: vi.fn() };
+  const schedule = vi
+    .spyOn(globalThis, 'setTimeout')
+    .mockReturnValue(timer as unknown as NodeJS.Timeout);
+  const exit = vi
+    .spyOn(process, 'exit')
+    .mockImplementation(() => undefined as never);
+  process.argv = [process.execPath, mainPath];
+  try {
+    await runIfMainModule(mainUrl, () => {
+      process.exitCode = exitCode;
+    });
+    const calls = [...schedule.mock.calls];
+    calls.forEach(([callback]) => (callback as () => void)());
+    return { calls, unref: timer.unref, exit };
+  } finally {
+    process.exitCode = savedExitCode;
+    vi.restoreAllMocks();
+  }
+}
+
+it('schedules an unreferenced exit after a failed run', async () => {
+  const { calls, unref, exit } = await runRecordingExit(1);
+
+  expect(calls).toEqual([[expect.any(Function), 1000]]);
+  expect(unref).toHaveBeenCalledOnce();
+  expect(exit).toHaveBeenCalledExactlyOnceWith();
+});
+
+it('schedules nothing after a successful run', async () => {
+  const { calls, exit } = await runRecordingExit(undefined);
+
+  expect(calls).toEqual([]);
+  expect(exit).not.toHaveBeenCalled();
+});

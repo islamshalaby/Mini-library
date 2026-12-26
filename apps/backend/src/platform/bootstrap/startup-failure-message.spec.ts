@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RuntimeConfigValidationError } from '../config/runtime-config.validation.js';
+import { DatabaseConnectionError } from '../database/database-connection.error.js';
 import { startupFailureMessage } from './startup-failure-message.js';
 
 describe('startupFailureMessage', () => {
@@ -19,6 +20,17 @@ describe('startupFailureMessage', () => {
       expect(
         startupFailureMessage(new Error('HOST=SENTINEL_9f3k'), binding),
       ).toBe(message);
+    },
+  );
+
+  it.each([false, true])(
+    'names DATABASE_URL for a database failure (binding: %s)',
+    (binding) => {
+      expect(
+        startupFailureMessage(new DatabaseConnectionError(), binding),
+      ).toBe(
+        'Startup failed: unable to connect to the database (DATABASE_URL).',
+      );
     },
   );
 });

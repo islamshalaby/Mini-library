@@ -2,7 +2,15 @@ import { realpath } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Runs startup only for the executed script, resolving Node's entry aliases. */
+/** Time a failed run has to end by itself before the process is ended. */
+const FAILED_RUN_GRACE_MILLIS = 1000;
+
+/**
+ * Runs startup only for the executed script, resolving Node's entry aliases.
+ * A run that leaves `process.exitCode` set has failed; the process is then ended
+ * after a short grace period if something still holds it open, as the socket
+ * `pg` leaves behind after a client-side authentication error does.
+ */
 export async function runIfMainModule(
   moduleUrl: string,
   run: () => void | Promise<void>,
@@ -30,4 +38,9 @@ export async function runIfMainModule(
   }
 
   await run();
+
+  if (process.exitCode) {
+    // Unreferenced: a failure that released everything exits without waiting.
+    setTimeout(() => process.exit(), FAILED_RUN_GRACE_MILLIS).unref();
+  }
 }

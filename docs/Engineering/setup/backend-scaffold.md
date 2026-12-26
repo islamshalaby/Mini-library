@@ -377,3 +377,70 @@ Implemented on 2026-12-21 using the existing `@nestjs/core@12.6.3`, `@nestjs/pla
 - [cors-options.ts](../../../apps/backend/src/platform/http/cors-options.ts) returns `{ origin: false }` when `CORS_ORIGINS` is empty (preventing `cors@2.8.6` from answering `OPTIONS` with `204`) and an exact-match `Set`-backed callback when non-empty, with `credentials: false`, `methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE']`, `allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id']`, and `exposedHeaders: ['x-request-id']`.
 - [runtime-config.validation.ts](../../../apps/backend/src/platform/config/runtime-config.validation.ts) validates `CORS_ORIGINS`: absent defaults to `[]`; explicit empty `""`, whitespace-only values, empty comma segments, control characters/newlines, wildcards (`*`), `null`, non-`http(s)` schemes, userinfo, paths/trailing slashes, query strings, fragments, and embedded whitespace fail startup before listening with `Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins` (never echoing the supplied value). Valid comma-separated origins trim optional ASCII spaces around commas, normalize to canonical `new URL(entry).origin`, and deduplicate preserving order.
 - Session credentials, CSRF, throttler policy, proxy trust, and frontend HTML security headers remain separate future work. See [apps/backend/README.md](../../../apps/backend/README.md#security-headers-and-cors--t007) and [apps/backend/.env.example](../../../apps/backend/.env.example).
+
+## Database connectivity — T008
+
+Implemented and verified on 2026-12-26 with Node 26.13.1, pnpm 12.23.0, Docker 29.5.2 and Compose v5.1.4.
+
+### Versions
+
+Each selected release was the registry `latest` on 2026-12-26 and is pinned exactly.
+
+| Package | Selected | Purpose / compatibility |
+| --- | --- | --- |
+| `@prisma/orm-postgres`, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres`, `@prisma/orm-toolchain` | 8.0.1 | Client, contract and emit; peers `typescript >=5.9`, `pg ^8.22.0`, `@types/pg ^8.20.0`, `temporal-polyfill ^1.0.8` |
+| `prisma` (dev) | 8.0.1 | CLI and `prisma/config`; engines `^22.18.0 \|\| ^24.11.0 \|\| >=26.0.0` |
+| `pg`, `@types/pg` | 8.23.1 | Driver and types |
+| `temporal-polyfill` | 1.0.9 | Required peer |
+| `postgres` image | `18.7-alpine3.25`, pinned by digest in [compose.yaml](../../../compose.yaml) | Server 18.7, Alpine 3.25.1. Replaced the locally present 18.6 build in review round 1 under TD-058 |
+
+`@prisma/cli-engine` 0.12.5, a peer of `@prisma/orm-toolchain`, is installed automatically and also comes with `prisma`; it is not a direct dependency. `pnpm peers check` reports no issues. The `prisma` dependency tree is large, includes 28 subdependencies that pnpm reports as deprecated (`yuku-*`, `dts-resolver`) and prereleases such as `alchemy@2.0.0-beta.88` and `clipanion@4.0.0-rc.4`.
+
+### Installation and pnpm settings
+
+From `apps/backend`:
+
+```bash
+pnpm add --save-exact @prisma/orm-postgres@8.0.1 @prisma/orm-framework@8.0.1 @prisma/orm-family-sql@8.0.1 @prisma/orm-target-postgres@8.0.1 @prisma/orm-toolchain@8.0.1 pg@8.23.1 @types/pg@8.23.1 temporal-polyfill@1.0.9
+pnpm add -D --save-exact prisma@8.0.1
+```
+
+`prisma` brings in `esbuild`, whose install script pnpm blocks. [pnpm-workspace.yaml](../../../pnpm-workspace.yaml) records `esbuild: false` under `allowBuilds`, so the script stays blocked and installation succeeds; the build, the tests and `contract emit` run without it. pnpm also lists agent skills shipped by `prisma` and `@prisma/orm-postgres` as awaiting approval. They are deliberately neither approved nor installed ([TDR-020](../../tdrs/020-backend-foundation-setup.md)), and `prisma skills sync` is not run, although `contract emit` suggests it. `prisma orm init` was not used.
+
+### Generation
+
+From `apps/backend`, after `pnpm exec nest generate --help` and a `--dry-run` of both schematics:
+
+```bash
+pnpm exec nest generate module platform/database --no-spec --skip-import --no-interactive
+pnpm exec nest generate service platform/database --no-spec --no-interactive
+pnpm contract:emit
+```
+
+The CLI reported `CREATE src/platform/database/database.module.ts`, `CREATE src/platform/database/database.service.ts` and `UPDATE src/platform/database/database.module.ts`. `AppModule` was then wired by name. `database-connection.error.ts` is a plain class written by hand.
+
+`contract emit` writes `contract.json` and `contract.d.ts` for a contract without models, and a second run leaves both unchanged. `tsc` copies the imported JSON into `dist/` but not the declaration file, so [nest-cli.json](../../../apps/backend/nest-cli.json) lists `contract.d.ts` as an asset.
+
+### Known limitations
+
+- Only opening or waiting for a connection and the startup query have a limit, 5 seconds each. Business queries have none; choosing one is a later decision.
+- A password file (`~/.pgpass` or `PGPASSFILE`) is never read. The password comes from `DATABASE_URL` or `PGPASSWORD`.
+- When the first feature migration turns `verifyContractSignature` back on, the check runs on the first Prisma query, not on `ping()`, which uses the pool.
+- Run Prettier from the repository root (`pnpm format`). Started inside `apps/backend` it does not read the root `.prettierignore` and reformats the generated Prisma files.
+
+### T008 implementer verification
+
+From the repository root:
+
+```bash
+docker compose config --quiet
+docker compose up -d --wait postgres-test
+pnpm lint
+pnpm format:check
+pnpm backend:typecheck
+pnpm backend:build
+pnpm backend:test
+pnpm backend:test:e2e
+```
+
+All passed after review round 3: `backend:test` 357 tests (16 files), `backend:test:e2e` 197 tests (11 files). `postgres-dev` was checked under a separate Compose project with a throwaway password: it became healthy, `pnpm backend:dev` started against it, it refused to start without a password, and the check project was then removed. See [database instructions](../../../apps/backend/README.md#database--t008).

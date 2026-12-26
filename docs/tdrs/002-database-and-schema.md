@@ -97,11 +97,11 @@ What changes compared with the Prisma 7 wording used before this date:
 
 - Contract sources stay in `apps/backend/prisma/` (TD-010/TD-070). Emit into `apps/backend/src/platform/database/generated/`, inside `src/`, so the Nest build ships the files. Commit them; that directory alone is exempt from ESLint/Prettier (TD-065).
 - Prisma 8 normally checks a signature stored in the table `prisma.signatures`. TD-070 allows no tables or migrations yet, so the check stays off until the first feature migration, which must turn it on.
-- Emitting a contract that has no models is not documented. T008 verifies this first and returns to the owner if it fails; it must not add a dummy model.
+- Emitting a contract that has no models is not documented. T008 verified on 2026-12-26 that it works and is reproducible, so no dummy model was added.
 
 ## Approved Connectivity Phase — TD-070
 
-Owner answer, 2026-12-01 conversation approves [T008](../Engineering/Tasks/backend/T008-database.md): local PostgreSQL through repo Docker Compose, with separate development and isolated test databases. `DatabaseModule` under planned `apps/backend/src/platform/database/` exports a shared Prisma client provider per process, consumes ConfigService and uses Nest lifecycle hooks for connection/disconnection. All module imports remain named-only under TD-048; enable shutdown hooks through platform/bootstrap.
+Owner answer, 2026-12-01 conversation approves [T008](../Engineering/Tasks/backend/T008-database.md), implemented on 2026-12-26: local PostgreSQL through repo Docker Compose, with separate development and isolated test databases. `DatabaseModule` under `apps/backend/src/platform/database/` exports a shared Prisma client provider per process, consumes ConfigService and uses Nest lifecycle hooks for connection/disconnection. All module imports remain named-only under TD-048; enable shutdown hooks through platform/bootstrap.
 
 `DATABASE_URL` is a required secret with no default. Invalid configuration or an unreachable database must fail startup before listening, using TD-060-style safe diagnostics that never print the URL/credentials or raw driver errors. From T008 onward, real application startup requires reachable Compose PostgreSQL: development uses the development database, while startup tests/E2E use only the isolated test database. Never substitute the development database in tests or silently mock away this integration.
 

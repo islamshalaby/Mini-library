@@ -25,6 +25,20 @@ const sourceOutputNames = [
   'apps/backend/test/coverage/x.e2e-spec.ts',
   'apps/backend/test/dist/x.e2e-spec.ts',
 ];
+// TD-065: the Prisma output directory is the only exempted generated path.
+const prismaOutput = 'apps/backend/src/platform/database/generated';
+const prismaOutputFiles = [
+  `${prismaOutput}/contract.json`,
+  `${prismaOutput}/contract.d.ts`,
+];
+const otherGeneratedNames = [
+  'apps/backend/src/platform/database/generated.ts',
+  'apps/backend/src/platform/database/database.service.ts',
+  'apps/backend/src/platform/generated/x.ts',
+  'apps/backend/src/platform/http/generated/x.ts',
+  'apps/backend/src/modules/x/generated/x.ts',
+  'apps/backend/test/generated/x.e2e-spec.ts',
+];
 
 /** Lints synthetic code at a virtual repository path without writing feature fixtures. */
 async function messages(code: string, filePath: string) {
@@ -72,7 +86,17 @@ describe('repository formatting', () => {
     expect(info.ignored).toBe(true);
   });
 
-  it.each(sourceOutputNames)(
+  it.each(prismaOutputFiles)(
+    'excludes the generated Prisma contract: %s',
+    async (filePath) => {
+      const info = await prettier.getFileInfo(resolve(root, filePath), {
+        ignorePath: resolve(root, '.prettierignore'),
+      });
+      expect(info.ignored).toBe(true);
+    },
+  );
+
+  it.each([...sourceOutputNames, ...otherGeneratedNames])(
     'includes source directories named like output: %s',
     async (filePath) => {
       const info = await prettier.getFileInfo(resolve(root, filePath), {
@@ -112,6 +136,27 @@ describe('repository lint rules', () => {
   ])('ignores tooling output: %s', async (filePath) => {
     expect(await eslint.isPathIgnored(resolve(root, filePath))).toBe(true);
   });
+
+  it('ignores the generated Prisma contract types', async () => {
+    expect(
+      await eslint.isPathIgnored(
+        resolve(root, `${prismaOutput}/contract.d.ts`),
+      ),
+    ).toBe(true);
+  });
+
+  it.each(otherGeneratedNames)(
+    'still lints other paths named generated: %s',
+    async (filePath) => {
+      expect(await eslint.isPathIgnored(resolve(root, filePath))).toBe(false);
+      const lines = Array.from({ length: 501 }, () => '// counted').join('\n');
+      expect(await messages(lines, filePath)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ ruleId: 'max-lines', severity: 2 }),
+        ]),
+      );
+    },
+  );
 
   it.each([
     'apps/backend/src/modules/x/x.controller.ts',

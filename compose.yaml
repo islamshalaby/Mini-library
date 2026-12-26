@@ -1,0 +1,46 @@
+# Local PostgreSQL only. Both services listen on loopback.
+name: mini-library
+
+x-postgres: &postgres
+  image: postgres:18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+
+services:
+  postgres-dev:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: minilib
+      # Optional form so that other services start without a root .env;
+      # the image itself refuses an empty password.
+      POSTGRES_PASSWORD: ${POSTGRES_DEV_PASSWORD:-}
+      POSTGRES_DB: minilib_dev
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql
+    healthcheck:
+      # TCP, so the temporary socket-only server of first initialization is not "ready".
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U minilib -d minilib_dev']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  postgres-test:
+    <<: *postgres
+    environment:
+      # Fixed test-only values for a disposable database; never reuse them elsewhere.
+      POSTGRES_USER: minilib_test
+      POSTGRES_PASSWORD: minilib_test
+      POSTGRES_DB: minilib_test
+    ports:
+      - '127.0.0.1:5433:5432'
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U minilib_test -d minilib_test']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  postgres-dev-data:

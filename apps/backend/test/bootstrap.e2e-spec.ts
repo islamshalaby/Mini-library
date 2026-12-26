@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { NestApplication, NestFactory } from '@nestjs/core';
 import { ConsoleLogger, Logger, type INestApplication } from '@nestjs/common';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import {
+  COMPOSE_TEST_DATABASE_URL,
+  unreachableDatabaseUrl,
+} from './test-database.js';
 
 /** Reloads the startup boundary with the same isolated module graph as config. */
 async function bootstrap() {
@@ -31,6 +35,7 @@ beforeEach(async () => {
   ]) {
     delete process.env[key];
   }
+  process.env.DATABASE_URL = COMPOSE_TEST_DATABASE_URL;
   vi.doMock(
     '../src/platform/config/runtime-config.loader.js',
     async (importOriginal) => {
@@ -105,6 +110,23 @@ it('flushes buffered Nest logs as JSON after the bind stage succeeds', async () 
     const app = await create.mock.results[0]?.value;
     await app?.close();
   }
+});
+
+it('never calls listen when the database is unreachable', async () => {
+  await writeFile(envFile, 'NODE_ENV=test\n');
+  process.env.DATABASE_URL = await unreachableDatabaseUrl();
+  const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+  const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  const listen = vi.spyOn(NestApplication.prototype, 'listen');
+
+  await bootstrap();
+
+  expect(listen).not.toHaveBeenCalled();
+  expect(stdout).not.toHaveBeenCalled();
+  expect(stderr).toHaveBeenCalledExactlyOnceWith(
+    'Startup failed: unable to connect to the database (DATABASE_URL).\n',
+  );
+  expect(process.exitCode).toBe(1);
 });
 
 it('discards buffered framework errors when binding fails with Pino initialized', async () => {

@@ -1,8 +1,8 @@
 # Mini-library
 
-Backend for a small library: members borrow physical copies of books, and late returns are fined. Built with NestJS and TypeScript, with PostgreSQL and Prisma planned for storage.
+Backend for a small library: members borrow physical copies of books, and late returns are fined. Built with NestJS and TypeScript, with PostgreSQL through Prisma for storage.
 
-**Status:** in progress. The HTTP foundation works and is tested. There are no library features or database yet.
+**Status:** in progress. The HTTP foundation and database connection work and are tested. There are no library features or tables yet.
 
 ## The problem it solves
 
@@ -20,8 +20,9 @@ These rules are why the design uses PostgreSQL, with transactions and constraint
 - **Configuration:** settings are validated with Zod before the server starts. A bad value stops startup with a clear message.
 - **Errors:** every error uses the Problem Details format and carries a request ID.
 - **Logging:** structured Pino logs, with passwords, tokens and other credentials redacted.
-- **HTTP:** versioned routes under `/api/v1` and limits on request body size.
-- **Tests:** 338 passing, 203 unit and 135 end to end.
+- **HTTP:** versioned routes under `/api/v1`, limits on request body size, security headers and an origin allowlist for CORS.
+- **Database:** local PostgreSQL with separate development and test databases; the server refuses to start when the database does not answer.
+- **Tests:** 554 passing, 357 unit and 197 end to end.
 
 A request to a route that does not exist yet returns:
 
@@ -38,16 +39,19 @@ A request to a route that does not exist yet returns:
 
 ## Run it
 
-You need Node 26.13.1 and pnpm 12.23.0.
+You need Node 26.13.1, pnpm 12.23.0 and Docker with Compose.
 
 ```bash
 git clone https://github.com/islamshalaby/Mini-library.git
 cd Mini-library
 pnpm install --frozen-lockfile
+cp .env.example .env                              # set POSTGRES_DEV_PASSWORD
+cp apps/backend/.env.example apps/backend/.env    # put that password in DATABASE_URL
+docker compose up -d --wait postgres-dev
 pnpm backend:dev
 ```
 
-The server listens on `http://127.0.0.1:3000`. Settings are optional; see [`.env.example`](apps/backend/.env.example).
+The server listens on `http://127.0.0.1:3000`. Only `DATABASE_URL` is required; see [`.env.example`](apps/backend/.env.example) and the [database instructions](apps/backend/README.md#database--t008). Before `pnpm backend:test:e2e`, start the test database with `docker compose up -d --wait postgres-test`.
 
 | Command | What it does |
 | --- | --- |
@@ -59,8 +63,8 @@ The server listens on `http://127.0.0.1:3000`. Settings are optional; see [`.env
 ## Roadmap
 
 - [x] Validated configuration, logging and error handling
-- [ ] Security headers and CORS
-- [ ] PostgreSQL and Prisma
+- [x] Security headers and CORS
+- [x] PostgreSQL and Prisma connectivity
 - [ ] Health checks
 - [ ] Accounts and book catalog
 - [ ] Borrowing and returns, safe under concurrent requests

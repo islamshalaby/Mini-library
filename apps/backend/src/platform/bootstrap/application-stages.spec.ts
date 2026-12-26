@@ -65,9 +65,13 @@ it('gets the validated bind address and awaits the HTTP listener in the bind pha
   const bind = vi.fn(async (startListener: () => Promise<unknown>) => {
     await startListener();
   });
-  const app = { get, listen } as unknown as INestApplication;
+  const init = vi.fn().mockResolvedValue(undefined);
+  const app = { get, init, listen } as unknown as INestApplication;
 
   await startHttpServer(app, bind);
+
+  expect(init).toHaveBeenCalledOnce();
+  expect(init).toHaveBeenCalledBefore(bind);
 
   expect(get).toHaveBeenCalledExactlyOnceWith(ConfigService);
   expect(get).toHaveBeenCalledBefore(bind);
@@ -78,6 +82,22 @@ it('gets the validated bind address and awaits the HTTP listener in the bind pha
   expect(bind).toHaveBeenCalledBefore(listen);
   expect(listen).toHaveBeenCalledExactlyOnceWith(4000, '127.0.0.1');
   expect(listening).toHaveBeenCalledOnce();
+});
+
+it('never enters the bind phase when initialization fails', async () => {
+  const failure = new Error('initialization failed');
+  const get = vi.fn().mockReturnValue({ get: vi.fn() });
+  const init = vi.fn().mockRejectedValue(failure);
+  const listen = vi.fn();
+  const bind = vi.fn(async (startListener: () => Promise<unknown>) => {
+    await startListener();
+  });
+  const app = { get, init, listen } as unknown as INestApplication;
+
+  await expect(startHttpServer(app, bind)).rejects.toBe(failure);
+
+  expect(bind).not.toHaveBeenCalled();
+  expect(listen).not.toHaveBeenCalled();
 });
 
 it('resolves the nestjs-pino Logger and attaches it before flushing buffered logs', () => {

@@ -19,6 +19,7 @@ import {
   configureApplication,
 } from '../src/platform/bootstrap/application-stages.js';
 import { createRuntimeConfigRegistration } from '../src/platform/config/runtime-config.loader.js';
+import { COMPOSE_TEST_DATABASE_URL } from './test-database.js';
 
 const ALLOWED_PRIMARY = 'https://reader.example';
 const ALLOWED_SECONDARY = 'http://localhost:5173';
@@ -129,6 +130,7 @@ describe('HTTP security headers and CORS (e2e)', () => {
       delete process.env[key];
     }
     process.env.NODE_ENV = 'test';
+    process.env.DATABASE_URL = COMPOSE_TEST_DATABASE_URL;
     directory = await mkdtemp(join(tmpdir(), 'minilib-security-cors-'));
     output = '';
     vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {

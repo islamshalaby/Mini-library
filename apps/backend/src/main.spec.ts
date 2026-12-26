@@ -29,6 +29,7 @@ it('imports main without evaluating AppModule or starting Nest', async () => {
     useBodyParser: vi.fn(),
     setGlobalPrefix: vi.fn(),
     enableVersioning: vi.fn(),
+    init: vi.fn().mockResolvedValue(undefined),
     listen: vi.fn().mockResolvedValue(undefined),
     useLogger: vi.fn(),
     flushLogs: vi.fn(),
@@ -60,6 +61,7 @@ it('runs the startup stages in order when bootstrap is called explicitly', async
     useBodyParser: vi.fn(),
     setGlobalPrefix: vi.fn(),
     enableVersioning: vi.fn(),
+    init: vi.fn().mockResolvedValue(undefined),
     listen: vi.fn(async () => {
       await new Promise<void>((resolve) => setImmediate(resolve));
       listening();
