@@ -2,10 +2,13 @@
 
 Created: 2026-12-01
 Status: Completed
-Delivery: PR Open
+Delivery: Merged
 Base branch: main
 Branch: feat/T007-security-cors
+Target branch: main
 PR: #3 (https://github.com/islamshalaby/Mini-library/pull/3)
+Merged commit: dd9dec1e8a41e365e0fa9cfab50aad876b9f8731
+Merged at: 2026-12-26T11:08:06Z
 
 ## What
 

@@ -30,7 +30,7 @@ Backend foundation planning was approved on 2026-11-29. The plans below do not m
 | T004 | [backend/Bootstrap cleanup](backend/T004-bootstrap-cleanup.md) | Completed | Merged | After T003, isolate safe bootstrap and remove the generator greeting. |
 | T005 | [backend/Operational logging](backend/T005-logging.md) | Completed | Merged | After T010, add redacted Pino logs and UUID request correlation. |
 | T006 | [backend/HTTP foundation](backend/T006-http-foundation.md) | Completed | Merged | After T005, add versioning, schema validation, Problem Details and body limits. |
-| T007 | [backend/Security headers and CORS](backend/T007-security-cors.md) | Completed | PR Open | After T006, use Nest built-in headers and a validated origin allowlist. |
+| T007 | [backend/Security headers and CORS](backend/T007-security-cors.md) | Completed | Merged | After T006, use Nest built-in headers and a validated origin allowlist. |
 | T008 | [backend/Database connectivity](backend/T008-database.md) | Blocked | — | After T007, add local PostgreSQL/Prisma with safe fail-fast startup, without business models. |
 | T009 | [backend/Health probes](backend/T009-health.md) | Blocked | — | After T008, expose safe process liveness and database readiness. |
 | T010 | [backend/Bootstrap stage composition](backend/T010-bootstrap-stage-composition.md) | Completed | Merged | After T004 and before T005, compose main.ts bootstrap from cohesive platform/bootstrap stage functions and a safe runner. |
