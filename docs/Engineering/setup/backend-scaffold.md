@@ -368,3 +368,12 @@ pnpm backend:test:e2e
 ```
 
 Final results observed by the orchestrator on 2026-12-07 after review round 1 fixes (Node 26.13.1, loopback TCP available): lint, format:check, typecheck and build pass; `backend:test` 203 passed (14 files); `backend:test:e2e` 135 passed (8 files).
+
+## Security headers and CORS — T007
+
+Implemented on 2026-12-21 using the existing `@nestjs/core@12.6.3`, `@nestjs/platform-express@12.6.3`, and transitive `cors@2.8.6` pins; no packages were added (`helmet` is not installed).
+
+- `configureHttp(app)` in [configure-http.ts](../../../apps/backend/src/platform/http/configure-http.ts) now runs in order: `HTTP_LOGGING_MIDDLEWARE` (`pino-http`) → `app.useSecurityHeaders()` (full Helmet-8-compatible defaults, including Express `x-powered-by` disable) → `app.enableCors(createCorsOptions(...))` → `useBodyParser('json' | 'urlencoded')` → `setGlobalPrefix` and `enableVersioning`.
+- [cors-options.ts](../../../apps/backend/src/platform/http/cors-options.ts) returns `{ origin: false }` when `CORS_ORIGINS` is empty (preventing `cors@2.8.6` from answering `OPTIONS` with `204`) and an exact-match `Set`-backed callback when non-empty, with `credentials: false`, `methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE']`, `allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id']`, and `exposedHeaders: ['x-request-id']`.
+- [runtime-config.validation.ts](../../../apps/backend/src/platform/config/runtime-config.validation.ts) validates `CORS_ORIGINS`: absent defaults to `[]`; explicit empty `""`, whitespace-only values, empty comma segments, control characters/newlines, wildcards (`*`), `null`, non-`http(s)` schemes, userinfo, paths/trailing slashes, query strings, fragments, and embedded whitespace fail startup before listening with `Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins` (never echoing the supplied value). Valid comma-separated origins trim optional ASCII spaces around commas, normalize to canonical `new URL(entry).origin`, and deduplicate preserving order.
+- Session credentials, CSRF, throttler policy, proxy trust, and frontend HTML security headers remain separate future work. See [apps/backend/README.md](../../../apps/backend/README.md#security-headers-and-cors--t007) and [apps/backend/.env.example](../../../apps/backend/.env.example).

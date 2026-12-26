@@ -113,7 +113,13 @@ describe('AppModule (e2e)', () => {
 
   beforeEach(async () => {
     saved = { ...process.env };
-    for (const key of ['PORT', 'HOST', 'LOG_LEVEL', 'BODY_LIMIT'])
+    for (const key of [
+      'PORT',
+      'HOST',
+      'LOG_LEVEL',
+      'BODY_LIMIT',
+      'CORS_ORIGINS',
+    ])
       delete process.env[key];
     process.env.NODE_ENV = 'test';
     output = '';

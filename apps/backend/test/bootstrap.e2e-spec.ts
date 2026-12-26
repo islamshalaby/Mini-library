@@ -21,7 +21,14 @@ beforeEach(async () => {
   envFile = join(directory, '.env');
   // Clear only declared variables, restoring the original object in place afterward.
   saved = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL', 'BODY_LIMIT']) {
+  for (const key of [
+    'PORT',
+    'HOST',
+    'NODE_ENV',
+    'LOG_LEVEL',
+    'BODY_LIMIT',
+    'CORS_ORIGINS',
+  ]) {
     delete process.env[key];
   }
   vi.doMock(
@@ -140,5 +147,26 @@ it.each(['SENTINEL_BODY_LIMIT', '5121kb'])(
       'Invalid runtime configuration: BODY_LIMIT: must be a canonical positive integer with lowercase kb or mb and at most 5 MiB\n',
     );
     expect(output).not.toContain(value);
+  },
+);
+
+it.each(['', '*', 'https://reader.example/', 'SENTINEL_CORS_9f3k'])(
+  'fails CORS_ORIGINS %j before creating an app or listening',
+  async (value) => {
+    await writeFile(envFile, `CORS_ORIGINS=${value}\n`);
+    const listen = vi.fn();
+    const create = vi
+      .spyOn(NestFactory, 'create')
+      .mockResolvedValue({ listen } as unknown as INestApplication);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    await bootstrap();
+    expect(create).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+    const output = stderr.mock.calls.map(([line]) => String(line)).join('');
+    expect(output).toBe(
+      'Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins\n',
+    );
+    if (value) expect(output).not.toContain(value);
   },
 );
