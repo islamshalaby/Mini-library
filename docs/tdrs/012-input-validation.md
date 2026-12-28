@@ -36,6 +36,8 @@ Owner answer, 2026-12-01 conversation: use Nest's built-in `StandardSchemaValida
 
 Refined by owner answers, 2026-12-07 conversation (T006 readiness): versioning uses `defaultVersion: '1'`. `type` is `about:blank` with the HTTP reason phrase as title, except validation failures (`urn:mini-library:problem:validation-error`, "Validation Failed"); `instance` is `urn:uuid:<requestId>`, never URL-derived. The pipe keeps Nest's StandardSchemaValidationPipe with a custom `exceptionFactory`: `errors` items are `{ path, code, message }` with a dot path, a closed code allowlist mapped from Zod issue codes and a fixed message per code (raw Zod messages, unrecognized keys, record keys and patterns are never echoed), capped at 25 items/16 segments/128 characters with `errorsTruncated: true` when issues are dropped; route schemas use object shapes, including `@Param({ schema: z.object(...) })`. `detail` is fixed per status; only a project `ProblemDetailsException` (4xx) may carry a custom safe detail. The full value list lives in [T006](../Engineering/Tasks/backend/T006-http-foundation.md#error-wire-contract-approved-2026-12-07).
 
+Refined 2026-12-28 (owner answer, [T009](../Engineering/Tasks/backend/T009-health.md) grooming): every 503 has the fixed `detail` "The service is temporarily unavailable. Please try again later."; every other 5xx keeps "An unexpected internal error occurred." Planned for T009, not yet implemented. The text names no failed component, and exception messages are still never echoed.
+
 Public business contracts and the contracts package are still deferred; none of this HTTP foundation is implemented by planning.
 
 ## Shared and Private Responsibilities
