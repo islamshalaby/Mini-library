@@ -1,8 +1,10 @@
 # T009 — Expose safe liveness and database readiness probes
 
 Created: 2026-12-01
-Status: Ready
+Status: Completed
 Delivery: —
+Base branch: main
+Branch: feat/T009-health
 
 ## What
 
@@ -182,3 +184,44 @@ Reviewed against TD-004/TD-048/TD-058/TD-061 through TD-064/TD-067/TD-068/TD-070
 ### Readiness
 
 `Status: Ready`, `Delivery: —`. The prerequisite is delivered, no question is open and the affected documents agree. Implementation, real outage evidence and independent review remain future work.
+
+## Implementation Record
+
+- Updated: 2026-12-28.
+- Entry readiness: task file and index showed `Status: Ready`, `Delivery: —` at entry; T008 is Completed and Merged on `main` (PR #4). Current source matched the grooming baseline, and no question was open. The sections above describe the plan and its pre-implementation baseline.
+- Git / Delivery: `Base branch`: `main` (`c63355c`); `Branch`: `feat/T009-health`; `Delivery`: `—`. TD-073 guardrails passed before branching: `git status --porcelain` empty, `git fetch origin --prune` succeeded, `git branch -a --no-merged HEAD` empty, and `HEAD` equal to `origin/main` (the grooming commit had been pushed by then). Nothing is committed or pushed.
+- Progress: all six steps delivered and the four findings of review round 1 fixed.
+- Changed paths:
+  - Health: [module](../../../../apps/backend/src/platform/health/health.module.ts), [controller](../../../../apps/backend/src/platform/health/health.controller.ts), [`DatabaseHealthIndicator`](../../../../apps/backend/src/platform/health/database-health.indicator.ts), [Terminus registration](../../../../apps/backend/src/platform/health/terminus.registration.ts).
+  - Wiring and HTTP: [`AppModule`](../../../../apps/backend/src/app.module.ts), [503 text](../../../../apps/backend/src/platform/http/problem-details.mapping.ts).
+  - Project: [backend manifest](../../../../apps/backend/package.json), [lockfile](../../../../pnpm-lock.yaml).
+  - Tests: new [indicator spec](../../../../apps/backend/src/platform/health/database-health.indicator.spec.ts), [health E2E](../../../../apps/backend/test/health.e2e-spec.ts), [built-process E2E](../../../../apps/backend/test/health-process.e2e-spec.ts) and [database proxy](../../../../apps/backend/test/database-proxy.ts). [HTTP E2E](../../../../apps/backend/test/http.e2e-spec.ts) lost `HealthFixture` with its one test and expects the new 503 text.
+  - Guides: [backend guide](../../../../apps/backend/README.md#health-probes--t009), [setup record](../../setup/backend-scaffold.md#health-probes--t009), root [README](../../../../README.md), architecture, Engineering, TDR index, TDR-012, TDR-020, the technical register and the task index.
+- Acceptance evidence:
+  - Routes outside prefix and versioning: health E2E, both 200 cases and the ten "has no route" cases (`/api/v1`, `/api`, `/v1`, `POST`, `DELETE`).
+  - Exact success body; liveness without a database call: "answers 200 without touching the database".
+  - One ping per request: "answers 200 after exactly one ping for each request". 3000 ms limit: "gives up after 3000 ms on a database that stays silent" (503 between 2900 and 4500 ms, and `timeout of 3000ms exceeded` in that request's filter record).
+  - Outage, recovery and survival: "turns readiness to 503 and back while liveness stays 200" and the built-process "survives a dropped idle connection and recovers". Fail-fast startup: the existing startup suites pass unchanged.
+  - 503 text and unchanged 500: the status table in the HTTP E2E.
+  - No disclosure, Problem Details, headers: the indicator spec, "answers a correlated 503 with the fixed text and no connection detail", the outage case's output check, both header cases and the three log cases.
+  - No new client, schema or setting: the diff changes no file under `platform/database/`, `platform/config/` or `prisma/`, and no `.env.example`.
+- Development method: TD-062 order. TD-061 Red then Green:
+  - Liveness route: 1 failed (404), 31 passed, then passed. Liveness cache header: 1 failed, 11 passed, then passed.
+  - 503 text: 1 failed, 42 passed, then 43 passed.
+  - Readiness route: 1 failed (404), 12 passed, then 13 passed.
+  - Fixed failure text: indicator spec 1 failed, 1 passed, and health E2E 1 failed, 13 passed (sentinel in the log); then 2 and 14 passed.
+  - Readiness cache header: 2 failed (200 and 503), 13 passed, then 15 passed.
+  - Terminus logger off: 1 failed (three records instead of two), 17 passed, then 18 passed.
+  - Time limit: 1 failed at 5014 ms, then 19 passed. An earlier failing run of this case was a harness fault (the config registration was created before the proxy URL was set) and is not counted as Red.
+  - Started Green: the ten "has no route" cases, the successful-ping indicator case, the two successful-probe log cases, the outage and recovery case and the built-process case. Two temporary mutations confirmed that the last two detect faults: removing the pool's `error` listener failed the built-process case, and passing `database.ping()` straight to Terminus failed the outage case. Both were reverted.
+  - Bounded enablement: package installation, Nest generation and the module wiring, checked by build, typecheck and 18 existing E2E tests through the real `AppModule`.
+- Validation/reviews: from the repository root on 2026-12-28, all exit 0: `docker compose config --quiet`, `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` (17 files, 359 tests; baseline 16 and 357), `pnpm backend:test:e2e` (13 files, 217 tests; baseline 11 and 197), `pnpm peers check` and `pnpm install --frozen-lockfile`. The full E2E suite passed 217 of 217 in every run after implementation, three times before these records were written and again afterwards.
+- Review round 1: Astra (`gpt-6.3-astra`, medium effort), separate from the implementer, passed the task with four non-blocking findings, as reported by the coordinator, whose own rerun of the gates on Node 26.13.1 also passed (359 unit, 217 E2E). All four are fixed; Astra then rechecked the fixes: PASS, all four resolved, no new findings. Astra read the code and did not run the suites; the coordinator reran every gate on the final code, all exit 0 (359 unit, 217 E2E).
+  - The silent-database window also accepted a 4000 ms limit: the case now asserts the timeout text too. With the constant temporarily at 4000 it failed on that assertion only; the constant was restored.
+  - The built-process cleanup skipped `proxy.close()` if `built.dispose()` rejected: it now uses `try`/`finally`.
+  - The built-process case ran under Vitest's default 5000 ms: it now has 15000 ms. The launcher's 10-second close limit is unchanged.
+  - The backend guide now ties the record counts to the `info` level, limits the two failure texts to database failures and timeouts, and no longer says that an abandoned ping always holds a connection.
+  - After the fixes, on Node 26.13.1, all exit 0: `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck` and `pnpm backend:test` (359 tests) in parallel, then `docker compose config --quiet`, `pnpm backend:build` and `pnpm backend:test:e2e` twice (217 tests each). No production code changed.
+- Documentation: updated as listed above. No updates required for the database TDR, ERD, PRDs, product register or testing and version TDRs: no product behavior, schema or policy changed. No `.env.example` entry.
+- Blockers: None.
+- Result: task and index moved automatically to `Status: Completed` (`Delivery: —`) under TD-063 on 2026-12-28, after the acceptance criteria, required checks, documentation and independent review passed. Nothing was committed, pushed or opened as a PR; `submit-task` is a separate, explicit request.

@@ -81,7 +81,7 @@ Paths are relative to `apps/backend/`; documentation does not create them.
 | `src/main.ts` | Concise exported `bootstrap()` composing named `platform/bootstrap/` stage calls inside `runStartupSafely` with guarded direct execution (TD-072, delivered by T010; historical T004 delegation to `platform/bootstrap/bootstrap.ts` superseded) |
 | `src/platform/bootstrap/` | Tested cohesive startup-stage functions (`createApplication`, reusable `configureApplication`, `startHttpServer`, `activateStartupLogger`), safe startup boundary/failure helpers, and entrypoint guard, with JSDoc (TD-072, delivered by T010; files `application-stages.ts`, `run-startup-safely.ts`, `run-if-main-module.ts`, `startup-failure-message.ts`, `report-startup-failure.ts`) |
 | `src/platform/http/` | Planned HTTP setup, APP_PIPE/APP_FILTER and only permitted no-equivalent platform API/type bridge |
-| `src/platform/health/` | Planned Terminus liveness/readiness, using shared database provider |
+| `src/platform/health/` | Terminus liveness/readiness, using shared database provider |
 | `src/app.module.ts` | Compose ready named modules |
 | `src/modules/identity/` | Accounts/authentication/activation/recovery |
 | `src/modules/catalog/` | Titles/authors/categories/copy definitions |
@@ -104,13 +104,13 @@ Loan-related money initially remains in circulation: return freezes the fine and
 | `mail/` | `MailModule` | Mail transport when designed |
 | `rate-limiting/` | `RateLimitingModule` | @nestjs/throttler |
 | `http/` | Planned HttpModule | Nest StandardSchemaValidationPipe APP_PIPE, Problem Details APP_FILTER, prefix/versioning, parsers, security headers/CORS and HTTP bridges |
-| `health/` | Planned HealthModule | @nestjs/terminus process liveness and shared DB readiness |
+| `health/` | `HealthModule` | @nestjs/terminus process liveness and shared DB readiness |
 
 `RuntimeConfigModule` and its runtime-only setup are delivered under TD-060. TD-064–TD-072 approve the bootstrap responsibilities delivered by T004 and T010 and the planned HTTP, LoggingModule, DatabaseModule and HealthModule responsibilities below; cache/mail/rate-limiting wrapper details remain proposals. Redis, sessions/credentials, mail provider and their operational configuration remain for their areas.
 
 ### Approved Foundation Continuation — TD-064–TD-072
 
-Owner answers, 2026-12-01 and 2026-12-03 conversations: complete scaffolding in [T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009 order](../Tasks/README.md). T003, T004, T010, T005 (Merged, PR #1) and T006 (Merged, PR #2, 2026-12-08) are Completed; T007 (Merged, PR #3, 2026-12-26) is also Completed; T008 was groomed on 2026-12-26 with owner-approved Prisma 8, implemented the same day and is Completed (Merged, PR #4); T009 was groomed on 2026-12-28 and is Ready. Preserve Completed T002 and T004; T004 and T010 are linked TD-063 cycles for owner-reported issues after prior completions.
+Owner answers, 2026-12-01 and 2026-12-03 conversations: complete scaffolding in [T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009 order](../Tasks/README.md). T003, T004, T010, T005 (Merged, PR #1) and T006 (Merged, PR #2, 2026-12-08) are Completed; T007 (Merged, PR #3, 2026-12-26) is also Completed; T008 was groomed on 2026-12-26 with owner-approved Prisma 8, implemented the same day and is Completed (Merged, PR #4); T009 was groomed and implemented on 2026-12-28 and is Completed (`Delivery: —`). Preserve Completed T002 and T004; T004 and T010 are linked TD-063 cycles for owner-reported issues after prior completions.
 
 Use NestJS abstractions whenever available: route parameter decorators (`@Body`, `@Param`, `@Query`, `@Headers`, `@Ip`), createParamDecorator, ExecutionContext/ArgumentsHost, HttpAdapterHost, HttpException family, Nest Logger interface, ConfigService, APP_* providers, lifecycle hooks, enableShutdownHooks and @nestjs/testing. Only when Nest has no equivalent may platform/Express APIs or types appear, exclusively in platform/http and never feature modules. Inner domain/application code remains framework-independent. T003 enforces restricted Express imports and the 500-line rule with ESLint flat config/typescript-eslint, plus Nest-style Prettier; JSDoc remains mandatory.
 

@@ -7,7 +7,6 @@ import {
   Post,
   Body,
   Query,
-  VERSION_NEUTRAL,
   HttpException,
   Param,
   ConsoleLogger,
@@ -100,15 +99,6 @@ class HttpFixture {
   }
 }
 
-@Controller({ path: 'health', version: VERSION_NEUTRAL })
-class HealthFixture {
-  /** Proves the reserved neutral health paths bypass prefix and versioning. */
-  @Get(['live', 'ready'])
-  health() {
-    return { status: 'ok' };
-  }
-}
-
 let app: NestExpressApplication;
 let directory: string;
 let saved: NodeJS.ProcessEnv;
@@ -136,7 +126,7 @@ beforeEach(async () => {
   const { AppModule } = await import('../src/app.module.js');
   const module = await Test.createTestingModule({
     imports: [AppModule],
-    controllers: [HttpFixture, HealthFixture],
+    controllers: [HttpFixture],
   }).compile();
   app = module.createNestApplication<NestExpressApplication>();
   configureApplication(app);
@@ -201,7 +191,11 @@ it.each([
   [429, 'Too Many Requests', 'Too many requests. Please try again later.'],
   [422, 'Unprocessable Entity', 'The request could not be completed.'],
   [500, 'Internal Server Error', 'An unexpected internal error occurred.'],
-  [503, 'Service Unavailable', 'An unexpected internal error occurred.'],
+  [
+    503,
+    'Service Unavailable',
+    'The service is temporarily unavailable. Please try again later.',
+  ],
 ])(
   'maps HTTP %s to fixed safe Problem Details',
   async (status, title, detail) => {
@@ -352,14 +346,6 @@ it('hides invalid record key names, regexes and raw issue messages', async () =>
       message: 'Object contains an invalid key.',
     },
   ]);
-});
-
-it('serves neutral health fixtures only at their reserved paths', async () => {
-  for (const path of ['/health/live', '/health/ready']) {
-    const response = await request(app.getHttpServer(), 'GET', path);
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({ status: 'ok' });
-  }
 });
 
 it.each([

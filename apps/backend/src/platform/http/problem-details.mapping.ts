@@ -28,9 +28,11 @@ export function mapProblem(exception: unknown) {
     title: STATUS_CODES[status] ?? 'Unknown Error',
     status,
     detail:
-      status >= 500
-        ? 'An unexpected internal error occurred.'
-        : (details[status] ?? 'The request could not be completed.'),
+      status === 503
+        ? 'The service is temporarily unavailable. Please try again later.'
+        : status >= 500
+          ? 'An unexpected internal error occurred.'
+          : (details[status] ?? 'The request could not be completed.'),
   };
   if (status === 400 && isMalformedJsonException(exception)) {
     return { ...generic, detail: 'The request body is not valid JSON.' };
