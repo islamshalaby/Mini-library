@@ -65,7 +65,7 @@ The server listens on `http://127.0.0.1:3000`. Only `DATABASE_URL` is required; 
 - [x] Validated configuration, logging and error handling
 - [x] Security headers and CORS
 - [x] PostgreSQL and Prisma connectivity
-- [ ] Health checks
+- [x] Health checks
 - [ ] Accounts and book catalog
 - [ ] Borrowing and returns, safe under concurrent requests
 - [ ] Fines, payments and waivers

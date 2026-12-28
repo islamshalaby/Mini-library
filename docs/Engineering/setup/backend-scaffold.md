@@ -348,7 +348,7 @@ HttpModule registers Nest StandardSchemaValidationPipe through an `APP_PIPE` fac
 
 `BODY_LIMIT` defaults only when absent to `100kb`. Explicit values must be canonical positive integers with lowercase `kb`/`mb`, resolving to at most 5 MiB (1024 bytes/kb). `5mb` and `5120kb` pass; `5121kb`, `6mb`, huge integers and malformed/empty values fail before listen. The fixed diagnostic is `Invalid runtime configuration: BODY_LIMIT: must be a canonical positive integer with lowercase kb or mb and at most 5 MiB`; it never prints the supplied value. Process values still override the optional app-local `.env`. Multipart limits remain separate.
 
-API fixtures resolve only under `/api/v1`; no fixture handler is shipped in source. `/health/live` and `/health/ready` are prefix exclusions verified using test-only VERSION_NEUTRAL handlers, ready for T009. HttpModule's onModuleInit fallback forwards unmatched paths anywhere to NotFoundException, before Nest's error handler and after real routes.
+API fixtures resolve only under `/api/v1`; no fixture handler is shipped in source. `/health/live` and `/health/ready` are prefix exclusions verified using test-only VERSION_NEUTRAL handlers, ready for T009. [T009](#health-probes--t009) later replaced those test-only handlers with the real probes. HttpModule's onModuleInit fallback forwards unmatched paths anywhere to NotFoundException, before Nest's error handler and after real routes.
 
 Errors use `application/problem+json` with type/title/status/detail/instance/requestId. Generic types are `about:blank` with HTTP reason-phrase titles; validation is `urn:mini-library:problem:validation-error` / `Validation Failed`. Instance is `urn:uuid:<requestId>`, and requestId equals the response `x-request-id`. Status details are fixed; malformed JSON has its own fixed 400 detail, 413 and 415 stay safe and correlated, and every server error hides internal messages/stacks. Only ProblemDetailsException permits trusted custom 4xx text; construction rejects other statuses and never serializes causes. The filter logs sanitized server errors itself, suppressing raw JSON-parser causes. Request access logs remain single and correlated for parser failures and non-API 404s.
 
@@ -444,3 +444,37 @@ pnpm backend:test:e2e
 ```
 
 All passed after review round 3: `backend:test` 357 tests (16 files), `backend:test:e2e` 197 tests (11 files). `postgres-dev` was checked under a separate Compose project with a throwaway password: it became healthy, `pnpm backend:dev` started against it, it refused to start without a password, and the check project was then removed. See [database instructions](../../../apps/backend/README.md#database--t008).
+
+## Health probes — T009
+
+Implemented on 2026-12-28 with Node 26.13.1 and pnpm 12.23.0.
+
+### Version
+
+| Package | Selected | Purpose / compatibility |
+| --- | --- | --- |
+| `@nestjs/terminus` | 12.2.1 | Registry `latest` on 2026-12-28 (published 2026-12-07), pinned exactly. Engines `^20.19.0 \|\| ^22.12.0 \|\| >=24.0.0`; peers `@nestjs/common` and `@nestjs/core` `^11 \|\| ^12`, `reflect-metadata ^0.1.12 \|\| ^0.2.0`, `rxjs ^7.1.0`. The ORM, gRPC, Axios, microservice and Swagger peers are optional and were not added |
+
+`pnpm peers check` exited 0. The lockfile gained only this package.
+
+### Installation and generation
+
+From the repository root. `--store-dir` keeps pnpm on the store the existing `node_modules` is linked from:
+
+```bash
+pnpm --filter backend add --save-exact @nestjs/terminus@12.2.1 --store-dir node_modules/.pnpm-store
+```
+
+From `apps/backend`, after `pnpm exec nest generate --help` and a `--dry-run` of each schematic:
+
+```bash
+pnpm exec nest generate module platform/health --skip-import --no-spec --no-interactive
+pnpm exec nest generate controller platform/health --no-spec --no-interactive
+pnpm exec nest generate provider platform/health/database-health.indicator --flat --no-spec --no-interactive
+```
+
+The CLI created `health.module.ts`, `health.controller.ts` and `database-health.indicator.ts` under `src/platform/health/` and registered the last two in the module. `terminus.registration.ts` is a constant written by hand, and `AppModule` imports `HealthModule` by name.
+
+### Behavior confirmed in the installed 12.2.1 source
+
+`.withTimeout(ms)` fails a slow check with `timeout of <ms>ms exceeded`; a failed check copies the error message into the result; `forRoot({ logger: false })` installs a no-op logger; `@HealthCheck()` adds the `Cache-Control` header through Nest's `@Header`; and `check()` throws `ServiceUnavailableException`. See the [probe instructions](../../../apps/backend/README.md#health-probes--t009) for behavior and the deployment note.

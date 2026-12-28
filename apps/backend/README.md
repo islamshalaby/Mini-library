@@ -141,13 +141,13 @@ Each sanitization call limits traversal to depth 8 and 256 visited nodes. Deeper
 
 Both parsers use the validated limit; urlencoded uses `extended: true`. Registering parsers by name prevents Nest's defaults from preempting the setting, including settings above 100kb. Multipart uploads are outside this setting.
 
-API handlers use `/api/v1/...` with default URI version `1`. `/health/live` and `/health/ready` are reserved prefix exclusions; future health handlers must declare `VERSION_NEUTRAL`. T006 tests this through test-only fixtures; it adds no health endpoint.
+API handlers use `/api/v1/...` with default URI version `1`. `/health/live` and `/health/ready` are prefix exclusions with `VERSION_NEUTRAL` handlers; see [Health probes](#health-probes--t009).
 
 HttpModule owns a DI-registered StandardSchemaValidationPipe (`APP_PIPE`) and singleton Problem Details filter (`APP_FILTER`). Handlers attach backend-private Zod object schemas using `@Body({ schema })`, `@Query({ schema })`, or `@Param({ schema: z.object(...) })`. The global pipe validates only parameters with an explicit schema.
 
 All errors, including unmatched paths outside `/api`, parser 400/413/415 and unexpected failures, use `application/problem+json` with `type`, `title`, `status`, `detail`, `instance: "urn:uuid:<requestId>"`, and `requestId` equal to `X-Request-Id`. Generic errors use `about:blank` and the HTTP reason phrase. Validation uses `urn:mini-library:problem:validation-error`, `Validation Failed`, and `Request validation failed.` with fixed-message `{ path, code, message }` errors. At most 25 issues, 16 dot-path segments and 128 path characters are exposed; issues exceeding path bounds are dropped, and any omitted issues add `errorsTruncated: true`. Invalid record-key issues omit the final supplied key segment.
 
-Generic details are fixed per status; malformed JSON uses `The request body is not valid JSON.` and 5xx uses `An unexpected internal error occurred.` Raw exception messages, URLs, schema messages, regex patterns, unrecognized keys, parser fragments and stacks never enter responses. Trusted code may explicitly supply a safe 4xx detail through `ProblemDetailsException({ status, detail, title?, type?, cause? })`; its constructor rejects non-integer/non-4xx statuses. Causes remain internal. The filter logs sanitized server failures through Nest/Pino and suppresses raw JSON-parser causes.
+Generic details are fixed per status; malformed JSON uses `The request body is not valid JSON.`, every 503 uses `The service is temporarily unavailable. Please try again later.` and every other 5xx uses `An unexpected internal error occurred.` Raw exception messages, URLs, schema messages, regex patterns, unrecognized keys, parser fragments and stacks never enter responses. Trusted code may explicitly supply a safe 4xx detail through `ProblemDetailsException({ status, detail, title?, type?, cause? })`; its constructor rejects non-integer/non-4xx statuses. Causes remain internal. The filter logs sanitized server failures through Nest/Pino and suppresses raw JSON-parser causes.
 
 ## Security headers and CORS — T007
 
@@ -160,3 +160,22 @@ Generic details are fixed per status; malformed JSON uses `The request body is n
 - **Security headers:** Default Nest headers (`Content-Security-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Origin-Agent-Cluster: ?1`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `X-DNS-Prefetch-Control: off`, `X-Download-Options: noopen`, `X-Frame-Options: SAMEORIGIN`, `X-Permitted-Cross-Domain-Policies: none`, `X-XSS-Protection: 0`) and `X-Powered-By` removal / Express `x-powered-by` disabled.
 - **Empty allowlist (`CORS_ORIGINS` absent):** Uses `app.enableCors({ origin: false })`, emitting no CORS headers and letting unmatched `OPTIONS` fall through to correlated `404` Problem Details instead of `204`.
 - **Non-empty allowlist:** Exact-match `Set` callback with `credentials: false`, `methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE']`, `allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id']`, and `exposedHeaders: ['x-request-id']`. Allowed origins receive `Access-Control-Allow-Origin: <origin>`, `Vary: Origin`, `Access-Control-Expose-Headers: x-request-id`, and `204` preflights without header reflection. Disallowed origins and requests without `Origin` receive no CORS headers and fall through on `OPTIONS` to correlated `404` Problem Details. `Access-Control-Allow-Credentials` and `*` are never emitted. Credentials policy remains deferred to sessions.
+
+## Health probes — T009
+
+[`HealthModule`](src/platform/health/health.module.ts) uses `@nestjs/terminus`. Both routes are outside the `api` prefix and URI versioning, so `/api/v1/health/...` returns 404. There is no setting.
+
+| Route | Meaning | Healthy | Unhealthy |
+| --- | --- | --- | --- |
+| `GET /health/live` | The process is up. It never touches the database | 200 `{"status":"ok"}` | No answer |
+| `GET /health/ready` | The database answers one `SELECT 1` on the shared pool | 200 `{"status":"ok"}` | 503 Problem Details |
+
+The 503 has the title `Service Unavailable`, the detail `The service is temporarily unavailable. Please try again later.` and a `requestId`. It names no component, host, port, user or driver message. Both routes send `Cache-Control: no-cache, no-store, must-revalidate`, plus the usual request ID and security headers.
+
+The readiness check gives up after 3000 ms. `ping()` keeps its own, longer limits because startup depends on them; an abandoned ping continues until it settles or reaches one of those limits, whether it holds a pool connection or still waits for one. Readiness recovers without a restart. A server that cannot reach the database at startup still refuses to start.
+
+At the default `info` level, every probe writes one access record and a 503 also writes one `ProblemDetailsFilter` error; the Terminus logger is off. A database failure puts the fixed text `The database ping failed.` in that error, and a timeout puts `timeout of 3000ms exceeded`. A 503 that comes only from shutdown carries neither.
+
+### Deployment note
+
+`/health/ready` is unauthenticated and runs a query for every request, and rate limiting is not decided yet ([TDR-008](../../docs/tdrs/008-security-and-rate-limiting.md)). `HOST` defaults to loopback; when you expose the server, restrict this route at the network or proxy. Whatever calls the probe must wait longer than 3 seconds, or it gives up before the 503 arrives: Kubernetes waits 1 second by default (`timeoutSeconds`), an AWS Application Load Balancer 5 seconds and Docker 30 seconds.
