@@ -12,6 +12,11 @@ Use real relative file links in the task. For example, write a source citation a
 Reviewed: <YYYY-MM-DD in the known user's timezone>
 Conclusion: <Current | Needs decisions | Already covered | Unverifiable>
 
+### Grooming Advisor
+
+- Selection: <original ISO 8601 UTC timestamp, owner-selected model ID and reasoning effort, provider if known>.
+- Consultation: <verified model and effort for each batch, topics or Qn references, agreed recommendation or differing views, any blocker>.
+
 ### Evidence and baseline
 
 <Task's original approved problem/approach, current authorities, inspected source symbols/contracts/tests and dependencies. State what could not be inspected or executed.>
@@ -39,7 +44,9 @@ Conclusion: <Current | Needs decisions | Already covered | Unverifiable>
 <Initial Ready/Blocked state or recorded started In Progress/In Review context, alongside factual readiness, dependencies and essential questions. Apply TD-063 without declaring implementation/review complete from grooming; preserve completed history.>
 ```
 
-For a current plan with no drift, a short paragraph under Grooming Review can replace the table if it still records evidence, code impact, limitations, and readiness. For a historical completed task, preserve its history. Under TD-063, a later owner-reported issue follows a new linked plan-task/Ready implement-task cycle; reuse a confirmed reported delta and ask only for actual missing decisions.
+Keep the Grooming Advisor selection distinct from actual consultations and owner decisions. Preserve dated changes of selection. Summarize each batch without copying the dialogue. If no questions or proposals required discussion, say so without claiming a run. Never overwrite the Planning Advisor or Implementation Record.
+
+For a current plan with no drift, a short paragraph under Grooming Review can replace the table if it still records evidence, code impact, limitations, and readiness. Keep the Grooming Advisor record. For a historical completed task, preserve its history. Under TD-063, a later owner-reported issue follows a new linked plan-task/Ready implement-task cycle; reuse a confirmed reported delta and ask only for actual missing decisions.
 
 Examples of useful questions:
 

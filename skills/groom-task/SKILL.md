@@ -1,6 +1,6 @@
 ---
 name: groom-task
-description: Revalidate and groom an existing Mini-library task after planning, especially when its requirements, decisions, technical approach, dependencies, or codebase may have changed. Use when the user asks to groom or refresh a task, check whether a plan is stale, reassess product and technical scope, or analyze current logic and implementation impact before starting work. Compare the task with current PRDs/TDRs and actual code, ask about unresolved differences without assumptions, and refine the original task while preserving its ID and creation date. This skill maintains plans and approved decision documents; it does not implement application changes or silently approve new decisions.
+description: Revalidate an existing Mini-library task against current PRDs, TDRs, code and dependencies. Use when the owner asks to groom or refresh a task, check for stale plans or reassess product scope and technical impact before implementation. Use the owner-selected Advisor model and reasoning effort to discuss each batch of questions and proposals before presenting it to the owner. Preserve task identity, creation date and approvals. Grooming excludes application implementation.
 ---
 
 # Groom Task
@@ -17,6 +17,25 @@ Re-establish whether an existing task still solves the intended problem and whet
 - In task documents, use portable relative Markdown links to actual files. Put a line number or symbol in the label or adjacent text, not a `:line` suffix on a relative target; use real existing anchors for section links. Verify link targets from the containing document. App-specific absolute file links can be used in the conversation when supported, without copying that syntax into portable task links.
 - Do not implement code, change schemas/migrations, install packages, generate clients, run applications, execute data changes, or mark implementation complete. Inspect relevant source/tests and existing validation evidence. Run an existing check only when its command and effects are known and appropriate to this review; distinguish inspected tests from executed results.
 - This skill's creation does not authorize grooming whichever real task happens to be first in the index. When invoked, scope work to the task actually requested.
+
+## Advisor consultation
+
+Once the task is identified, resolve the Advisor choice after initial read-only discovery and before edits or substantive questions. Task identification and questions needed to set up or unblock the Advisor may come first.
+
+### Select once per task for grooming
+
+1. Check this task's Grooming Review and the current conversation for an explicit **Grooming Advisor** choice. Reuse it across sessions and later grooming of this task. Ask again only for missing or conflicting information, an unavailable setting or an owner-requested change.
+2. On first grooming, ask the owner for **both model and reasoning effort** in a separate question in their language. For example, “تحب نستخدم أنهي موديل للـ Advisor في مراجعة Txxx وبمستوى جهد إيه؟” Offer this task's Planning Advisor pair first, clearly labeled as a suggestion requiring an explicit choice. Also offer the most recent explicit grooming choice across tasks if distinct, labeled with its source task. Compare selection timestamps, ignoring task numbers, reviewer runs and incidental model mentions.
+3. Allow free text for any other pair. With no reliable history, ask for free text alone. Wait for both values. Selecting a complete option supplies both. If only one is given, ask for the missing value. Never infer consent from a suggestion, silence or defaults.
+4. Save the selection in the active task's [Grooming Review](references/grooming-review.md). Keep the original selection time on reuse. Preserve Planning Advisor and implementation reviewer choices independently. For historical tasks, keep the choice in conversation without editing the historical record.
+
+### Discuss each batch
+
+Apply [Discuss before every batch](../plan-task/references/advisor.md#discuss-before-every-batch) throughout grooming. Use the original plan, current evidence, applicable approvals, actual impact and unresolved differences as context. The grooming agent leads the discussion. Reading the shared procedure does not start a new plan.
+
+- Before sharing questions, options or proposals in chat, a question tool or the task, consult the selected Advisor in a separate read-only session. Set and verify both model and reasoning effort. Include coverage gaps, ownership, product rules, architecture, data, construction order, splits and follow-ups.
+- Check the Advisor's critique against the evidence, respond and obtain confirmation of the final batch. If recommendations differ, agree on a neutral question and present both views with benefits and drawbacks. Only the owner decides. Revisit new or materially changed proposals before sharing them.
+- If either setting cannot be verified or agreement on the question fails, follow the shared retry and blocker rules. Never substitute settings, simulate agreement or mark a dependent plan Ready. Reuse settled approvals without manufacturing questions or a consultation that never ran.
 
 ## 1. Establish the planned baseline
 
@@ -59,7 +78,7 @@ Read [Grooming review format](references/grooming-review.md). Build a concise co
 
 - If the plan remains valid, explain why and avoid inventing changes. Reuse applicable approvals.
 - If newer explicit approvals already settle a difference for this scope, cite and apply them without asking again. Otherwise show the drift and ask the user focused questions before selecting a new product rule, architectural/database approach, scope, or outcome.
-- Ask the questions in chat or an available question tool; writing them into a file alone is not consultation. Give feasible options/tradeoffs and a labeled recommendation when useful. Silence and unsubmitted recommendations are not approval.
+- After Advisor discussion, ask the agreed questions in chat or an available question tool. Give feasible options and tradeoffs, labeling any joint recommendation. A file-only list, Advisor agreement, silence or an unsubmitted option cannot establish owner approval.
 - Reuse existing Open Question IDs; allocate the next unused Q-number for new questions, including when older questions were answered. Keep answers traceable and do not overwrite unrelated questions.
 - If current code or another task already covers the problem, first analyze coverage/gaps and establish the delta; reuse an explicit owner-reported issue under TD-063 and ask what should differ only when unresolved. Do not replan duplicate work, close a task as implemented, or create a new ID without that clarification.
 - If multiple independent problems emerge, propose a split and dependencies, then use plan-task only after the user confirms the new scope. Do not absorb unrelated cleanup into the groomed task.
@@ -78,7 +97,7 @@ After the user approves a changed decision, update all affected current PRDs/TDR
 
 Update What, Why, How, the grounded Example, acceptance criteria, dependencies, Decisions, and questions to the same settled intent. Keep implementation work as future work. Flag affected related plans for review without silently replanning them. Maintain the single root task index with the same ID, correct owner-relative link, actual status, preserved `Delivery` state (TD-073), and one-line problem description.
 
-Record a concise Grooming Review in the active task using the bundled format, with the actual review date in the known user's timezone, evidence, impact, decisions/questions, and readiness reason. This review date does not replace Created. Preserve useful prior review/decision history; do not duplicate an identical review on repeated checks or create meaningless rewrites when nothing changed.
+Record a concise Grooming Review in the active task using the bundled format, with the actual review date in the known user's timezone, Advisor selection and consultation outcomes, evidence, impact, decisions/questions, and readiness reason. This review date does not replace Created. Preserve useful prior review/decision history; do not duplicate an identical review on repeated checks or create meaningless rewrites when nothing changed.
 
 ## 6. Verify and hand back
 

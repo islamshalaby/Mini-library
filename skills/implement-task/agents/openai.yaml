@@ -1,4 +1,4 @@
 interface:
   display_name: "Implement Task"
-  short_description: "Implement Ready tasks on an isolated branch with TDD and independent review"
-  default_prompt: "Use $implement-task to implement the selected Ready task following TD-061/TD-062/TD-063/TD-073: revalidate against current code and decisions, enforce clean-tree and unmerged-task Git guardrails before branching <type>/Txxx-<slug> from the current branch, ask about unresolved drift, and automatically mark Completed after required checks and independent review pass without committing or pushing."
+  short_description: "Implement Ready tasks with your chosen review model and effort"
+  default_prompt: "Use $implement-task for the selected task. Ask me to choose the review model and reasoning effort before starting a new task, offering the previous pair. Reuse both on resume. Complete only after that review and all required checks pass, without committing or pushing."

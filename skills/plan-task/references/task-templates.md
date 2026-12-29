@@ -94,6 +94,13 @@ Classification: <None | Required | Undetermined>.
 - Previous-task review: <related IDs and confirmed difference, or evidenced search result and coverage limitations>.
 - Dependencies: <verified task links, or None when verified>.
 
+## Planning Advisor
+
+- Selection: <original ISO 8601 UTC timestamp, owner-selected model ID and reasoning effort, provider if known>.
+- Consultation: <verified model and effort, topics or Qn references, agreed recommendation or differing views, and any unresolved blocker>.
+
+<Preserve dated changes of selection and prior consultation outcomes. Summarize the result without copying the dialogue. Keep owner approvals in Decisions.>
+
 ## Decisions
 
 | Topic | Decision | User approval or source |

@@ -1,4 +1,4 @@
 interface:
   display_name: "Groom Task"
-  short_description: "Revalidate task scope and code impact without assumptions"
-  default_prompt: "Use $groom-task to revalidate an existing task against current product decisions and code, analyze its impact, and ask me about unresolved drift before changing its intent."
+  short_description: "Revalidate existing tasks with an Advisor and owner decisions"
+  default_prompt: "Use $groom-task to revalidate the existing task. On first grooming, ask for the Advisor model and effort, offering the planning choice. Reuse my grooming choice on resume and discuss each batch of questions and proposals with the Advisor before asking me to decide."

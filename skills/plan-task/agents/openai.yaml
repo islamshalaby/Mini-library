@@ -1,4 +1,4 @@
 interface:
   display_name: "Plan Task"
-  short_description: "Plan focused tasks through evidence and user decisions"
-  default_prompt: "Use $plan-task to investigate this request, consult me on architecture and database changes, and plan focused dated tasks with grounded examples and no assumptions."
+  short_description: "Plan tasks with an Advisor and owner decisions"
+  default_prompt: "Use $plan-task to investigate this request. Ask me for the Advisor model and reasoning effort for a new plan. Discuss each batch of questions and proposals with that Advisor before presenting it to me for a decision."

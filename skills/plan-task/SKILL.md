@@ -1,11 +1,19 @@
 ---
 name: plan-task
-description: Plan or refine Mini-library engineering tasks through repository investigation and user consultation, without assumptions. Use whenever the user asks to plan a feature, bug fix, business change, technical change, or implementation work, split work into focused tasks, or revisit previous work. Check earlier tasks before drafting, discuss architecture and database changes, synchronize PRDs/TDRs and their decision registers with approved changes, and maintain sequential Txxx tasks with original creation dates and grounded examples in backend/frontend directories with one index in docs/Engineering/Tasks. This skill plans work and maintains approved decision documents; it does not implement application changes.
+description: Plan or refine Mini-library engineering tasks through repository investigation and owner decisions. Use for planning a feature, bug fix, business or technical change, splitting tasks or revisiting previous work. Ask the owner for an Advisor model and reasoning effort. Discuss each set of planning questions and proposals with that Advisor before presenting it to the owner. Check earlier tasks, consult on architecture and database changes, synchronize approved PRDs/TDRs and registers, and maintain dated Txxx tasks with grounded examples and a single index. Planning excludes application implementation.
 ---
 
 # Plan Task
 
 Turn a request into evidence-backed, single-problem tasks. Establish What, Why, and How in that order; expose unanswered questions instead of inventing answers.
+
+## Advisor selection and discussion
+
+When actively planning or refining with `plan-task`, follow [Advisor consultation](references/advisor.md) from the start. Reading planning rules or templates from another skill alone does not start this workflow.
+
+- After initial read-only discovery, ask the owner for **both the Advisor model and reasoning effort** before any planning question or proposal. Offer the last Advisor choice and free text. Reuse the recorded pair for the same plan. Keep this separate from implementation review.
+- Before sharing **each** batch of questions, options or proposals in chat, a question tool or a task draft, discuss it with the selected Advisor in a separate read-only session. This applies throughout the steps below, including exploration, overlap, ownership, architecture, data, splits, construction order and follow-ups. Only questions needed to set up or unblock the consultation bypass it.
+- Agree on what to ask. If recommendations still differ, agree on a neutral question and present both positions with their tradeoffs. The owner decides. Never simulate agreement or proceed with unreviewed proposals.
 
 ## Boundaries and output location
 
@@ -47,7 +55,7 @@ Use three categories: verified facts with sources, explicit user decisions with 
 - Search available evidence before asking something the project already answers.
 - Ask when scope, behavior, urgency, permissions, errors, edge cases, architecture, persistence, or verification is unspecified and affects the plan. Never invent why the task is needed now; ask if the trigger is unknown.
 - Keep a numbered `Open Questions` section in every saved task. Each question states what decision is needed, why it matters, and what it blocks. Offer feasible options/tradeoffs and a clearly labeled recommendation where useful.
-- Ask the actual question using an available question tool or chat. A list left in a file is not consultation. Prefer small batches of focused questions.
+- After Advisor discussion, ask the agreed questions using an available question tool or chat. A list left in a file is not consultation. Prefer small batches of focused questions.
 - Silence, elapsed time, or an unsubmitted preselected option is not a decision. Record answers accurately in `Decisions`, with a conversation reference or date when available; do not fabricate decision IDs.
 - Reuse explicit, applicable prior approvals with citations rather than asking again. Ask about new choices, gaps, changed scope, or conflicts. A recommendation is not an approved choice.
 - A task may be saved as `Blocked` only after the duplicate check permits drafting. Save confirmed content and identify technical steps depending on open questions; do not silently select an option.
