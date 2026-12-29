@@ -1,6 +1,6 @@
 # Design Tokens
 
-Date: 2026-11-27. Initial values for visual review. Monochrome direction is approved; documenting values creates neither a CSS file nor final approval of every measurement.
+Date: 2026-11-27. Initial values for visual review. Monochrome direction is approved; documenting values creates neither a CSS file nor final approval of every measurement. [T014](../Tasks/frontend/T014-design-tokens-components.md) will implement them, and the owner decides on them in [T015](../Tasks/frontend/T015-storybook-design-review.md).
 
 ## Semantic Colors
 

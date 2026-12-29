@@ -13,6 +13,7 @@ Relative to `apps/frontend/` under the approved architecture:
 | `app/shared/ui/` | Local customized shadcn source/general presentation patterns |
 | `app/shared/lib/` | Independent shared helpers when needed, such as class merging |
 | `app/features/*/components/` | Domain-aware compositions such as book cards/loan summaries |
+| `design-review/` | Storybook-only example compositions with illustrative data, until their feature builds the real ones |
 | `app/routes/` and `app/root.tsx` | Route data/orchestration/provider/style composition |
 
 No CSS/React components in packages/contracts; it contains transport contracts. One frontend does not justify another component package or a duplicate components/ui source tree.
@@ -22,7 +23,7 @@ No CSS/React components in packages/contracts; it contains transport contracts. 
 1. Verify latest stable versions/compatibility under the [version policy](../../tdrs/019-dependency-version-policy.md); record findings before installation.
 2. Integrate Tailwind CSS through official compatible React Router/build-tool instructions. Initial token examples use modern CSS-first syntax.
 3. Configure aliases, shadcn/ui output to app/shared/ui, and actual CSS path; do not generate a parallel architecture.
-4. Record the primitive base. Base UI is a suitable current new-project candidate; Radix remains supported. Do not assume identical APIs or mix randomly.
+4. Use Base UI as the primitive base (owner answer, 2026-12-29), with the `base-nova` style, neutral base color and CSS variables. These cannot be changed after initialization. Do not mix in Radix components.
 5. Configure bidirectional/semantic-token support. React Router SSR does not imply RSC; do not copy another framework's setup blindly.
 6. Add only needed components; review generated source/dependencies. shadcn distributes owned source requiring maintenance, not automatic preservation/upgrading of local customizations.
 

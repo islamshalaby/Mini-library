@@ -2,7 +2,7 @@
 
 Status: General frontend organization approved on 2026-11-26 under TD-049/TD-052. Discuss feature implementation when building it, retaining approved tools, languages, and SSR.
 
-Updated: 2026-11-27.
+Updated: 2026-12-29.
 
 Covers React/React Router Framework. The [overview](001-project-overview.md) covers repository/contracts; the [backend](002-backend-architecture.md) covers NestJS modules.
 
@@ -22,6 +22,9 @@ Relative to `apps/frontend/`; these folders have not been created:
 
 | Path | Responsibility |
 | --- | --- |
+| `server/` | Express server for development and the built app: settings, startup, static files, response headers. The only frontend place that imports Express (TD-074) |
+| `.storybook/` | Storybook configuration for design review (T015) |
+| `design-review/` | Example compositions with illustrative data, for Storybook only; never in the production build (T015) |
 | `app/root.tsx` | App composition and general integrations |
 | `app/routes.ts` | Route definitions/module wiring |
 | `app/routes/` | Routes/loaders/actions/page data/errors |
@@ -34,6 +37,8 @@ Relative to `apps/frontend/`; these folders have not been created:
 | `app/shared/ui/` | Local customized shadcn/ui source and reusable presentation |
 | `app/shared/lib/` | Independent general helpers as needed |
 | `test/` | Shared test setup/fixtures |
+
+The `server/`, `.storybook/` and `design-review/` paths were approved on 2026-12-29 under TD-057/TD-074; the rest date from 2026-11-26. Code under `app/` does not import from `server/` or `design-review/`.
 
 Compose with components/providers, not NestJS @Module/DI. Wire styling/translation/direction and primitive-specific providers in a clear root; do not add ThemeProvider without need.
 
@@ -79,7 +84,7 @@ Follow app/routes.ts and route modules: [Route Modules](https://reactrouter.com/
 - Preserve /ar/... and /en/... with Arabic default. D-032/D-033 govern requested/full-fallback metadata; authorized history remains visible after soft deletion.
 - Use `.server.ts` or the selected version's supported server-only mechanism. A route module is not itself `.server` merely because it has a loader.
 - No frontend Prisma access; loaders/actions consume the backend REST API.
-- Isolate identity/language/preferences per SSR request, not mutable user state in global singletons.
+- Isolate identity/language/preferences per SSR request, not mutable user state in global singletons. Each request gets its own i18next instance.
 - Frontend secrets/credentials never enter browser bundles/public loader data; account data never enters public cache.
 - Tailwind CSS/shadcn/ui/localization use matching server/client language/direction, isolated request data, and reviewed portals. Implement integration at setup.
 

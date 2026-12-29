@@ -2,7 +2,7 @@
 
 Document: TDR-003.
 
-Last updated: 2026-11-25.
+Last updated: 2026-12-29.
 
 ## Status
 
@@ -46,6 +46,8 @@ Accept incoming `X-Request-Id` only if it is a valid UUID; otherwise generate a 
 Platform/bootstrap uses the official `bufferLogs` + `app.useLogger(app.get(Logger))` pattern (wired through the startup logger stage under TD-072). Preserve TD-060 failure-before-listening and safe init/bind diagnostics, including failures before the logger provider exists; raw framework startup failures must not be flushed with secrets. `main.ts` stays a concise stage-composing `bootstrap()` with no manual logger juggling or raw process handling. Nest-first applies; unavoidable platform request bridges live only in platform/http, not logging or features. This is implemented by [T005](../Engineering/Tasks/backend/T005-logging.md) on 2026-12-04 (nestjs-pino 5.3.2, pino 10.4.0, pino-http 11.0.0, pino-pretty 13.2.0).
 
 ## Remaining Design
+
+The frontend server has no access log yet. TD-074 (2026-12-29) allows it to report only startup and unexpected errors with fixed text, never request URLs, because they can carry activation or recovery tokens. Frontend request logging is designed with operations. See [TDR-022](022-frontend-foundation-setup.md#server-and-runtime-settings--td-074).
 
 The logger is settled. Product traceability requirements remain binding; design business-history storage and transaction linkage with each operation. Log destinations/retention follow deployment design. Logger approval does not implicitly approve audit implementation details.
 

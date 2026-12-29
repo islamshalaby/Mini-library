@@ -44,6 +44,10 @@ No packages or actual version pins were created during design-system documentati
 
 On 2026-11-30 the owner approved TypeScript `6.0.3` instead of latest stable `7.0.2`: Nest CLI `12.0.15` depends on `~6.0.2` and schematics `12.0.17` requires `^6.0.0`. Upgrade to TypeScript 7 when both support it. See the [backend setup record](../Engineering/setup/backend-scaffold.md#tdr-019-exception) for compatibility, alternatives and verification evidence.
 
+## Approved Frontend Exception
+
+On 2026-12-29 the owner approved TypeScript `6.0.3` for the frontend instead of latest stable `7.1.2`. The workspace lints TypeScript with `typescript-eslint`, whose latest release (`8.79.0`) accepts only versions below `6.1.0`. React Router, Vite, Vitest and Storybook all accept 6.0.3. The alternative was to change the lint tool. Upgrade the frontend when `typescript-eslint` supports TypeScript 7.
+
 ## References
 
 - [npm package metadata](https://docs.npmjs.com/cli/v11/commands/npm-view/).

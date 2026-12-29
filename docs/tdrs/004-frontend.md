@@ -2,7 +2,7 @@
 
 Document: TDR-004.
 
-Last updated: 2026-11-27.
+Last updated: 2026-12-29.
 
 ## Approved
 
@@ -16,6 +16,8 @@ Last updated: 2026-11-27.
 - Defer TanStack Query until a demonstrated need; do not automatically layer it onto framework data tools.
 
 Related [product localization requirements](../prds/005-localization-and-seo.md).
+
+[TDR-022](022-frontend-foundation-setup.md) records the frontend foundation approved on 2026-12-29: task order, the frontend server and its settings, compiler and lint choices, language-route behavior, Base UI, Storybook and response security. It is planned, not implemented.
 
 ## Choices After SEO Clarification
 
@@ -49,11 +51,11 @@ Monochrome `Neobrutalism`: bold typography, visible borders, and hard shadows us
 
 The [design-system documents](../Engineering/design-system/README.md) define principles/tokens/components/usage. Exact values are a working visual specification. Important states use text/icons/shape with accessible focus. Covers display grayscale while original files are retained.
 
-Follow the [version policy](019-dependency-version-policy.md). Record the actual primitive base at setup; shadcn does not automatically mean Radix. SSR does not imply RSC, a separate dark mode, or an extra data-table package.
+Follow the [version policy](019-dependency-version-policy.md). The primitive base is Base UI (owner answer, 2026-12-29); Radix was the alternative. SSR does not imply RSC, a separate dark mode, or an extra data-table package.
 
 ## Languages and Indexing
 
-- Arabic defaults with explicit routes such as `/ar/books/:id` and `/en/books/:id`; switching language retains the book. Browser preferences do not override explicit route language.
+- Arabic defaults with explicit routes such as `/ar/books/:id` and `/en/books/:id`; switching language retains the book. Browser preferences do not override explicit route language. `/` redirects to `/ar`; [TDR-022](022-frontend-foundation-setup.md#language-routes) lists the redirect and 404 rules.
 - i18next/react-i18next translates UI/messages/errors/labels. Set language/direction before client execution; handle mixed text.
 - Language does not change Cairo dates or fine rules. Use requested metadata, else the entire `default_locale` translation under D-033. Default metadata language is separate from default UI language.
 - Page metadata uses the same selected translation as content, respecting its actual language if different from the interface.

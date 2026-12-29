@@ -4,7 +4,7 @@ Document: TDR-015.
 
 Last source review: 2026-11-24.
 
-Last documentation update: 2026-11-27.
+Last documentation update: 2026-12-29.
 
 Related decision: TD-040.
 
@@ -19,6 +19,18 @@ Do not adopt an old example or another project's number without verifying suppor
 The recorded review described official Node.js `26.13.1` as latest LTS, series `27` as Alpha, and `26.13.1` as a security update.
 
 This is a historical reference, not an installed project version or a claim about today's latest release. Recheck official releases at scaffolding and select the latest compatible stable supported release under TD-040/TD-058.
+
+## Approved Upgrade: 2026-12-29
+
+Owner answer, 2026-12-29 conversation: apply the latest-stable policy to the existing pin, and upgrade before frontend work starts. [T011](../Engineering/Tasks/backend/T011-node-runtime-upgrade.md) plans it as a separate backend task. The pin is still 26.13.1 until that task is delivered.
+
+| Release | Date | Relevance |
+| --- | --- | --- |
+| 26.13.1 | 2026-11-10 | Current project pin |
+| 26.15.0 | December 2026 | Security release with fixes rated High, including TLS and HTTP/2 |
+| 26.15.1 | 2026-12-17 | Latest stable release when reviewed, and LTS |
+
+Recheck the official release list when the task starts and select the latest stable supported release then.
 
 ## Stable Versus LTS
 
@@ -41,5 +53,6 @@ This is a future setup/operations plan. This document created no runtime install
 - [Official Node.js download](https://nodejs.org/en/download).
 - [Releases and support stages](https://nodejs.org/en/about/previous-releases).
 - [Historical 26.13.1 security release](https://nodejs.org/en/blog/release/v26.13.1).
+- [26.15.0 security release](https://nodejs.org/en/blog/release/v26.15.0) and [release list](https://nodejs.org/dist/index.json), reviewed on 2026-12-29.
 
 Documentation update 2026-11-27: [TDR-019](019-dependency-version-policy.md) extends latest-stable policy to all libraries/tools. This update changes neither the host runtime nor an actual project pin.

@@ -2,7 +2,7 @@
 
 Document: TDR-008.
 
-Last updated: 2026-12-21.
+Last updated: 2026-12-29.
 
 ## Approved Requirements
 
@@ -14,9 +14,11 @@ Backend validation and [explicit field selection](013-data-selection-and-query-b
 
 ## Security Headers
 
-TD-029 is Approved as of 2026-12-01 (owner answer, 2026-12-01 conversation): use Nest built-in `app.useSecurityHeaders()` for backend responses, with its helmet-8-compatible defaults/option names; do not install Helmet or duplicate the mechanism. The lead verified support in installed Nest 12.6.3. Frontend HTML headers/CSP remain separate frontend work. Historical proposal: Helmet or a supported Nest mechanism were alternatives until this answer. This is approved-planned work in [T007](../Engineering/Tasks/backend/T007-security-cors.md), not implemented protection.
+TD-029 is Approved as of 2026-12-01 (owner answer, 2026-12-01 conversation): use Nest built-in `app.useSecurityHeaders()` for backend responses, with its helmet-8-compatible defaults/option names; do not install Helmet or duplicate the mechanism. The lead verified support in installed Nest 12.6.3. Frontend HTML headers/CSP remain separate frontend work. Historical proposal: Helmet or a supported Nest mechanism were alternatives until this answer. [T007](../Engineering/Tasks/backend/T007-security-cors.md) implemented it, merged on 2026-12-26 (PR #3).
 
 Configure CSP for scripts, component styles, and SSR. Disabling it wholesale to resolve integration trouble is not a default solution. Installing Helmet on an API does not automatically protect HTML served by the frontend.
+
+TD-075 (owner approval, 2026-12-29) settles the frontend side: fixed headers on every frontend response and a nonce-based Content-Security-Policy for HTML in the built application. [TDR-022](022-frontend-foundation-setup.md#response-security--td-075) holds the exact values, and [T017](../Engineering/Tasks/frontend/T017-response-security.md) will implement them. Not implemented yet.
 
 ## Approved CORS and Request-size Settings — TD-069
 
@@ -64,7 +66,7 @@ Approved: `@nestjs/throttler`. Design guards/policies per area. `rate-limiter-fl
 
 ## Open Decisions
 
-Express is the selected backend HTTP adapter under TD-059 (2026-11-29). Verify the NestJS release at setup under TD-058. Sessions/credentials, throttler version/store/numeric limits, proxy policy and throttler failure behavior still require decisions before activation. Backend headers, CORS allowlist and body-limit behavior are now settled by TD-029/TD-069; frontend HTML policy remains separate. The basic foundation in [TDR-020](020-backend-foundation-setup.md) does not implement or waive these security requirements and is not deployment readiness.
+Express is the selected backend HTTP adapter under TD-059 (2026-11-29). Verify the NestJS release at setup under TD-058. Sessions/credentials, throttler version/store/numeric limits, proxy policy and throttler failure behavior still require decisions before activation. Backend headers, CORS allowlist and body-limit behavior are now settled by TD-029/TD-069, and the frontend HTML policy by TD-075. The basic foundation in [TDR-020](020-backend-foundation-setup.md) does not implement or waive these security requirements and is not deployment readiness.
 
 ## References
 

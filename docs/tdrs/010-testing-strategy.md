@@ -2,7 +2,7 @@
 
 Document: TDR-010.
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-29.
 
 ## Approved
 
@@ -84,6 +84,8 @@ Implement alongside features under TD-055; no application tests were written/run
 ## Design-System Review
 
 When implementing components, verify monochrome states, focus, keyboard behavior, both directions, fallback, portals, and SSR. Review long text, zoom, reduced motion, forced colors, and grayscale cover display under the [design system](../Engineering/design-system/README.md).
+
+Storybook is the review tool (owner answer, 2026-12-29). Playwright opens the built stories for the browser checks. Stories complement tests of the real server-rendered pages and do not replace them. Playwright starts with Chromium only and widens when a need appears.
 
 TD-058 upgrades require impact-appropriate checks. Recopied shadcn source does not guarantee retained behavior/customization without review.
 

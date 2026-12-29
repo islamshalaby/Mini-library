@@ -35,7 +35,7 @@ Monorepo, pnpm workspaces, independent build/deployment, and these code/shared p
 
 Backend authority covers authentication, authorization, loans, fines, payments, and database access. Frontend renders/SSR and coordinates REST API interactions. It has neither a Prisma connection nor its own authoritative operation-approval rules.
 
-Each app owns configuration, secrets, build artifacts, and deployment. The frontend server does not replace backend fine calculation or borrowing authorization.
+Each app owns configuration, secrets, build artifacts, and deployment. The frontend runs its own small server for server-side rendering (TD-074, planned). The frontend server does not replace backend fine calculation or borrowing authorization.
 
 ## Shared Contract Package
 

@@ -2,7 +2,7 @@
 
 Created: 2026-11-24.
 
-Last updated: 2026-12-21.
+Last updated: 2026-12-29.
 
 This directory records requirements, alternatives, rationale, and approval status. Product requirements live in [PRDs](../prds/README.md); technical decisions do not change product rules without approval.
 
@@ -36,6 +36,7 @@ Project organization is approved in the [architecture overview](../Engineering/a
 | [Dependency versions](019-dependency-version-policy.md) | Latest stable, compatibility, exact pins/lockfile |
 | [Backend foundation setup](020-backend-foundation-setup.md) | Express/ESM foundation scope, deferred contracts creation, validated runtime configuration |
 | [Task lifecycle](021-task-lifecycle-and-completion.md) | Execution states, independent review, automatic completion, and new cycles for later problems |
+| [Frontend foundation setup](022-frontend-foundation-setup.md) | Frontend task order, server and settings, lint, language routes, Base UI, Storybook, response security |
 
 ## Decision Lifecycle
 
@@ -88,7 +89,11 @@ Design sessions/authentication/admin permissions, API documentation, mail delive
 
 Owner answer, 2026-12-01 conversation approves TD-064–TD-071 in the [register](decisions.md): Nest-first, lint/format, clean bootstrap, operational logging, versioned HTTP/Problem Details/StandardSchemaValidationPipe, CORS/body-limit settings, local fail-fast Prisma/PostgreSQL and Terminus health. TD-029 is now Approved: Nest built-in security headers, no Helmet; its prior proposal history is retained. Frontend HTML/session credentials stay separate.
 
-[T003–T009](../Engineering/Tasks/README.md) were approved as plans on 2026-12-01. As of 2026-12-03, T003, T004 and T010 are Completed; following an owner-reported bootstrap maintainability issue after T004, the owner approved TD-072 (superseding TD-066's entry/bootstrap structure while preserving T004's Completed history) and added linked task [T010](../Engineering/Tasks/backend/T010-bootstrap-stage-composition.md) (Completed 2026-12-03) before T005 in the updated TD-062 sequence `T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009`. T005 (operational logging) was Completed on 2026-12-04 and Merged via PR #1; T006 was Completed on 2026-12-07 and Merged on 2026-12-08 via PR #2 after owner answers refined TD-067/TD-068/TD-069; T007 was groomed and Completed on 2026-12-21 with owner-approved CORS contract refinements under TD-069 and Merged on 2026-12-26 via PR #3; T008 was groomed on 2026-12-26 with owner-approved Prisma 8 (TD-009/TD-070) and a generated-output lint exemption (TD-065); T008 was implemented the same day, Completed and Merged via PR #4; T009 was groomed and implemented on 2026-12-28 and is Completed (`Delivery: —`). [TDR-020](020-backend-foundation-setup.md) lists the original runtime settings, T005's LOG_LEVEL, T006's BODY_LIMIT, T007's CORS_ORIGINS and T008's DATABASE_URL, all implemented. T008 adds no business Prisma models/tables/migrations; startup and E2E tests require its isolated Compose PostgreSQL. PRDs/ERD need no updates because no product rules or business schema change.
+[T003–T009](../Engineering/Tasks/README.md) were approved as plans on 2026-12-01. As of 2026-12-03, T003, T004 and T010 are Completed; following an owner-reported bootstrap maintainability issue after T004, the owner approved TD-072 (superseding TD-066's entry/bootstrap structure while preserving T004's Completed history) and added linked task [T010](../Engineering/Tasks/backend/T010-bootstrap-stage-composition.md) (Completed 2026-12-03) before T005 in the updated TD-062 sequence `T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009`. T005 (operational logging) was Completed on 2026-12-04 and Merged via PR #1; T006 was Completed on 2026-12-07 and Merged on 2026-12-08 via PR #2 after owner answers refined TD-067/TD-068/TD-069; T007 was groomed and Completed on 2026-12-21 with owner-approved CORS contract refinements under TD-069 and Merged on 2026-12-26 via PR #3; T008 was groomed on 2026-12-26 with owner-approved Prisma 8 (TD-009/TD-070) and a generated-output lint exemption (TD-065); T008 was implemented the same day, Completed and Merged via PR #4; T009 was groomed and implemented on 2026-12-28, Completed and Merged via PR #5. [TDR-020](020-backend-foundation-setup.md) lists the original runtime settings, T005's LOG_LEVEL, T006's BODY_LIMIT, T007's CORS_ORIGINS and T008's DATABASE_URL, all implemented. T008 adds no business Prisma models/tables/migrations; startup and E2E tests require its isolated Compose PostgreSQL. PRDs/ERD need no updates because no product rules or business schema change.
+
+## Approved Frontend Foundation — 2026-12-29
+
+Owner answers, 2026-12-29 conversation approve TD-074/TD-075 and refine TD-040, TD-047, TD-057, TD-058, TD-064 and TD-065. [TDR-022](022-frontend-foundation-setup.md) holds the details. The order is T011 (Node upgrade, backend) → T012 → T013 → T014 → T015 → T016 → T017 (frontend). All seven are plans; no frontend application exists yet. PRDs and the ERD need no updates, because no product rule or schema changes.
 
 ## Approved ERD Summary
 
