@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default [
@@ -7,6 +8,8 @@ export default [
       'apps/backend/dist/**',
       '**/node_modules/**',
       'apps/backend/coverage/**',
+      'apps/frontend/build/**',
+      'apps/frontend/.react-router/**',
       '**/*.tsbuildinfo',
       // TD-065: generated `prisma contract emit` output is the only exempt source.
       'apps/backend/src/platform/database/generated/**',
@@ -23,7 +26,11 @@ export default [
     },
   },
   {
-    ignores: ['apps/backend/src/platform/http/**'],
+    files: ['apps/frontend/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat.recommended,
+  },
+  {
+    ignores: ['apps/backend/src/platform/http/**', 'apps/frontend/server/**'],
     rules: {
       'no-restricted-imports': [
         'error',

@@ -25,6 +25,13 @@ const sourceOutputNames = [
   'apps/backend/test/coverage/x.e2e-spec.ts',
   'apps/backend/test/dist/x.e2e-spec.ts',
 ];
+const frontendOutputNames = [
+  'apps/frontend/app/build/probe.ts',
+  'apps/frontend/app/routes/build/index.tsx',
+  'apps/frontend/app/dist/probe.tsx',
+  'apps/frontend/app/coverage/probe.ts',
+  'apps/frontend/app/.react-router/probe.ts',
+];
 // TD-065: the Prisma output directory is the only exempted generated path.
 const prismaOutput = 'apps/backend/src/platform/database/generated';
 const prismaOutputFiles = [
@@ -49,14 +56,17 @@ async function messages(code: string, filePath: string) {
 
 describe('workspace commands', () => {
   it.each([
-    ['lint', 'eslint "apps/backend/**/*.ts" eslint.config.mjs'],
+    [
+      'lint',
+      'eslint "apps/backend/**/*.ts" "apps/frontend/**/*.{ts,tsx}" eslint.config.mjs',
+    ],
     [
       'format',
-      'prettier --write "apps/backend/**/*.{ts,json}" "*.{js,mjs,cjs,json,yaml,yml}" ".prettierrc.json"',
+      'prettier --write "apps/backend/**/*.{ts,json}" "apps/frontend/**/*.{ts,tsx,json,css}" "*.{js,mjs,cjs,json,yaml,yml}" ".prettierrc.json"',
     ],
     [
       'format:check',
-      'prettier --check "apps/backend/**/*.{ts,json}" "*.{js,mjs,cjs,json,yaml,yml}" ".prettierrc.json"',
+      'prettier --check "apps/backend/**/*.{ts,json}" "apps/frontend/**/*.{ts,tsx,json,css}" "*.{js,mjs,cjs,json,yaml,yml}" ".prettierrc.json"',
     ],
   ])('wires %s to the approved coverage and mode', async (name, command) => {
     const manifest = JSON.parse(
@@ -78,6 +88,8 @@ describe('repository formatting', () => {
     'pnpm-lock.yaml',
     'apps/backend/dist/main.js',
     'apps/backend/coverage/probe.json',
+    'apps/frontend/build/client/assets/root.js',
+    'apps/frontend/.react-router/types/root.ts',
   ])('excludes out-of-scope formatting: %s', async (filePath) => {
     const ignorePath = resolve(root, '.prettierignore');
     const info = await prettier.getFileInfo(resolve(root, filePath), {
@@ -96,15 +108,16 @@ describe('repository formatting', () => {
     },
   );
 
-  it.each([...sourceOutputNames, ...otherGeneratedNames])(
-    'includes source directories named like output: %s',
-    async (filePath) => {
-      const info = await prettier.getFileInfo(resolve(root, filePath), {
-        ignorePath: resolve(root, '.prettierignore'),
-      });
-      expect(info.ignored).toBe(false);
-    },
-  );
+  it.each([
+    ...sourceOutputNames,
+    ...frontendOutputNames,
+    ...otherGeneratedNames,
+  ])('includes source directories named like output: %s', async (filePath) => {
+    const info = await prettier.getFileInfo(resolve(root, filePath), {
+      ignorePath: resolve(root, '.prettierignore'),
+    });
+    expect(info.ignored).toBe(false);
+  });
 
   it('rejects double quotes and accepts Nest-style single quotes', async () => {
     const filepath = resolve(root, 'apps/backend/src/modules/x/x.service.ts');
@@ -132,6 +145,8 @@ describe('repository lint rules', () => {
     'apps/backend/dist/main.ts',
     'node_modules/probe/index.ts',
     'apps/backend/coverage/probe.ts',
+    'apps/frontend/build/server/index.js',
+    'apps/frontend/.react-router/types/root.ts',
     'apps/backend/tsconfig.tsbuildinfo',
   ])('ignores tooling output: %s', async (filePath) => {
     expect(await eslint.isPathIgnored(resolve(root, filePath))).toBe(true);
@@ -207,6 +222,11 @@ describe('repository lint rules', () => {
         'apps/backend/src/platform/http-other/probe.ts',
         'apps/backend/src/platform/config/probe.ts',
         'apps/backend/test/probe.e2e-spec.ts',
+        'apps/frontend/app/routes/home.tsx',
+        'apps/frontend/app/root.tsx',
+        'apps/frontend/app/server/probe.ts',
+        'apps/frontend/server-other/probe.ts',
+        'apps/frontend/test/probe.e2e-spec.ts',
       ]) {
         expect(await messages(code, filePath)).toEqual(
           expect.arrayContaining([
@@ -221,11 +241,69 @@ describe('repository lint rules', () => {
   );
 
   it.each([...imports, ...reexports])(
-    'allows Express imports only inside HTTP: %s',
+    'allows Express imports only inside HTTP or frontend server: %s',
     async (code) => {
-      expect(
-        await messages(code, 'apps/backend/src/platform/http/probe.ts'),
-      ).toEqual([]);
+      for (const filePath of [
+        'apps/backend/src/platform/http/probe.ts',
+        'apps/frontend/server/app.ts',
+        'apps/frontend/server/main.ts',
+      ]) {
+        expect(await messages(code, filePath)).toEqual([]);
+      }
+    },
+  );
+
+  it('rejects React Hooks misuse in apps/frontend only', async () => {
+    const code =
+      "import { useState } from 'react';\nexport function Probe({ flag }: { flag: boolean }) {\n  if (flag) {\n    useState(0);\n  }\n  return null;\n}\n";
+    expect(await messages(code, 'apps/frontend/app/probe.tsx')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          ruleId: 'react-hooks/rules-of-hooks',
+          severity: 2,
+        }),
+      ]),
+    );
+    expect(await messages(code, 'apps/backend/src/probe.ts')).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          ruleId: 'react-hooks/rules-of-hooks',
+        }),
+      ]),
+    );
+  });
+
+  it.each(frontendOutputNames)(
+    'lints frontend source directories named like output: %s',
+    async (filePath) => {
+      expect(await eslint.isPathIgnored(resolve(root, filePath))).toBe(false);
+      expect(await messages(reexports[0], filePath)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            ruleId: 'no-restricted-imports',
+            severity: 2,
+          }),
+        ]),
+      );
+      const lines = Array.from({ length: 501 }, () => '// counted').join('\n');
+      expect(await messages(lines, filePath)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ ruleId: 'max-lines', severity: 2 }),
+        ]),
+      );
+    },
+  );
+
+  it.each(['apps/frontend/app/probe.tsx', 'apps/frontend/server/probe.ts'])(
+    'enforces the 500-line limit on frontend files: %s',
+    async (filePath) => {
+      const lines = Array.from({ length: 500 }, () => '// counted').join('\n');
+      expect(await messages(lines, filePath)).toEqual([]);
+      expect(await messages(`${lines}\n// line 501`, filePath)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ ruleId: 'max-lines', severity: 2 }),
+        ]),
+      );
     },
   );
 

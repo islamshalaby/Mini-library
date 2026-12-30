@@ -13,13 +13,20 @@
     "backend:typecheck": "pnpm --filter backend backend:typecheck",
     "backend:test": "pnpm --filter backend backend:test",
     "backend:test:e2e": "pnpm --filter backend backend:test:e2e",
-    "lint": "eslint \"apps/backend/**/*.ts\" eslint.config.mjs",
-    "format": "prettier --write \"apps/backend/**/*.{ts,json}\" \"*.{js,mjs,cjs,json,yaml,yml}\" \".prettierrc.json\"",
-    "format:check": "prettier --check \"apps/backend/**/*.{ts,json}\" \"*.{js,mjs,cjs,json,yaml,yml}\" \".prettierrc.json\""
+    "frontend:dev": "pnpm --filter frontend frontend:dev",
+    "frontend:build": "pnpm --filter frontend frontend:build",
+    "frontend:start": "pnpm --filter frontend frontend:start",
+    "frontend:typecheck": "pnpm --filter frontend frontend:typecheck",
+    "frontend:test": "pnpm --filter frontend frontend:test",
+    "frontend:test:e2e": "pnpm --filter frontend frontend:test:e2e",
+    "lint": "eslint \"apps/backend/**/*.ts\" \"apps/frontend/**/*.{ts,tsx}\" eslint.config.mjs",
+    "format": "prettier --write \"apps/backend/**/*.{ts,json}\" \"apps/frontend/**/*.{ts,tsx,json,css}\" \"*.{js,mjs,cjs,json,yaml,yml}\" \".prettierrc.json\"",
+    "format:check": "prettier --check \"apps/backend/**/*.{ts,json}\" \"apps/frontend/**/*.{ts,tsx,json,css}\" \"*.{js,mjs,cjs,json,yaml,yml}\" \".prettierrc.json\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "prettier": "3.10.1",
     "typescript-eslint": "8.74.0"
   }

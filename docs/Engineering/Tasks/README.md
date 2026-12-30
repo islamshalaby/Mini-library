@@ -35,7 +35,7 @@ Backend foundation planning was approved on 2026-11-29. The plans below do not m
 | T009 | [backend/Health probes](backend/T009-health.md) | Completed | Merged | After T008, expose safe process liveness and database readiness. |
 | T010 | [backend/Bootstrap stage composition](backend/T010-bootstrap-stage-composition.md) | Completed | Merged | After T004 and before T005, compose main.ts bootstrap from cohesive platform/bootstrap stage functions and a safe runner. |
 | T011 | [backend/Node runtime upgrade](backend/T011-node-runtime-upgrade.md) | Completed | Merged | Move the shared pin from Node 26.13.1 to the latest stable release with its security fixes. |
-| T012 | [frontend/Workspace and server](frontend/T012-frontend-scaffold.md) | Ready | — | After T011, generate a tested React Router app that serves complete HTML from its own small server. |
+| T012 | [frontend/Workspace and server](frontend/T012-frontend-scaffold.md) | Completed | — | After T011, generate a tested React Router app that serves complete HTML from its own small server. |
 | T013 | [frontend/Language routes](frontend/T013-language-routes.md) | Blocked | — | After T012, serve Arabic and English with the right direction, redirect and 404 pages. |
 | T014 | [frontend/Design tokens and components](frontend/T014-design-tokens-components.md) | Blocked | — | After T013, turn the design documents into shared tokens and six accessible components. |
 | T015 | [frontend/Storybook design review](frontend/T015-storybook-design-review.md) | Blocked | — | After T014, show the components in Storybook and settle the visual values with the owner. |
