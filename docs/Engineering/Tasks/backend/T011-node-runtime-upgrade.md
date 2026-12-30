@@ -2,9 +2,11 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: —
+Delivery: PR Open
 Base branch: main
 Branch: chore/T011-node-runtime-upgrade
+Target branch: main
+PR: #6 (https://github.com/islamshalaby/Mini-library/pull/6)
 
 ## What
 
@@ -141,4 +143,4 @@ None — all planning decisions resolved.
   - Independent review round 2: 2026-12-29T10:21:25Z to 10:21:45Z, the same reviewer agent, `claude-opus-5-6` with high reasoning effort, verified in its session record. Reviewed the documentation fixes; no pin, code or lockfile had changed since round 1, so the suites were not rerun. Outcome: PASS, all acceptance criteria met, no blocking findings. Two optional wording and placement notes were applied afterwards: the TLS condition in the compatibility review and the position of these review entries. Not verified by the reviewer: the failing run of the consistency check, Node 20's earlier pnpm version, the install without `--store-dir` in the checkout, and TLS against a real PostgreSQL server.
 - Documentation: updated as listed above. No updates required for PRDs, the product register or the ERD: no product behavior or schema changed.
 - Blockers: None.
-- Result: task and index moved automatically to `Status: Completed` (`Delivery: —`) under TD-063 on 2026-12-29, after the acceptance criteria, required checks, documentation and independent review passed. Nothing is committed or pushed.
+- Result: task and index moved automatically to `Status: Completed` (`Delivery: —`) under TD-063 on 2026-12-29, after the acceptance criteria, required checks, documentation and independent review passed; nothing was committed or pushed at that point. Submitted on 2026-12-30 at the owner's request: work commit `12ce32d` was pushed and [PR #6](https://github.com/islamshalaby/Mini-library/pull/6) targets `main`. `Delivery` is now `PR Open`; the `—` above is the value during implementation.
