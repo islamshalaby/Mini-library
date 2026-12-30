@@ -1,8 +1,10 @@
 # T011 — Upgrade the shared Node runtime to the latest stable release
 
 Created: 2026-12-29
-Status: Ready
+Status: Completed
 Delivery: —
+Base branch: main
+Branch: chore/T011-node-runtime-upgrade
 
 ## What
 
@@ -113,3 +115,30 @@ The consistency check in step 5 is the failing evidence for the pin change under
 ## Open Questions
 
 None — all planning decisions resolved.
+
+## Implementation Record
+
+- Updated: 2026-12-29.
+- Entry readiness: task file and index showed `Status: Ready`, `Delivery: —` at entry, with no open question and no dependency. The sections above describe the plan and its pre-implementation baseline.
+- Reviewer selection: 2026-12-29T10:00:09Z, `claude-opus-5-6` with high reasoning effort, Anthropic (owner answer, 2026-12-29 conversation).
+- Git / Delivery: `Base branch`: `main` (`dfb5487`); `Branch`: `chore/T011-node-runtime-upgrade`; `Delivery`: `—`. TD-073 guardrails passed before branching: `git status --porcelain` empty, `git ls-remote --heads origin` showed `origin/main` equal to `HEAD`, and `git branch -a --no-merged HEAD` was empty. No fetch was run.
+- Progress: technical steps 1–8 delivered and reviewed; nothing remains in the task's scope.
+- Changed paths:
+  - Pins: [.nvmrc](../../../../.nvmrc), [root manifest](../../../../package.json) (`engines.node`).
+  - Instructions: [root README](../../../../README.md), [backend README](../../../../apps/backend/README.md), [setup record](../../setup/backend-scaffold.md#node-runtime-upgrade--t011).
+  - Decisions and indexes: [TDR-015](../../../tdrs/015-node-runtime-version.md), [technical register](../../../tdrs/decisions.md) (TD-040), [TDR index](../../../tdrs/README.md), [Engineering index](../../README.md), [task index](../README.md).
+- Acceptance evidence:
+  - Pins and running Node agree on 26.15.1: the consistency check passed after `nvm use`. 26.15.1 (2026-12-17, LTS) was the newest non-prerelease entry in the official release list on 2026-12-29.
+  - Frozen install: `pnpm install --frozen-lockfile --store-dir node_modules/.pnpm-store` exited 0, and again from an empty `node_modules` in a temporary copy of the manifests and lockfile. `pnpm-lock.yaml` kept SHA-256 `3f64d099…842853ea6`. `--store-dir` keeps pnpm on the store the existing `node_modules` is linked from.
+  - Same results as the baseline: see Validation.
+  - Built backend: `node dist/main.js` on 26.15.1 (confirmed from the process executable) against `postgres-test` answered `/health/live` and `/health/ready` with 200 and ended on `SIGTERM` with status 143. The same start on 26.13.1 gave the same answers, status and log, apart from timestamps, process IDs, request IDs, client ports and response times.
+  - Current instructions name 26.15.1; dated evidence still names 26.13.1. Review round 1 found one missed instruction, the T003 command block of the setup record; it now uses `nvm use`.
+- Development method: TD-062 approved order. TD-061 evidence for the pin change is a one-off consistency check comparing `.nvmrc`, `engines.node` and `process.version` with 26.15.1. Red on 26.15.1 before the change: the two pins read 26.13.1 and the assertion failed. Green after it. The check was not added to the repository. No application test was added or changed.
+- Validation/reviews: from the repository root on 2026-12-29, `docker compose up -d --wait postgres-test`, then `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` and `pnpm backend:test:e2e`. All exit 0 on 26.13.1 (baseline) and on 26.15.1, each time with 359 unit tests (17 files) and 217 end-to-end tests (13 files).
+  - Compatibility review: all 616 installed packages were read; none of the 368 `engines.node` ranges excludes 26.15.1, and `pnpm peers check` found no issue. `@types/node` 26.6.11 stays (26.6.12 exists; upgrading it is out of scope). The 26.14.0 and 26.15.0 changelog summaries were read, and the commit list of 26.15.1, which has no summary and includes HTTP, `net`, stream and TLS changes. The backend serves plain HTTP/1.1 through Express and creates no HTTP/2 or TLS server. Its only TLS path is `pg` when the connection enables TLS, which the local database does not exercise; the reviewer tested it against a fake TLS PostgreSQL server with the same results on both versions. Shutdown on `SIGTERM` behaved the same. No incompatibility was found.
+  - Host changes: Node 26.15.1 was installed user-level with nvm, and pnpm 12.23.0 under it. The nvm default stayed Node 20. A first global install ran under Node 20 by mistake, because `nvm install` ran inside a pipe and did not switch the shell. It replaced that Node's global pnpm with 12.23.0. It was restored to 10.34.3, the version inferred from the npm cache and the previous launcher files.
+  - Independent review round 1: 2026-12-29T10:12:16Z to 10:20:43Z, `claude-opus-5-6` with high reasoning effort, Anthropic, a separate read-only agent; model and effort verified in its session record. Outcome: changes requested. Blocking: one current command block in the setup record still selected 26.13.1. Non-blocking: state the compatibility conclusion, describe the 26.15.1 changelog accurately, name `--store-dir`, complete the list of log differences, and tell the owner about the Node 20 pnpm incident (done in the conversation). The reviewer reproduced the version selection, the frozen install, all six checks on both versions and the health probes. All findings were fixed.
+  - Independent review round 2: 2026-12-29T10:21:25Z to 10:21:45Z, the same reviewer agent, `claude-opus-5-6` with high reasoning effort, verified in its session record. Reviewed the documentation fixes; no pin, code or lockfile had changed since round 1, so the suites were not rerun. Outcome: PASS, all acceptance criteria met, no blocking findings. Two optional wording and placement notes were applied afterwards: the TLS condition in the compatibility review and the position of these review entries. Not verified by the reviewer: the failing run of the consistency check, Node 20's earlier pnpm version, the install without `--store-dir` in the checkout, and TLS against a real PostgreSQL server.
+- Documentation: updated as listed above. No updates required for PRDs, the product register or the ERD: no product behavior or schema changed.
+- Blockers: None.
+- Result: task and index moved automatically to `Status: Completed` (`Delivery: —`) under TD-063 on 2026-12-29, after the acceptance criteria, required checks, documentation and independent review passed. Nothing is committed or pushed.

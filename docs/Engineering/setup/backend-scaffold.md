@@ -4,7 +4,7 @@ Verified: **2026-11-30** (Africa/Cairo). Scope: one officially generated, strict
 
 ## Prerequisites and versions
 
-Use nvm-managed Node **26.13.1** (`nvm use` reads [.nvmrc](../../../.nvmrc)) and pnpm **12.23.0**. The [root manifest](../../../package.json) pins `engines.node` and `packageManager`; all direct application dependencies are exact in the [application manifest](../../../apps/backend/package.json). There is one [root lockfile](../../../pnpm-lock.yaml), including pnpm 12's `packageManagerDependencies` entry. Before scaffolding, with owner approval on 2026-11-30, Node 26.13.1 was installed user-level through nvm (`nvm install 26.13.1`) and pnpm 12.23.0 was installed globally inside that Node only (`npm i -g pnpm@12.23.0`). The nvm default (Node 20) was left unchanged, and the scaffold work made no further host changes.
+Use nvm-managed Node **26.15.1** (`nvm use` reads [.nvmrc](../../../.nvmrc)) and pnpm **12.23.0**. The pin was upgraded from 26.13.1 on 2026-12-29; see [Node runtime upgrade](#node-runtime-upgrade--t011). The [root manifest](../../../package.json) pins `engines.node` and `packageManager`; all direct application dependencies are exact in the [application manifest](../../../apps/backend/package.json). There is one [root lockfile](../../../pnpm-lock.yaml), including pnpm 12's `packageManagerDependencies` entry. Before scaffolding, with owner approval on 2026-11-30, Node 26.13.1 was installed user-level through nvm (`nvm install 26.13.1`) and pnpm 12.23.0 was installed globally inside that Node only (`npm i -g pnpm@12.23.0`). The nvm default (Node 20) was left unchanged, and the scaffold work made no further host changes.
 
 The table records official registry `latest` metadata fetched on 2026-11-30, except the explicitly approved TypeScript exception. Node release metadata and the official support schedule were also fetched. Registry sources expose the engines and peers reviewed before installation.
 
@@ -223,7 +223,7 @@ The worker's initial `pnpm add -Dw --save-exact eslint@10.16.0 @eslint/js@10.0.1
 Run from the repository root, with the approved Node selected:
 
 ```bash
-export PATH=$HOME/.nvm/versions/node/v26.13.1/bin:$PATH
+nvm use
 pnpm lint
 pnpm format
 pnpm format:check
@@ -249,7 +249,7 @@ The [Vitest harness](../../../apps/backend/test/lint-rules.e2e-spec.ts) uses ESL
 
 ### T003 verification
 
-All six required commands ran from the repository root with the Node PATH prefix above: `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` (2 files / 32 tests), and `pnpm backend:test:e2e` (6 files / 71 tests, including 47 tooling cases after independent-review corrections). All exited 0. `pnpm format` also exited 0; its next run left existing covered files unchanged. The full original 24 E2E tests remain passing.
+All six required commands ran from the repository root with Node 26.13.1 selected: `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` (2 files / 32 tests), and `pnpm backend:test:e2e` (6 files / 71 tests, including 47 tooling cases after independent-review corrections). All exited 0. `pnpm format` also exited 0; its next run left existing covered files unchanged. The full original 24 E2E tests remain passing.
 
 Meaningful Red/Green cycles and actual commands are recorded in [T003's implementation record](../Tasks/backend/T003-lint-format.md#implementation-record). Additional direct CLI probes rejected a synthetic Express import (lint exit 1) and a double-quoted synthetic input (Prettier exit 1); the delivered harness retains API-based synthetic checks. No runtime settings, environment examples, bootstrap cleanup or later foundation integrations changed. Lifecycle status and independent review remain with the lead.
 
@@ -478,3 +478,37 @@ The CLI created `health.module.ts`, `health.controller.ts` and `database-health.
 ### Behavior confirmed in the installed 12.2.1 source
 
 `.withTimeout(ms)` fails a slow check with `timeout of <ms>ms exceeded`; a failed check copies the error message into the result; `forRoot({ logger: false })` installs a no-op logger; `@HealthCheck()` adds the `Cache-Control` header through Nest's `@Header`; and `check()` throws `ServiceUnavailableException`. See the [probe instructions](../../../apps/backend/README.md#health-probes--t009) for behavior and the deployment note.
+
+## Node runtime upgrade — T011
+
+Implemented on 2026-12-29. [T011](../Tasks/backend/T011-node-runtime-upgrade.md) changed only the runtime pin in [.nvmrc](../../../.nvmrc) and `engines.node`. No package, lockfile or application code changed.
+
+### Version
+
+| Item | Record |
+| --- | --- |
+| Package/tool | Node.js, [release list](https://nodejs.org/dist/index.json), [support schedule](https://raw.githubusercontent.com/nodejs/Release/main/schedule.json), [26.x changelog](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V26.md) |
+| Latest stable at verification | 26.15.1 on 2026-12-29 (released 2026-12-17), Lithium, Active LTS; 27 entries are Alpha |
+| Selected release | 26.15.1; it includes the 26.15.0 security fixes |
+| Compatibility | All 616 installed packages were checked: none of the 368 `engines.node` ranges excludes 26.15.1. `pnpm peers check` found no issue. `@types/node` stays 26.6.11 and typechecks. No incompatibility was found with the backend's plain HTTP server, its `pg` TLS path or its shutdown signals; see [T011](../Tasks/backend/T011-node-runtime-upgrade.md#implementation-record) |
+| Exception | None |
+| Verification | Below |
+
+### Installation
+
+pnpm is installed per Node version, so it was installed again under 26.15.1. Run the commands one at a time: `nvm install` inside a pipe does not switch the shell, and the next global install then changes another Node's packages.
+
+```bash
+nvm install 26.15.1
+nvm use 26.15.1
+npm i -g pnpm@12.23.0
+pnpm install --frozen-lockfile --store-dir node_modules/.pnpm-store
+```
+
+`--store-dir` is only needed for a `node_modules` already linked from that store, as in the checkout used here.
+
+The nvm default (Node 20) was left unchanged. npm 11.21.3 warned about pnpm's install scripts; the installed `pnpm` is the native binary and reports 12.23.0.
+
+### Verification
+
+Commands ran from the repository root with pnpm 12.23.0, on 26.13.1 before the change and on 26.15.1 after it: `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` and `pnpm backend:test:e2e`. All exited 0 both times, with 359 unit tests (17 files) and 217 end-to-end tests (13 files). The frozen install also succeeded from an empty `node_modules` in a temporary copy of the manifests, and the lockfile stayed identical. The built backend started on 26.15.1 against `postgres-test`, answered `/health/live` and `/health/ready` with 200, and stopped on `SIGTERM`; the same start on 26.13.1 behaved the same way.

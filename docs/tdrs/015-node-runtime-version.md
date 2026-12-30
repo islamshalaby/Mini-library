@@ -2,7 +2,7 @@
 
 Document: TDR-015.
 
-Last source review: 2026-11-24.
+Last source review: 2026-12-29.
 
 Last documentation update: 2026-12-29.
 
@@ -22,15 +22,15 @@ This is a historical reference, not an installed project version or a claim abou
 
 ## Approved Upgrade: 2026-12-29
 
-Owner answer, 2026-12-29 conversation: apply the latest-stable policy to the existing pin, and upgrade before frontend work starts. [T011](../Engineering/Tasks/backend/T011-node-runtime-upgrade.md) plans it as a separate backend task. The pin is still 26.13.1 until that task is delivered.
+Owner answer, 2026-12-29 conversation: apply the latest-stable policy to the existing pin, and upgrade before frontend work starts. [T011](../Engineering/Tasks/backend/T011-node-runtime-upgrade.md) is its separate backend task. It moved the pin from 26.13.1 to 26.15.1 on 2026-12-29; see the [setup record](../Engineering/setup/backend-scaffold.md#node-runtime-upgrade--t011).
 
 | Release | Date | Relevance |
 | --- | --- | --- |
-| 26.13.1 | 2026-11-10 | Current project pin |
+| 26.13.1 | 2026-11-10 | Project pin before T011 |
 | 26.15.0 | December 2026 | Security release with fixes rated High, including TLS and HTTP/2 |
-| 26.15.1 | 2026-12-17 | Latest stable release when reviewed, and LTS |
+| 26.15.1 | 2026-12-17 | Current project pin; latest stable release when delivered, and LTS |
 
-Recheck the official release list when the task starts and select the latest stable supported release then.
+The official release list was rechecked when the task started, and 26.15.1 was still the latest stable supported release.
 
 ## Stable Versus LTS
 
@@ -46,7 +46,7 @@ If these differ at implementation, explain the distinction/impact before selecti
 - Review/apply security patches with appropriate checks; major upgrades need compatibility review, not random resolution during build.
 - Document dependency conflicts and discuss resolution; do not silently downgrade Node.js.
 
-This is a future setup/operations plan. This document created no runtime installation, host version change, or runtime files; the actual pin (Node 26.13.1) was applied later under T001 and is recorded in the backend setup record.
+This is a future setup/operations plan. This document created no runtime installation, host version change, or runtime files; the actual pin (Node 26.13.1) was applied later under T001 and upgraded to 26.15.1 under T011. Both are recorded in the backend setup record.
 
 ## References
 

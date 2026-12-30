@@ -39,7 +39,7 @@ A request to a route that does not exist yet returns:
 
 ## Run it
 
-You need Node 26.13.1, pnpm 12.23.0 and Docker with Compose.
+You need Node 26.15.1, pnpm 12.23.0 and Docker with Compose.
 
 ```bash
 git clone https://github.com/islamshalaby/Mini-library.git

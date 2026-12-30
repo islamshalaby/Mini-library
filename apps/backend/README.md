@@ -2,7 +2,7 @@
 
 NestJS backend scaffold generated with the official Nest CLI Express/ESM starter. See the [backend setup record](../../docs/Engineering/setup/backend-scaffold.md) for verified versions, generation details, compatibility and validation evidence.
 
-Install from the repository root with `pnpm install --frozen-lockfile` using Node 26.13.1 and pnpm 12.23.0.
+Install from the repository root with `pnpm install --frozen-lockfile` using Node 26.15.1 and pnpm 12.23.0.
 
 These command names work from both the repository root (forwarding to this package) and this application directory:
 
