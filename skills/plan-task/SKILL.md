@@ -63,6 +63,12 @@ Use three categories: verified facts with sources, explicit user decisions with 
 
 Readiness conditions determine initial planning eligibility. Apply the owner-approved TD-063 lifecycle in `docs/tdrs/021-task-lifecycle-and-completion.md`, preserving task/index agreement. Planning may record Ready/Blocked from settled facts/decisions; it does not start implementation or declare independent review/completion.
 
+### Record delivery prerequisites (TD-073, 2026-12-30)
+
+Follow [automatic readiness](../../docs/tdrs/021-task-lifecycle-and-completion.md#automatic-readiness-after-dependency-delivery) and the task template. Record `Depends on` with all direct task IDs, and `Blocked by` with the actual blockers. Keep the IDs consistent with the linked dependencies. Use `—` for an empty field. Check for missing IDs, duplicates, self-dependencies and cycles.
+
+If delivery alone prevents initial Ready, use `Status: Blocked`, `Delivery: —`, `Blocked by: Dependencies` and the exact resolved Open Questions text. This certifies all other planning gates passed. Record other blockers explicitly, even when dependencies are also pending. A verified merge can release multiple plans without grooming. If every prerequisite is already delivered on the intended branch and all gates pass, set Ready in both records during planning.
+
 ## 3. Consult on architecture for every task
 
 Explain the relevant existing architecture, affected boundaries/layers/modules/contracts, and proposed approach. State when no architecture change is needed and cite why.

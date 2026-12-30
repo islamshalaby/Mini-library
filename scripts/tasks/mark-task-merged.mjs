@@ -1,15 +1,21 @@
 import {
   appendFileSync,
-  existsSync,
-  lstatSync,
-  readdirSync,
   readFileSync,
   realpathSync,
   writeFileSync,
 } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+
+import {
+  assertNoSymlinkSegments,
+  findSingleTaskFile,
+  parseHeaderBounds,
+  readStrictHeaderMap,
+  readIndexRow,
+  releaseDependents,
+} from './task-records.mjs';
 
 const TASK_BRANCH_PATTERN =
   /^(feat|fix|hotfix|refactor|chore|docs|test)\/(T\d{3,})-[a-z0-9][a-z0-9._-]*$/;
@@ -38,25 +44,6 @@ export function parseTaskIdFromBranch(branchName) {
     taskId: match[2],
     branch: match[0],
   };
-}
-
-function assertNoSymlinkSegments(realRoot, segments) {
-  let current = realRoot;
-  for (const segment of segments) {
-    current = join(current, segment);
-    if (!existsSync(current)) {
-      throw new Error(`Required path does not exist: ${current}`);
-    }
-    if (lstatSync(current).isSymbolicLink()) {
-      throw new Error(`Refusing symlink path segment: ${current}`);
-    }
-    const realCurrent = realpathSync(current);
-    const rel = relative(realRoot, realCurrent);
-    if (rel === '' || rel.startsWith('..') || rel.includes('..')) {
-      throw new Error(`Path resolves outside repository root: ${current}`);
-    }
-  }
-  return realpathSync(current);
 }
 
 function validateInputs({
@@ -102,81 +89,6 @@ function validateInputs({
     mergeCommitSha: mergeCommitSha.toLowerCase(),
     mergedAt: mergedAt.trim(),
   };
-}
-
-function findSingleTaskFile(repoRealRoot, taskId) {
-  const filePrefix = `${taskId}-`;
-  const matches = [];
-
-  for (const ownerDir of ['backend', 'frontend']) {
-    const dirCandidate = join(
-      repoRealRoot,
-      'docs',
-      'Engineering',
-      'Tasks',
-      ownerDir,
-    );
-    if (!existsSync(dirCandidate)) {
-      continue;
-    }
-    const dirRealPath = assertNoSymlinkSegments(repoRealRoot, [
-      'docs',
-      'Engineering',
-      'Tasks',
-      ownerDir,
-    ]);
-    for (const entry of readdirSync(dirRealPath)) {
-      if (entry.startsWith(filePrefix) && entry.endsWith('.md')) {
-        const fullPath = assertNoSymlinkSegments(repoRealRoot, [
-          'docs',
-          'Engineering',
-          'Tasks',
-          ownerDir,
-          entry,
-        ]);
-        matches.push({
-          ownerDir,
-          relPath: `${ownerDir}/${entry}`,
-          fullPath,
-        });
-      }
-    }
-  }
-
-  if (matches.length !== 1) {
-    throw new Error(
-      `Expected exactly 1 task file for ${taskId}, found ${matches.length}.`,
-    );
-  }
-  return matches[0];
-}
-
-function parseHeaderBounds(lines) {
-  if (lines.length === 0 || !lines[0].startsWith('# ')) {
-    throw new Error('Task file must start with a level-1 Markdown heading.');
-  }
-  let bodyStart = lines.findIndex(
-    (line, idx) => idx > 0 && line.startsWith('## '),
-  );
-  if (bodyStart === -1) {
-    bodyStart = lines.length;
-  }
-  return { bodyStart };
-}
-
-function readStrictHeaderMap(headerLines, taskId) {
-  const map = new Map();
-  for (const line of headerLines) {
-    const match = /^([A-Za-z][A-Za-z0-9 /_-]*):\s*(.*)$/.exec(line);
-    if (match) {
-      const key = match[1];
-      if (map.has(key)) {
-        throw new Error(`Duplicate metadata header "${key}" in ${taskId}.`);
-      }
-      map.set(key, match[2].trim());
-    }
-  }
-  return map;
 }
 
 function updateTaskContent(
@@ -296,42 +208,8 @@ function updateTaskContent(
 
 function updateIndexContent(content, { taskId, expectedRelPath }) {
   const lines = content.split('\n');
-  const rowMatches = [];
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (line.startsWith(`| ${taskId} |`)) {
-      rowMatches.push(i);
-    }
-  }
-
-  if (rowMatches.length !== 1) {
-    throw new Error(
-      `Expected exactly 1 index row for ${taskId} in README.md, found ${rowMatches.length}.`,
-    );
-  }
-
-  const rowIdx = rowMatches[0];
-  const cells = lines[rowIdx]
-    .split('|')
-    .slice(1, -1)
-    .map((cell) => cell.trim());
-
-  if (cells.length !== 5) {
-    throw new Error(
-      `Unexpected README.md table format for ${taskId}: expected 5 columns (ID | Task | Status | Delivery | Description), got ${cells.length}.`,
-    );
-  }
-
-  const [idCell, taskLinkCell, statusCell, deliveryCell, descCell] = cells;
-  if (idCell !== taskId) {
-    throw new Error(`Index ID mismatch: expected ${taskId}, got ${idCell}.`);
-  }
-  if (!taskLinkCell.includes(`(${expectedRelPath})`)) {
-    throw new Error(
-      `Index link mismatch for ${taskId}: expected link target (${expectedRelPath}).`,
-    );
-  }
+  const { rowIdx, idCell, taskLinkCell, statusCell, deliveryCell, descCell } =
+    readIndexRow(lines, { taskId, expectedRelPath });
   if (statusCell !== 'Completed') {
     throw new Error(
       `Index Status for ${taskId} is "${statusCell}"; must be Completed before marking Merged.`,
@@ -348,8 +226,8 @@ function updateIndexContent(content, { taskId, expectedRelPath }) {
 }
 
 /**
- * Reconcile a merged task PR into `Delivery: Merged` in both the task file
- * and `docs/Engineering/Tasks/README.md`.
+ * Record a verified merge and release eligible dependents in the same checkout.
+ * The caller verifies the event and checks out its target before reconciliation.
  */
 export function reconcileMergedTask(options) {
   const parsedBranch = parseTaskIdFromBranch(options?.headBranch);
@@ -386,30 +264,34 @@ export function reconcileMergedTask(options) {
     expectedRelPath: taskMatch.relPath,
   });
 
-  const changed =
-    taskResult.updated !== originalTask ||
-    indexResult.updated !== originalIndex;
+  const { plans, index } = releaseDependents(
+    repoRealRoot,
+    indexResult.updated,
+    taskId,
+    validated.targetBranch,
+  );
+  const writes = new Map();
+  if (taskResult.updated !== originalTask)
+    writes.set(taskMatch.fullPath, taskResult.updated);
+  if (index !== originalIndex) writes.set(indexPath, index);
+  for (const plan of plans) writes.set(plan.fullPath, plan.content);
+  for (const [path, content] of writes) writeFileSync(path, content, 'utf8');
 
-  if (changed) {
-    if (taskResult.updated !== originalTask) {
-      writeFileSync(taskMatch.fullPath, taskResult.updated, 'utf8');
-    }
-    if (indexResult.updated !== originalIndex) {
-      writeFileSync(indexPath, indexResult.updated, 'utf8');
-    }
-  }
-
+  const readyTasks = plans.map((plan) => plan.taskId);
+  const names = readyTasks.join(', ');
   const shortSha = validated.mergeCommitSha.slice(0, 7);
   const commitMessage = [
     `chore(tasks): mark ${taskId} delivery merged (PR #${validated.prNumber})`,
     '',
-    `Before: Task Delivery was ${taskResult.previousDelivery} and index Delivery was ${indexResult.previousDelivery}.`,
-    `After: Both record Delivery: Merged for PR #${validated.prNumber} into ${validated.targetBranch} (commit ${shortSha}).`,
+    `Before: Task Delivery was ${taskResult.previousDelivery} and index Delivery was ${indexResult.previousDelivery}.${names ? ` Blocked on dependencies: ${names}.` : ''}`,
+    `After: Both record Delivery: Merged for PR #${validated.prNumber} into ${validated.targetBranch} (commit ${shortSha}).${names ? ` Ready: ${names}.` : ''}`,
   ].join('\n');
 
   return {
     skipped: false,
-    changed,
+    changed: writes.size > 0,
+    changedFiles: [...writes.keys()],
+    readyTasks,
     taskId,
     taskFilePath: taskMatch.fullPath,
     indexFilePath: indexPath,
@@ -444,6 +326,12 @@ function runCli() {
     mergedAt: process.env.MERGED_AT || '',
   });
 
+  if (process.env.STAGE_MANIFEST && result.changed) {
+    writeFileSync(
+      process.env.STAGE_MANIFEST,
+      result.changedFiles.join('\0') + '\0',
+    );
+  }
   if (process.env.GITHUB_OUTPUT) {
     writeGithubOutput(process.env.GITHUB_OUTPUT, {
       skipped: result.skipped,

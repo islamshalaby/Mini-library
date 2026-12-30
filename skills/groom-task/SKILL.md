@@ -1,11 +1,13 @@
 ---
 name: groom-task
-description: Revalidate an existing Mini-library task against current PRDs, TDRs, code and dependencies. Use when the owner asks to groom or refresh a task, check for stale plans or reassess product scope and technical impact before implementation. Use the owner-selected Advisor model and reasoning effort to discuss each batch of questions and proposals before presenting it to the owner. Preserve task identity, creation date and approvals. Grooming excludes application implementation.
+description: Revalidate an existing Mini-library plan when it may be stale or needs reassessment. Delivery-only readiness is automated under TD-073. Use when the owner asks to groom or refresh a task, check for stale plans or reassess product scope and technical impact before implementation. Use the owner-selected Advisor model and reasoning effort to discuss each batch of questions and proposals before presenting it to the owner. Preserve task identity, creation date and approvals. Grooming excludes application implementation.
 ---
 
 # Groom Task
 
 Re-establish whether an existing task still solves the intended problem and whether its How fits the current codebase. A previous Ready label, recent date, approved design, or passing historical test is not a substitute for examining current evidence.
+
+Under [TD-073 automatic readiness](../../docs/tdrs/021-task-lifecycle-and-completion.md#automatic-readiness-after-dependency-delivery) (2026-12-30), a dependency merge alone requires no grooming, Advisor selection or Grooming Review. For a missed update, verify the target and task/index evidence and use the merged PR reconciliation path. Start this skill for a requested reassessment or evidence of drift.
 
 ## Boundaries and companion workflow
 
@@ -96,6 +98,8 @@ For Completed, archived or superseded historical tasks, preserve the recorded ou
 After the user approves a changed decision, update all affected current PRDs/TDRs, decision registers, indexes, and architecture/database documents in the same pass under plan-task's synchronization rules. Preserve superseded history, dates, and links. An observed source change alone does not authorize a new decision. If documents are already synchronized, record what was checked and why no update was necessary.
 
 Update What, Why, How, the grounded Example, acceptance criteria, dependencies, Decisions, and questions to the same settled intent. Keep implementation work as future work. Flag affected related plans for review without silently replanning them. Maintain the single root task index with the same ID, correct owner-relative link, actual status, preserved `Delivery` state (TD-073), and one-line problem description.
+
+Keep `Depends on` aligned with the verified direct dependencies and `Blocked by` aligned with the actual reasons. Mark an unstarted plan `Blocked by: Dependencies` only if its sole remaining need is delivery and Open Questions contains exactly `None — all planning decisions resolved.`. Record mixed blockers explicitly. When clear, retain the IDs and set `Blocked by: —`. Preserve implementation history and the approved readiness branch.
 
 Record a concise Grooming Review in the active task using the bundled format, with the actual review date in the known user's timezone, Advisor selection and consultation outcomes, evidence, impact, decisions/questions, and readiness reason. This review date does not replace Created. Preserve useful prior review/decision history; do not duplicate an identical review on repeated checks or create meaningless rewrites when nothing changed.
 

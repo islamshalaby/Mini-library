@@ -139,6 +139,8 @@ Conclude with:
 
 Note that `.github/workflows/mark-task-merged.yml` reconciles `Delivery` to `Merged` automatically when a same-repo PR merges into its approved target branch (with manual `workflow_dispatch` fallback for missed events or failed runs). Never claim a PR is merged, CI passed, or deployment occurred without verified evidence.
 
+Under [TD-073 automatic readiness](../../docs/tdrs/021-task-lifecycle-and-completion.md#automatic-readiness-after-dependency-delivery) (2026-12-30), preserve dependency metadata throughout submission and check that no active blocker remains. A Draft becoming ready for review does not release dependents. After a verified merge, the workflow updates eligible unstarted dependents and their index rows in the same commit. When reconciling a missed update, check both delivery and dependent readiness on the approved target. The workflow accepts a replay of the merged PR number even if delivery already says Merged. No grooming is required for a delivery-only transition.
+
 ## Approval scope
 
 The owner approved TD-073 on 2026-12-04 (refined with high-effort Astra 6 review), extending TD-063 with task Git branching (`<type>/Txxx-<slug>`), remote-aware unmerged-task guardrails in `implement-task`, separate `Delivery` tracking (`—` / `PR Open` / `Merged` on approved target `base.ref`) in both task files and index, this multi-commit Draft → Ready `submit-task` skill (`Before:`/`After:` commits & PRs + grounded Mermaid diagrams), and same-repo GitHub Actions merge automation. `submit-task` never auto-merges PRs, force-pushes, or bypasses TD-063 completion gates.

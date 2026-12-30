@@ -2,7 +2,7 @@
 
 Created: 2026-11-24.
 
-Last updated: 2026-12-29.
+Last updated: 2026-12-30.
 
 This directory records requirements, alternatives, rationale, and approval status. Product requirements live in [PRDs](../prds/README.md); technical decisions do not change product rules without approval.
 
@@ -77,7 +77,7 @@ TD-056/TD-057 approve monochrome Neobrutalism with Tailwind CSS/shadcn/ui, repla
 
 TD-058 applies latest stable at setup/upgrades to all apps/contracts/tools, with whole-set compatibility, pinned versions, and lockfile; no silent downgrades or floating deployment resolution.
 
-TD-061/TD-062 were approved on 2026-11-30: use one standing behavioral TDD loop and propose task-specific construction order in How for owner approval. No universal top-down/bottom-up default is selected. TD-063 subsequently approves execution states, independent review and automatic completion without final owner acceptance. On 2026-12-04, TD-073 extends [TDR-021](021-task-lifecycle-and-completion.md) with `<type>/Txxx-<slug>` branching and remote-aware unmerged-task guardrails in `implement-task`, separate `Delivery` tracking (`—` / `PR Open` / `Merged` on approved target `base.ref`) in both task files and index, a multi-commit `submit-task` skill (Draft → bookkeeping push → Ready, `Before:`/`After:` commits & PRs, grounded Mermaid diagrams), and same-repo GitHub Actions merge reconciliation. Independent continuation during unresolved drift remains a separate pending question.
+TD-061/TD-062 were approved on 2026-11-30: use one standing behavioral TDD loop and propose task-specific construction order in How for owner approval. No universal top-down/bottom-up default is selected. TD-063 subsequently approves execution states, independent review and automatic completion without final owner acceptance. On 2026-12-04, TD-073 extends [TDR-021](021-task-lifecycle-and-completion.md) with `<type>/Txxx-<slug>` branching and remote-aware unmerged-task guardrails in `implement-task`, separate `Delivery` tracking (`—` / `PR Open` / `Merged` on approved target `base.ref`) in both task files and index, a multi-commit `submit-task` skill (Draft → bookkeeping push → Ready, `Before:`/`After:` commits & PRs, grounded Mermaid diagrams), and same-repo GitHub Actions merge reconciliation. On 2026-12-30 TD-073 added [automatic readiness after dependency delivery](021-task-lifecycle-and-completion.md#automatic-readiness-after-dependency-delivery) for unstarted plans whose sole blocker is delivery. Independent continuation during unresolved drift remains a separate pending question.
 
 ## Details for Implementation
 
@@ -93,7 +93,7 @@ Owner answer, 2026-12-01 conversation approves TD-064–TD-071 in the [register]
 
 ## Approved Frontend Foundation — 2026-12-29
 
-Owner answers, 2026-12-29 conversation approve TD-074/TD-075 and refine TD-040, TD-047, TD-057, TD-058, TD-064 and TD-065. [TDR-022](022-frontend-foundation-setup.md) holds the details. The order is T011 (Node upgrade, backend) → T012 → T013 → T014 → T015 → T016 → T017 (frontend). T011 moved the runtime pin to 26.15.1 on 2026-12-29. T012–T017 are plans; no frontend application exists yet. PRDs and the ERD need no updates, because no product rule or schema changes.
+Owner answers, 2026-12-29 conversation approve TD-074/TD-075 and refine TD-040, TD-047, TD-057, TD-058, TD-064 and TD-065. [TDR-022](022-frontend-foundation-setup.md) holds the details. The order is T011 (Node upgrade, backend) → T012 → T013 → T014 → T015 → T016 → T017 (frontend). T011 moved the runtime pin to 26.15.1 on 2026-12-29. T012 delivered the frontend workspace on `main` in PR #7 on 2026-12-30. See the [task index](../Engineering/Tasks/README.md) for current readiness. PRDs and the ERD need no updates, because no product rule or schema changes.
 
 ## Approved ERD Summary
 

@@ -3,6 +3,8 @@
 Created: 2026-12-29
 Status: Blocked
 Delivery: —
+Depends on: T015
+Blocked by: Dependencies
 
 ## What
 
@@ -12,7 +14,7 @@ After T015 the frontend has languages and approved components, but its pages are
 
 ### Current and desired behavior
 
-Current: no frontend exists. T013 will deliver plain Arabic and English pages with correct 404 statuses, and T012 a safe but undesigned error response.
+Current: T012 delivered a plain page and safe error responses. T013 adds Arabic and English pages with localized 404 responses.
 
 Desired: every page shares one accessible frame with the library's name and the language switch. The home page introduces the library. Not-found and failure pages explain the problem in the visitor's language and offer a way back, without technical details.
 
@@ -119,4 +121,4 @@ These are planned checks, not executed results.
 
 ## Open Questions
 
-None — all planning decisions resolved. The task is Blocked only until T015 is delivered.
+None — all planning decisions resolved.

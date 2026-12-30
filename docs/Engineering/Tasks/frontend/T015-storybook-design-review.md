@@ -3,6 +3,8 @@
 Created: 2026-12-29
 Status: Blocked
 Delivery: —
+Depends on: T014
+Blocked by: Dependencies
 
 ## What
 
@@ -71,7 +73,7 @@ The owner approved this order on 2026-12-29 (TD-062). Automated checks pass befo
 6. Ask the owner to review the colors, sizes, borders and shadows: approve them, or list changes that this task applies. This can only be decided once the components are visible. Record it as an Open Question at that point and set the task to `Blocked` until it is answered.
 7. Apply requested changes to the tokens, repeat the checks, and update the token document, the design-system index and the setup record.
 
-The owner's answer in step 6 is a design decision that this task needs. It is not an acceptance step: once it is recorded and applied, the task closes through the normal independent review (TD-063).
+The owner's answer in step 6 is required during execution and does not block initial readiness. It is not an acceptance step: once it is recorded and applied, the task closes through the normal independent review (TD-063).
 
 ### Documentation synchronization
 
@@ -128,4 +130,4 @@ A build check confirms that no story, composition or Storybook file is part of t
 
 ## Open Questions
 
-None — all planning decisions resolved. The task is Blocked only until T014 is delivered. The owner's decision on the visual values is part of the work itself, in step 6, and does not prevent the task from becoming Ready.
+None — all planning decisions resolved.

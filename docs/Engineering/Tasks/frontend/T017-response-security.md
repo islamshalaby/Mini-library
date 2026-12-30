@@ -3,6 +3,8 @@
 Created: 2026-12-29
 Status: Blocked
 Delivery: —
+Depends on: T016
+Blocked by: Dependencies
 
 ## What
 
@@ -12,7 +14,7 @@ The backend sends security headers, but the pages come from a different server t
 
 ### Current and desired behavior
 
-Current: [T007](../backend/T007-security-cors.md) covers only backend API responses, and [TDR-008](../../../tdrs/008-security-and-rate-limiting.md) left frontend HTML as separate work. No frontend server exists yet.
+Current: [T007](../backend/T007-security-cors.md) covers only backend API responses, and [TDR-008](../../../tdrs/008-security-and-rate-limiting.md) left frontend HTML as separate work. The [frontend server](../../../../apps/frontend/server/app.ts) delivered in T012 does not yet apply the TD-075 policy.
 
 Desired: every frontend response carries the fixed headers in TD-075. Every HTML page in the built application also carries a Content-Security-Policy, a browser rule that lets only approved scripts and styles run.
 
@@ -113,4 +115,4 @@ Storybook cannot prove this, because it does not go through the frontend server.
 
 ## Open Questions
 
-None — all planning decisions resolved. The task is Blocked only until T016 is delivered.
+None — all planning decisions resolved.

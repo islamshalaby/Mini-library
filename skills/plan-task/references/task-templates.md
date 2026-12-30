@@ -14,6 +14,9 @@ Resolve source links from the task's subdirectory: the task index is `../README.
 Created: <YYYY-MM-DD — original first-save date in the user's known timezone>
 Status: <Blocked | Ready>
 Delivery: —
+Depends on: <direct prerequisite IDs separated by commas, or —>
+Blocked by: <Dependencies only for a settled unstarted plan awaiting delivery, actual blockers otherwise, or — when clear>
+Ready on: <omit for main, include only for an explicitly chosen alternative branch>
 Base branch: <set by implement-task on Ready → In Progress under TD-073; omit while planning>
 Branch: <set by implement-task as <type>/Txxx-<slug> on Ready → In Progress under TD-073; omit while planning>
 Target branch: <optional; set by submit-task or merge automation only if retargeted away from original Base branch>
@@ -119,6 +122,8 @@ Replace the Created placeholder with an actual ISO date at first save, including
 Every task includes an Example inside What after Current and desired behavior. Blocked examples state known facts, label unavailable observations Unknown, and link undecided outcomes to actual Qn entries. Ready examples have an approved relevant outcome; genuine limits on observing current runtime behavior remain explicit rather than invented. Label synthetic data as illustrative, and do not omit other eligibility conditions that change the claimed result.
 
 Use `None — all planning decisions resolved.` instead of an empty Open Questions table only when verified. Omit empty decision rows; say no new decisions were needed only if supported. Do not leave unresolved placeholders in Ready tasks. Ready also requires affected PRDs/TDRs, decision registers, and current design documents to agree with the approved plan; a promise to update them later does not satisfy this gate.
+
+For [TD-073 automatic readiness](../../../docs/tdrs/021-task-lifecycle-and-completion.md#automatic-readiness-after-dependency-delivery), use e.g. `Depends on: T012, T018` and `Blocked by: Dependencies` only when delivery is the sole blocker. Keep the verified sentence `None — all planning decisions resolved.` alone in Open Questions. Keep answered question IDs in Decisions and planned execution decisions in How. Put pending planning questions in Open Questions and name them in the blocker field, e.g. `Blocked by: Dependencies, Q1`. The merge workflow retains the IDs and clears the blocker when it sets Ready. Keep dependency prose valid after delivery by describing the requirement without repeating a mutable status.
 
 ## Single task index
 

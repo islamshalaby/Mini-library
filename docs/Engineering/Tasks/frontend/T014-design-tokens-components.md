@@ -3,6 +3,8 @@
 Created: 2026-12-29
 Status: Blocked
 Delivery: —
+Depends on: T013
+Blocked by: Dependencies
 
 ## What
 
@@ -12,7 +14,7 @@ The black-and-white design system exists only as documents. The frontend has no 
 
 ### Current and desired behavior
 
-Current: [design tokens](../../design-system/002-design-tokens.md) and the [component catalog](../../design-system/003-components.md) are written, but nothing implements them. T012 and T013 will deliver plain pages.
+Current: [design tokens](../../design-system/002-design-tokens.md) and the [component catalog](../../design-system/003-components.md) are written, but nothing implements them. T012 delivered a plain page. T013 adds language routes.
 
 Desired: one set of tokens drives the whole look, and a small set of accessible components uses it in both directions: Button, Input with Field, Alert, Card, Table and AlertDialog.
 
@@ -130,4 +132,4 @@ Appearance, contrast, zoom and real focus need a browser. T015 proves them on th
 
 ## Open Questions
 
-None — all planning decisions resolved. The task is Blocked only until T013 is delivered.
+None — all planning decisions resolved.

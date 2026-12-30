@@ -1,8 +1,10 @@
 # T013 — Serve Arabic and English pages in the right language and direction
 
 Created: 2026-12-29
-Status: Blocked
+Status: Ready
 Delivery: —
+Depends on: T012
+Blocked by: —
 
 ## What
 
@@ -12,7 +14,7 @@ The interface must work in Arabic and English from version one (D-027), but the 
 
 ### Current and desired behavior
 
-Current: no frontend exists. T012 will deliver one plain page at `/`, without languages.
+Current: [T012](T012-frontend-scaffold.md) delivered a single [index route](../../../../apps/frontend/app/routes.ts) at `/` with English text and no language switch. The [server tests](../../../../apps/frontend/test/server.e2e-spec.ts) cover the HTML response and the separate 404 responses for pages and assets.
 
 Desired: `/ar` shows Arabic from right to left and `/en` shows English from left to right, already correct in the first HTML. The visitor can switch language without losing the page. Addresses without a valid language behave predictably.
 
@@ -29,7 +31,7 @@ Illustrative requests to the built server:
 | `GET /fr` or `GET /missing` | 404, page in Arabic |
 | `GET /assets/missing.js` | 404 without an HTML page |
 
-Switching to English on `/ar?x=1` opens `/en?x=1`. Current behavior: none of these addresses exist. Sources: TD-047, [TDR-022](../../../tdrs/022-frontend-foundation-setup.md#language-routes), [PRD-005](../../../prds/005-localization-and-seo.md).
+Switching to English on `/ar?x=1` opens `/en?x=1`. Current behavior: `/` serves the English page with status 200. Neither language prefix has a route. Missing assets already return a plain 404. Sources: TD-047, [TDR-022](../../../tdrs/022-frontend-foundation-setup.md#language-routes), [PRD-005](../../../prds/005-localization-and-seo.md).
 
 ### Scope
 
@@ -111,7 +113,7 @@ Browser tests fail on unexpected console errors. The network error that a delibe
 
 - [PRD-005](../../../prds/005-localization-and-seo.md), [TDR-004](../../../tdrs/004-frontend.md), [visual principles](../../design-system/001-principles.md#language-and-direction).
 - Previous-task review: no earlier task covers interface languages.
-- Dependencies: [T012](T012-frontend-scaffold.md) must be delivered first.
+- Dependencies: [T012](T012-frontend-scaffold.md) delivered on `main` in [PR #7](https://github.com/islamshalaby/Mini-library/pull/7) on 2026-12-30 (merge `d6bc3dd`).
 - Next: [T014](T014-design-tokens-components.md).
 
 ## Planning Advisor
@@ -130,4 +132,4 @@ Browser tests fail on unexpected console errors. The network error that a delibe
 
 ## Open Questions
 
-None — all planning decisions resolved. The task is Blocked only until T012 is delivered.
+None — all planning decisions resolved.

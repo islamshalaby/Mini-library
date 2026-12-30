@@ -2,7 +2,7 @@
 
 Document: TDR-021.
 
-Approved: 2026-11-30 (TD-063); extended 2026-12-04 (TD-073). Decisions: TD-063, TD-073.
+Approved: 2026-11-30 (TD-063); extended 2026-12-04 and 2026-12-30 (TD-073). Decisions: TD-063, TD-073.
 
 ## Owner Approval
 
@@ -75,7 +75,7 @@ Keep engineering `Status` focused on execution/review completion (TD-063) and tr
 
 - **Stacked-merge distinction:** `Merged` records a verified integration event into the approved target branch (for example, `T006` merging into `feat/T005-logging`); it does **not** prove availability on `main` or deployment. `implement-task` checks prerequisite availability separately against actual delivered artifacts on the current source branch.
 - **Retargeting provenance:** If GitHub auto-retargets an open child PR after a merged parent branch is deleted, preserve the original `Base branch` provenance separately from the approved current `Target branch` rather than silently overwriting history.
-- **Historical tasks:** `T001`–`T004` and `T010` landed directly on `main` (`origin/main`) before TD-073 took effect and record `Delivery: Merged` in both task files and `docs/Engineering/Tasks/README.md` without fabricated branch or PR fields. Unstarted `T005`–`T009` record `Delivery: —` in both task files and index, leaving `Base branch`/`Branch` unset until `implement-task` entry.
+- **Historical tasks:** `T001`–`T004` and `T010` landed directly on `main` (`origin/main`) before TD-073 took effect and record `Delivery: Merged` in both task files and `docs/Engineering/Tasks/README.md` without fabricated branch or PR fields. At adoption, unstarted `T005`–`T009` recorded `Delivery: —` in both task files and index, leaving `Base branch`/`Branch` unset until `implement-task` entry.
 
 ### Dedicated `submit-task` Skill (Multi-Commit, Draft → Ready, `Before`/`After`, Diagrams)
 
@@ -97,13 +97,37 @@ Keep engineering `Status` focused on execution/review completion (TD-063) and tr
 
 ### Automatic `Delivery: Merged` via GitHub Actions
 
-Same-repository task PR merges are reconciled automatically by `.github/workflows/mark-task-merged.yml` and `scripts/tasks/mark-task-merged.mjs` (tested under TD-061 in `scripts/tasks/mark-task-merged.test.mjs`):
+Same-repository task PR merges are reconciled automatically by `.github/workflows/mark-task-merged.yml` and the trusted modules `scripts/tasks/mark-task-merged.mjs` and `scripts/tasks/task-records.mjs` (run `node --test scripts/tasks/*.test.mjs` for unit and local Git integration coverage):
 
 - **Trigger and trust boundary:** Runs on `pull_request: types: [closed]` only when `merged == true` and `head.repo.full_name == github.repository` (same-repo PRs only; never executes PR-controlled code with a write token), plus `workflow_dispatch` for manual reconciliation of missed events or failed runs.
 - **Target and identification:** Updates `pull_request.base.ref` (supporting both `main` and ordinary stacked base branches). Identifies exactly one primary task structurally from the anchored head branch (`<type>/Txxx-<slug>`), validates that no ancestor or leaf path segment under the repository root is a symlink or escapes the repo, matches exactly one task file and one index row, rejects duplicate metadata headers or missing/mismatched `Branch`, verifies `Status: Completed` agreement, validates that the merged target matches the task's approved target (`Target branch` if retargeted, otherwise `Base branch`), validates existing `PR` metadata strictly, allows direct `—` → `Merged` reconciliation, records `PR`, `Target branch`, `Merged commit`, and `Merged at` in the task file plus `Delivery: Merged` in both task file and index while preserving `Base branch`/`Created`/`Status`, and stays idempotent (no commit when already reconciled).
 - **Concurrency, atomic CAS retries, and CI safety:** Groups concurrency per PR (`cancel-in-progress: false`) so rapid merges into the same target branch are never dropped by GitHub's single pending slot. Serializes concurrent pushes to the same target via bounded fetch/recompute retries and an atomic fast-forward compare-and-swap push (`--force-with-lease=refs/heads/<target>:<expected_old_sha>` after confirming `HEAD^ == <expected_old_sha>`), which rejects both concurrent push races and any branch deleted after fetch — never rewriting history and never recreating a deleted branch. Uses a truthful `Before:`/`After:` commit body and **omits `[skip ci]`** so required status checks are never left pending.
 - **Protected-branch and stacked-PR caveats:** `contents: write` does not silently bypass strict branch protection; if protection blocks direct pushes later, use a bookkeeping PR or explicitly approved ruleset bypass. On stacked PRs, allow child merge bookkeeping to finish before merging the parent PR, and note that `GITHUB_TOKEN` pushes to an open parent PR head may require CI workflow approval rather than unattended re-runs.
 
+### Automatic readiness after dependency delivery
+
+On 2026-12-30 the owner extended TD-073 to release unstarted plans when delivery clears their last blocker. A merge may satisfy several plans across either owner directory. Follow explicit dependencies regardless of task numbering. Grooming is for reassessing a plan when its assumptions, scope or implementation may have changed.
+
+For example, the T013 plan waiting for T012 would use these fields in its planning header.
+
+```text
+Status: Blocked
+Delivery: —
+Depends on: T012
+Blocked by: Dependencies
+```
+
+- `Depends on` lists all direct prerequisite IDs, comma-separated and unique. Use `—` for none. Retain this list after delivery and keep linked explanations in Sources and Related Tasks.
+- `Blocked by: Dependencies` certifies that the plan, approvals, construction order and decision documents are settled and only delivery is outstanding. Its single Open Questions section must contain exactly `None — all planning decisions resolved.` Keep historical answers in Decisions. For any additional blocker, record the actual reason instead (for example `Dependencies, Q1`), then reassess it with evidence. Use `Blocked by: —` when clear.
+- The default readiness branch is `main`. Use an optional `Ready on` header for an explicitly chosen stacked branch. A merge into a different base cannot release that plan. This field selects where automation may update the plan. Implementation still verifies the actual source and artifacts.
+- Both merge events and manual reconciliation check direct dependents of the verified primary task on the fetched target. Require a matching task ID, unique file and linked index row, a dated planning header with only the documented fields, `Blocked` and `Delivery: —` in both, and no implementation record or Git execution metadata. Missing or ambiguous evidence leaves the plan unchanged. Legacy records without the opt-in fields remain untouched.
+- The workflow verifies the merge commit is in the fetched target history on each attempt and counts that delivery immediately. Every other listed prerequisite must already be `Completed` and `Merged` in both records with a matching target and recorded merge SHA in the same history. The documented pre-TD-073 direct landings count on `main`. A task becoming Ready cannot satisfy a dependency.
+- Set each eligible task and index row to `Ready` and clear its `Blocked by` field. Preserve its delivery, dates, approvals and body. Stage only the changed paths in the same compare-and-swap commit as delivery. Retries recompute from the latest target. Replaying a merged PR through `workflow_dispatch` can repair missed promotions even after delivery was recorded. An unchanged replay creates no commit.
+
+For T012 → T013 → T014, PR #7 on `main` releases T013 alone. T014 waits for T013 delivery. The owner review in T015 step 6 is an execution decision. It can block started work, which resumes through TD-063 revalidation and never resets to Ready. Automatic readiness neither starts implementation nor replaces the entry checks in `implement-task`.
+
 ## Synchronization and Scope
 
-TD-063 (2026-11-30) updated the three task skills, their records/templates, project guidance, technical register/index, and the single task index's lifecycle explanation. TD-073 (2026-12-04) adds `skills/submit-task/` (with `.agents/skills/submit-task` symlink), `.github/workflows/mark-task-merged.yml`, and `scripts/tasks/mark-task-merged.{mjs,test.mjs}`, and synchronizes `skills/implement-task/`, `skills/plan-task/`, `skills/groom-task/`, `docs/Engineering/Tasks/README.md`, `docs/Engineering/Tasks/backend/T001`–`T010` (`Delivery` header only), `docs/Engineering/README.md`, `AGENTS.md`, and the technical register/index. Existing real task `Status` values, original `Created` dates, and completed history remain intact. Product requirements/decisions and ERD are unaffected; no application business code or deployment occurred.
+TD-063 (2026-11-30) updated the three task skills, their records/templates, project guidance, technical register/index, and the single task index's lifecycle explanation. TD-073 (2026-12-04) adds `skills/submit-task/` (with `.agents/skills/submit-task` symlink), `.github/workflows/mark-task-merged.yml`, and `scripts/tasks/mark-task-merged.{mjs,test.mjs}`, and synchronizes `skills/implement-task/`, `skills/plan-task/`, `skills/groom-task/`, `docs/Engineering/Tasks/README.md`, `docs/Engineering/Tasks/backend/T001`–`T010` (`Delivery` header only), `docs/Engineering/README.md`, `AGENTS.md`, and the technical register/index. The 2026-12-04 rollout preserved existing task statuses, original creation dates and completed history. Product requirements/decisions and ERD are unaffected; no application business code or deployment occurred.
+
+The 2026-12-30 extension updates the merge workflow, scripts, four task skills and planning template, project guidance, technical register and engineering indexes. T013–T017 now record direct prerequisites. Reconciliation of T012 released T013. Completed records, product decisions and the ERD are unaffected.
