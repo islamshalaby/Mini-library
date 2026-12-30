@@ -1,7 +1,7 @@
 # T012 — Create a frontend workspace that serves server-rendered pages
 
 Created: 2026-12-29
-Status: Blocked
+Status: Ready
 Delivery: —
 
 ## What
@@ -65,12 +65,12 @@ The frontend has no database access (TD-013, [frontend architecture](../../archi
 The owner approved this order on 2026-12-29 (TD-062). Test tools come before authored behavior, so each change can start with a failing test.
 
 1. Recheck current stable versions and compatibility, and record them. Versions reviewed on 2026-12-29: React Router packages 8.5.5, React 19.3.1, Vite 8.4.6, Tailwind CSS 4.3.5, Vitest 5.1.2, React Testing Library 16.3.3, `eslint-plugin-react-hooks` 7.1.1.
-2. Generate `apps/frontend` with `create-react-router` and the `node-custom-server` template, without installation, Git or agent skills. Record the exact command. Name the package `frontend`, pin exact versions, use TypeScript 6.0.3, and install with pnpm (TD-042) into the one root lockfile. Leave no npm lockfile or npm command behind.
-3. Enable Vitest, with a browser-like environment for components and the Node environment for server files. Confirm that the generated application builds, starts and renders. Generated output may pass at once under TD-061.
-4. Remove the template's demo content, Google Fonts links and dark-mode styles, each behind a failing check on the served page. Leave one plain page. Replace the development script and remove `cross-env` in the same step, then check both start commands and the manifest.
+2. Activate the pinned Node with `nvm use` first: the generator needs Node 22.22.0 or later, and the default shell uses Node 20. Generate `apps/frontend` with `create-react-router` and the `node-custom-server` template, without installation, Git or agent skills. Record the exact command. Name the package `frontend`, pin exact versions, use TypeScript 6.0.3, and install with pnpm (TD-042) into the one root lockfile. Leave no npm lockfile or npm command behind. Remove the template's `Dockerfile`, which runs npm, and its `.dockerignore`; both belong to the excluded deployment images. Move the two output entries of its own `.gitignore` to the root file and remove it.
+3. Enable Vitest, with a browser-like environment for components and the Node environment for server files. Confirm that the generated application builds, starts and renders. Generated output may pass at once under TD-061. `frontend:typecheck` also covers the test files and the Vitest configuration, which the template's two TypeScript projects leave out.
+4. Remove the template's demo content, Google Fonts links and dark-mode styles, each behind a failing check on the served page. Leave one plain page. Replace the development script and remove `cross-env` in the same step, then check both start commands and the manifest. Until step 6 replaces the template's `server.js`, the development script sets `NODE_ENV` directly in the shell.
 5. Build the settings module test-first: defaults, valid values, each invalid form, conflicting `NODE_ENV`, and messages without values.
-6. Build the server test-first: startup, bind failure, static files, missing files, safe error handling, and removal of `morgan`.
-7. Extend [eslint.config.mjs](../../../../eslint.config.mjs), the format commands, [.prettierignore](../../../../.prettierignore) and [.gitignore](../../../../.gitignore). Add frontend cases to the existing [lint-rule tests](../../../../apps/backend/test/lint-rules.e2e-spec.ts): Express allowed in `apps/frontend/server/` only, Hooks misuse rejected, the 500-line limit, and only `build/` and `.react-router/` ignored.
+6. Build the server test-first: startup, bind failure, static files, missing files, safe error handling, and removal of `morgan`. `server/main.ts` replaces `server.js`. It and the settings module move to the Node TypeScript project and leave the Vite one, which includes all of `server/` in the template. `server/app.ts` stays in the Vite project.
+7. Extend [eslint.config.mjs](../../../../eslint.config.mjs), the root `lint`, `format` and `format:check` commands, [.prettierignore](../../../../.prettierignore) and [.gitignore](../../../../.gitignore). Lint covers `.ts` and `.tsx`; formatting also covers `.json` and `.css`. `eslint-plugin-react-hooks` is a root development dependency, applied to `apps/frontend` only. The output paths are anchored to `apps/frontend/`. Add frontend cases to the existing [lint-rule tests](../../../../apps/backend/test/lint-rules.e2e-spec.ts), and update their assertions on the exact command text: Express allowed in `apps/frontend/server/` only, Hooks misuse rejected, the 500-line limit, and only `build/` and `.react-router/` ignored.
 8. Add the root commands `frontend:dev`, `frontend:build`, `frontend:start`, `frontend:typecheck`, `frontend:test` and `frontend:test:e2e`. Here `frontend:test:e2e` means HTTP tests against the built server; T013 adds the browser.
 9. Write the frontend setup record at `docs/Engineering/setup/frontend-scaffold.md`, `apps/frontend/README.md`, and the root README commands.
 
@@ -93,7 +93,7 @@ Follow TD-061. Unit tests cover settings and error handling. HTTP tests start th
 - The first HTML response contains the page text, and an asset it references loads.
 - An unknown page gives 404. A missing asset gives a plain 404 without HTML.
 - Each invalid setting and a busy port end the process with exit code 1 and a safe message.
-- A unique marker placed in a query string, a header and a thrown error never appears in the server output, on success and on failure. The marker of the thrown error never appears in the response either.
+- A unique marker placed in a query string, a header and a thrown error never appears in the server output, on success and on failure. The marker of the thrown error never appears in the response either. The thrown error comes from a test-only handler or build. No failure route is added to the application or its production build.
 - The page and its styles contain no remote font address.
 - `frontend:dev` starts and serves the same page.
 
@@ -113,7 +113,7 @@ Commands: `pnpm lint`, `pnpm format:check`, `pnpm frontend:typecheck`, `pnpm fro
 - [TDR-022](../../../tdrs/022-frontend-foundation-setup.md), [TDR-004](../../../tdrs/004-frontend.md), [frontend architecture](../../architecture/003-frontend-architecture.md).
 - [React Router custom-server template](https://github.com/remix-run/react-router-templates/tree/main/node-custom-server) and [TypeScript in Node](https://nodejs.org/download/release/v26.15.1/docs/api/typescript.html).
 - Previous-task review: no earlier task covers a frontend. [T001](../backend/T001-backend-workspace-scaffold.md) and [T003](../backend/T003-lint-format.md) did the same work for the backend and stay unchanged.
-- Dependencies: [T011](../backend/T011-node-runtime-upgrade.md) must be delivered first.
+- Dependencies: [T011](../backend/T011-node-runtime-upgrade.md), Completed and Merged (PR #6, 2026-12-30).
 
 ## Planning Advisor
 
@@ -134,4 +134,49 @@ Commands: `pnpm lint`, `pnpm format:check`, `pnpm frontend:typecheck`, `pnpm fro
 
 ## Open Questions
 
-None — all planning decisions resolved. The task is Blocked only until T011 is delivered.
+None — all planning decisions resolved. The former sole blocker, delivery of T011, was cleared on 2026-12-30.
+
+## Grooming Review
+
+Reviewed: 2026-12-30 (Africa/Cairo)
+Conclusion: Current, after corrections within the approved scope
+
+### Grooming Advisor
+
+- Selection: 2026-12-30T06:01:57Z (recorded just after the answer), `gemini-4-neon-high` with high reasoning effort, Google, through the Antigravity CLI (owner answer, 2026-12-30 conversation).
+- Consultation: one batch in two rounds on 2026-12-30, read-only on a disposable clone; model and effort verified in the run records. The Advisor accepted the readiness conclusion and added the test type check, the style-file formatting, the test-only failure and the nested `.gitignore`. It first proposed moving the `cross-env` removal to step 6. The groomer kept the approved step 4 and clarified its temporary script, and the Advisor agreed. It could not reach npm or GitHub, so the groomer alone checked those facts. Joint conclusion: Ready, no owner question. This is not an owner approval.
+
+### Evidence and baseline
+
+Reviewed against TDR-003, TDR-004, TDR-005, TDR-010, TDR-019, TDR-021, TDR-022, the technical register, the frontend architecture, T011, T013, T016 and the workspace configuration on `main` (`f7445bc`). The npm registry and the [official template](https://github.com/remix-run/react-router-templates/tree/main/node-custom-server) (last changed 2026-11-17, `338a991`) were read on 2026-12-30. Every version listed in step 1 is still the latest stable, and `typescript-eslint` 8.79.0 still requires TypeScript below 6.1.0. Step 1 still repeats this check at implementation. Nothing was generated, installed, started or tested.
+
+### Product and technical differences
+
+| Finding | Original plan | Current evidence | Impact | Decision or correction |
+| --- | --- | --- | --- | --- |
+| Prerequisite | T011 undelivered; sole blocker | T011 Merged (PR #6); both pins are 26.15.1 | Blocker cleared | Status moved to Ready |
+| Generator runtime | Not stated | `create-react-router` 8.5.5 needs Node 22.22.0 or later; the default shell uses Node 20 | Generation could fail or run on the wrong Node | Step 2 |
+| Extra template files | No npm command may remain | The template has an npm `Dockerfile`, `.dockerignore` and its own `.gitignore` | Leftovers outside the scope | Step 2 |
+| TypeScript projects | Launcher rules, without the project that applies them | The template's Vite project includes all of `server/`; neither project includes tests | Launcher checked under browser rules; tests unchecked | Steps 3 and 6 |
+| Development script | `cross-env` removed in step 4, launcher built in step 6 | The template selects development only through `NODE_ENV` | Step 4 did not say how development starts meanwhile | Step 4; order unchanged |
+| Lint and format | Commands extended | The lint-rule tests assert the exact command text; the globs know only `.ts` and `.json` | Tests would fail; `.tsx` and `.css` would be missed | Step 7 |
+| Thrown error check | Source of the error not stated | Step 4 leaves one plain page; T016 forbids a failure route in the production build | A test route could ship | Verification |
+
+### Current codebase impact
+
+- **Workspace:** the root manifest, lockfile, `eslint.config.mjs`, `.prettierignore` and `.gitignore`; `pnpm-workspace.yaml` already includes `apps/*`.
+- **Tests:** the backend lint-rule tests gain frontend cases and new command text. Backend application code does not change.
+- **Not applicable:** backend endpoints, contracts and data; this task calls no backend.
+- **Related plans:** T013 and T016 agree with these corrections and need no change.
+
+### Decisions and questions
+
+No decision changed and no question was needed. The [Decisions](#decisions) above still apply.
+
+### Documentation synchronization
+
+No updates required for PRDs, TDRs or the architecture: the corrections apply TD-058, TD-064, TD-065 and TD-074 as written. The [task index](../README.md) was updated for the T012 status and the stale T011 delivery text.
+
+### Readiness
+
+`Status: Ready`, `Delivery: —`. The prerequisite is delivered, no question is open and the affected documents agree. Implementation, its checks and independent review remain future work.
