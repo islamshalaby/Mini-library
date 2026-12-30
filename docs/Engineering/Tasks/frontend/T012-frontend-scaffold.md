@@ -2,9 +2,10 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: —
+Delivery: PR Open
 Base branch: main
 Branch: feat/T012-frontend-scaffold
+PR: #7 (https://github.com/islamshalaby/Mini-library/pull/7)
 
 ## What
 
@@ -231,4 +232,4 @@ No updates required for PRDs, TDRs or the architecture: the corrections apply TD
   - Independent review round 3: 2026-12-30T06:35:46Z to 2026-12-30T06:36:14Z, same session (`84faf558-4af6-4229-aa64-7009b73d8320`), `claude-opus-5-6` with `high` reasoning effort (`modelUsage: ["claude-opus-5-6"]`, cumulative session cost `$3.24`). Outcome: `APPROVE` — R1, R2, and the broken link resolved, all six acceptance criteria met, no blocking findings. Non-blocking observations: (1) stale `12/12` count in Acceptance evidence (corrected to `13/13` during closure), (2) `NODE_ENV === 'production'` streaming assertion in `entry.server.spec.tsx` is a candidate for automated coverage in T016, (3) port `24678` probe is machine-dependent if another Vite process occupies that port, (4) open round 1 notes on post-startup server `error` listener removal and documenting Vite dev diagnostics exemption in TDR-022, (5) raw query loop in `rejectMalformedPaths` is stricter than required alongside `searchParams`. Reviewer could not run commands in read-only mode.
 - Documentation: created [frontend-scaffold.md](../../setup/frontend-scaffold.md), rewrote [apps/frontend/README.md](../../../../apps/frontend/README.md), and updated root [README.md](../../../../README.md). PRDs, TDRs, and architecture docs needed no change beyond the planning-time synchronization already recorded in How.
 - Blockers: None.
-- Result: Completed — acceptance criteria, required checks, documentation, and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-30. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063; Ready status above is entry history. No commit, push, or PR was created (`submit-task` is separate).
+- Result: Completed — acceptance criteria, required checks, documentation, and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-30. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063; Ready status above is entry history. Submitted the same day at the owner's request: work commit `3ad1278` was pushed and [PR #7](https://github.com/islamshalaby/Mini-library/pull/7) targets `main`. `Delivery` is now `PR Open`; the `—` above records the value during implementation.
