@@ -2,10 +2,13 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: PR Open
+Delivery: Merged
 Base branch: main
 Branch: feat/T012-frontend-scaffold
+Target branch: main
 PR: #7 (https://github.com/islamshalaby/Mini-library/pull/7)
+Merged commit: d6bc3dd13cb386603400f738db300749b10584df
+Merged at: 2026-12-30T07:17:22Z
 
 ## What
 
