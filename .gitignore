@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+/apps/frontend/.react-router/
+/apps/frontend/build/
 .env
 .env.*
 !.env.example

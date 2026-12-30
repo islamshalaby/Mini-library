@@ -55,10 +55,17 @@ The server listens on `http://127.0.0.1:3000`. Only `DATABASE_URL` is required; 
 
 | Command | What it does |
 | --- | --- |
-| `pnpm backend:test` | Unit tests |
-| `pnpm backend:test:e2e` | Build, then end-to-end tests |
-| `pnpm backend:typecheck` | Type check |
-| `pnpm lint` | Lint |
+| `pnpm backend:test` | Backend unit tests |
+| `pnpm backend:test:e2e` | Build backend, then end-to-end tests |
+| `pnpm backend:typecheck` | Backend type check |
+| `pnpm frontend:dev` | Start frontend dev server on `http://127.0.0.1:5173` |
+| `pnpm frontend:build` | Build frontend client and SSR bundles |
+| `pnpm frontend:start` | Start built frontend server on `http://127.0.0.1:5173` |
+| `pnpm frontend:typecheck` | Frontend type check (app, server, tests, configs) |
+| `pnpm frontend:test` | Frontend unit and component tests |
+| `pnpm frontend:test:e2e` | Build frontend, then HTTP end-to-end tests |
+| `pnpm lint` | Lint backend and frontend |
+| `pnpm format:check` | Check formatting for backend, frontend, and root configs |
 
 ## Roadmap
 
