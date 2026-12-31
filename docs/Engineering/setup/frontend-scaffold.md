@@ -86,3 +86,20 @@ pnpm frontend:test
 pnpm frontend:test:e2e
 pnpm --filter backend exec vitest run --config vitest.config.e2e.ts test/lint-rules.e2e-spec.ts
 ```
+
+## Language Routes — T013
+
+Date: 2026-12-30. Task: [T013](../Tasks/frontend/T013-language-routes.md). Rules: [TDR-022](../../tdrs/022-frontend-foundation-setup.md#language-routes).
+
+| Package | Version | Compatibility | Note |
+| --- | --- | --- | --- |
+| [`i18next`](https://www.npmjs.com/package/i18next) | `27.2.17` | Node `>=22`, TypeScript 5, 6 or 7 | Latest stable on 2026-12-30 |
+| [`react-i18next`](https://www.npmjs.com/package/react-i18next) | `18.0.5` | Node `>=22`, React `>=18`, `i18next >=27.0.1` | Latest stable on 2026-12-30 |
+| [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) | `1.66.1` | Node `>=20` | Latest stable on 2026-12-30; development dependency |
+
+- Browser: Chrome Headless Shell `161.0.8219.4` (Playwright build `1260`), installed with `pnpm --filter frontend exec playwright install --only-shell chromium`. The installer also removes browser builds in the shared Playwright cache that no installation uses any more.
+- `apps/frontend/playwright.config.ts` starts the built server on `127.0.0.1:4319` and runs `test/browser/`. `frontend:test:e2e` builds, runs Vitest's HTTP tests and then these.
+- A browser test fails on any console error it did not name. Tests that open a 404 page name the one message Chromium logs for it.
+- Hydration is detected through React's element marker, which is an internal detail. Recheck `test/browser/fixtures.ts` on a React upgrade.
+- React Router's server `useLocation` re-encodes the query (`%20` becomes `+`, `flag` becomes `flag=`), so the root loader passes the requested query to the language switch.
+- Verification is the command list above, with `pnpm frontend:test:e2e` covering the browser tests.

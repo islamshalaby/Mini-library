@@ -63,7 +63,7 @@ The server listens on `http://127.0.0.1:3000`. Only `DATABASE_URL` is required; 
 | `pnpm frontend:start` | Start built frontend server on `http://127.0.0.1:5173` |
 | `pnpm frontend:typecheck` | Frontend type check (app, server, tests, configs) |
 | `pnpm frontend:test` | Frontend unit and component tests |
-| `pnpm frontend:test:e2e` | Build frontend, then HTTP end-to-end tests |
+| `pnpm frontend:test:e2e` | Build frontend, then HTTP and browser end-to-end tests ([browser setup](apps/frontend/README.md)) |
 | `pnpm lint` | Lint backend and frontend |
 | `pnpm format:check` | Check formatting for backend, frontend, and root configs |
 

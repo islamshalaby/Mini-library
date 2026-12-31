@@ -3,6 +3,8 @@ dist/
 coverage/
 /apps/frontend/.react-router/
 /apps/frontend/build/
+/apps/frontend/test-results/
+/apps/frontend/playwright-report/
 .env
 .env.*
 !.env.example

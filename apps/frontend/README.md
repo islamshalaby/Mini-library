@@ -4,6 +4,12 @@ Server-rendered React Router 8 application with its own Express launcher (`serve
 
 Requires Node `26.15.1` (`nvm use`) and `pnpm 12.23.0`. Install dependencies from the repository root with `pnpm install --frozen-lockfile`.
 
+Browser tests also need the Chromium build that matches the pinned Playwright, once per machine and after each Playwright upgrade:
+
+```bash
+pnpm --filter frontend exec playwright install --only-shell chromium
+```
+
 ## Commands (run from repository root)
 
 | Command | What it does |
@@ -13,7 +19,7 @@ Requires Node `26.15.1` (`nvm use`) and `pnpm 12.23.0`. Install dependencies fro
 | `pnpm frontend:start` | Start the built server (`node server/main.ts --mode production`) |
 | `pnpm frontend:typecheck` | Run `react-router typegen` and `tsc -b` across Node, Vite, and test files |
 | `pnpm frontend:test` | Run Vitest unit/component tests (`jsdom` for `app/`, `node` for `server/`) |
-| `pnpm frontend:test:e2e` | Build, then run HTTP E2E tests against the real built and dev servers |
+| `pnpm frontend:test:e2e` | Build, then run the HTTP E2E tests against the real built and dev servers, then the Playwright browser tests against the built server (port `4319` must be free) |
 
 ## Runtime settings
 
@@ -24,6 +30,19 @@ Requires Node `26.15.1` (`nvm use`) and `pnpm 12.23.0`. Install dependencies fro
 | `NODE_ENV` | Set to `--mode` | Must not conflict with the command's mode (`development` or `production`) |
 
 Invalid settings, conflicting `NODE_ENV`, or an occupied port stop startup with exit code `1` and a fixed message that never repeats input values.
+
+## Languages
+
+| Address | Response |
+| --- | --- |
+| `/` | `302` to `/ar`; the browser language is not consulted and a query is not carried over |
+| `/ar`, `/en` and pages under them | That language, with `lang` and `dir` set in the first HTML |
+| Unknown page under `/ar` or `/en` | `404` page in that language |
+| Any other page address, such as `/fr` or `/AR` | `404` page in Arabic |
+
+- Interface text lives in `app/platform/i18n/locales/`. `en.ts` defines the keys; a missing key fails type checking, and missing or empty text fails `frontend:test`.
+- Each render creates its own i18next instance from the address. Do not add `initReactI18next`: it registers one default instance for the whole process.
+- The language switch is a normal link that keeps the path and the exact query. The query comes from the root loader, because React Router re-encodes it on the server.
 
 ## Notes
 

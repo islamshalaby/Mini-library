@@ -1,8 +1,10 @@
 # T013 — Serve Arabic and English pages in the right language and direction
 
 Created: 2026-12-29
-Status: Ready
+Status: Completed
 Delivery: —
+Base branch: main
+Branch: feat/T013-language-routes
 Depends on: T012
 Blocked by: —
 
@@ -133,3 +135,37 @@ Browser tests fail on unexpected console errors. The network error that a delibe
 ## Open Questions
 
 None — all planning decisions resolved.
+
+## Implementation Record
+
+- Updated: 2026-12-30.
+- Entry readiness: task file and index showed `Status: Ready`, `Delivery: —` at entry, with no open question and prerequisite T012 `Completed` / `Merged` (PR #7). Its server, routes and tests are present on `main`. The Ready and Delivery statements above this record are planning history.
+- Reviewer selection: 2026-12-30T10:54:05Z, `claude-opus-5-6` with `high` reasoning effort, Anthropic (owner answer, 2026-12-30 conversation).
+- Git / Delivery: `Base branch`: `main` (`769e61c`); `Branch`: `feat/T013-language-routes`; `Delivery`: `—`. TD-073 guardrails passed before branching: `git status --porcelain` empty, `git fetch origin --prune` succeeded, `main` matched `origin/main`, and `git branch -a --no-merged HEAD` was empty.
+- Progress: Completed — TD-062 steps 1–8 delivered, all acceptance criteria and gates passed, and independent review approved.
+- Changed paths:
+  - App: [root.tsx](../../../../apps/frontend/app/root.tsx) (`loader`, `Layout`, `ErrorBoundary`), [routes.ts](../../../../apps/frontend/app/routes.ts), [root-redirect.tsx](../../../../apps/frontend/app/routes/root-redirect.tsx), [language-layout.tsx](../../../../apps/frontend/app/routes/language-layout.tsx), [not-found.tsx](../../../../apps/frontend/app/routes/not-found.tsx), [home.tsx](../../../../apps/frontend/app/routes/home.tsx), [platform/i18n/](../../../../apps/frontend/app/platform/i18n/languages.ts) (`languages`, `i18n`, `locales`, `language-switch`, `raw-search`, type augmentation and specs).
+  - Tests and configuration: [language-routes.e2e-spec.ts](../../../../apps/frontend/test/language-routes.e2e-spec.ts), [test/browser/](../../../../apps/frontend/test/browser/fixtures.ts), [server.e2e-spec.ts](../../../../apps/frontend/test/server.e2e-spec.ts), [home.spec.tsx](../../../../apps/frontend/app/routes/home.spec.tsx), [playwright.config.ts](../../../../apps/frontend/playwright.config.ts), [package.json](../../../../apps/frontend/package.json), [tsconfig.node.json](../../../../apps/frontend/tsconfig.node.json), `pnpm-lock.yaml`, [.gitignore](../../../../.gitignore), [.prettierignore](../../../../.prettierignore).
+- Intended changes to T012 tests: `GET /` now redirects, so the server tests request `/ar` and expect the Arabic name; the Home test covers both languages. No assertion was removed.
+- Acceptance evidence:
+  - Every Example row on the built server → `language-routes.e2e-spec.ts`: `/` 302 to `/ar` without reading `Accept-Language`; `/ar` and `/en` 200; `/en/missing`, `/fr`, `/missing`, `/AR` and `/%65n` 404 in the stated language; missing asset plain 404; data requests keep their 404 without HTML.
+  - `lang`, `dir` and text correct before JavaScript and unchanged after → HTTP assertions on the first HTML; `first-load.spec.ts` compares the page without JavaScript with the hydrated page on `/ar`, `/en`, `/en/missing` and `/fr`.
+  - Switch keeps path and query both ways → HTTP `href` cases and `language-switch.spec.ts` (click, keyboard, Back, not-found pages, link `lang`/`hreflang`/`dir`, position by direction).
+  - Parallel requests never mix → each call of `createI18n` returns its own instance, checked by `i18n.spec.ts`. The HTTP test with 100 interleaved `/ar` and `/en` requests is only a regression guard: with one instance temporarily shared between requests it still passed, because the render is synchronous, while `i18n.spec.ts` failed. The file was restored.
+  - Missing or empty translation fails a test → `i18n.spec.ts` key and empty-text checks; `ar.ts` is also typed by `en.ts`.
+  - One documented command → `pnpm frontend:test:e2e` (README, setup record).
+- Development method: TD-062 approved order. TD-061 Red → Green:
+  - Step 1: 7 assertion failures against a skeleton → 60/60 unit.
+  - Step 2: 6 status failures (`/`, `/ar`, `/en`) → 30/30 HTTP. The 404 and asset rows already held and started Green.
+  - Step 3: 6 unit and 6 HTTP failures → 66/66 unit. The parallel-request test failed here only because the text did not exist yet, so this is not isolation evidence.
+  - Step 4: 6 `lang`/`dir` failures → 45/45 HTTP.
+  - Steps 5–6: Playwright added as test enablement. The four first-load tests started Green, because step 3 already creates the instance from the address. Sensitivity was checked by temporarily starting the browser in English: `/ar` and `/fr` failed with React error #418, then the file was restored. No `entry.client.tsx` was needed.
+  - Step 7: 7 unit and 9 browser failures → switch added. One browser test then failed on a real defect: the server rewrote `%20` as `+`. Three HTTP cases and four `rawSearch` cases failed first → root loader → Green.
+- Implementation decisions within the approved scope: the switch is a plain `<a>` with a full page load; `/` redirects to exactly `/ar`, without its query; a path without a valid prefix switches to `/en` plus that path. The 404, error and switch-label texts are provisional copy written during implementation, beyond the approved name and introduction.
+- Validation/reviews:
+  - Executed on Node `26.15.1`, pnpm `12.23.0`, 2026-12-30, all exit `0`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm format:check` (after formatting one test file), `pnpm frontend:typecheck`, `pnpm frontend:test` (8 files, 80 tests), `pnpm frontend:test:e2e` (52 HTTP, 13 browser; the added `/?x=1` redirect assertion started Green), `pnpm backend:typecheck`, `pnpm backend:test` (359), `pnpm backend:test:e2e` (234, with `postgres-test`).
+  - Development mode check: `/ar`, `/en`, `/en/missing` and `/fr` in headless Chromium showed no hydration warning or error other than the expected 404 message; screenshots showed Arabic from the right and English from the left.
+  - Independent review round 1: 2026-12-30T11:19:18Z to 2026-12-30T11:21:53Z, `claude-opus-5-6` with `high` reasoning effort, Anthropic (`claude` CLI `2.1.322`, session `b737cbfd-406d-4921-8487-6947f23e0f70`, tools limited to Read, Grep and Glob, cost `$1.69`; model and effort verified in its session record; working tree unchanged by the run). Reviewed the uncommitted changes against `main`. Outcome: `APPROVE`, no blocking findings. Non-blocking observations: (1) if the root loader does not run, for example a `POST` answering 405, the switch link falls back to the re-encoded query; no current page submits a form; (2) a visitor's own `_routes` parameter is dropped from the switch link, so "exact query" in the README is slightly too strong; (3) a missing static file outside `/assets`, such as `/robots.txt`, gets the Arabic HTML 404, as in T012, while TDR-022 reads more broadly; (4) `/ar.data` and `/en.data` have no success test; add one with client-side navigation; (5) 404 pages have no `<title>`, which T016 covers; (6) status lines in TDR-004, TDR-022 and the frontend architecture still say the application does not exist. The reviewer ran no commands, so gate and Red/Green results rest on the implementer's runs.
+- Documentation: updated [apps/frontend/README.md](../../../../apps/frontend/README.md), the root [README.md](../../../../README.md) and the [setup record](../../setup/frontend-scaffold.md). PRDs, TDRs and registers need no change: behavior matches TD-047 and TDR-022.
+- Blockers: None.
+- Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-30. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063. Nothing is committed or pushed.
