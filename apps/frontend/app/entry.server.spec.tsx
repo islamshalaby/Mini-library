@@ -1,8 +1,14 @@
 // @vitest-environment node
+import { ScrollArea } from '@base-ui/react/scroll-area';
 import { lazy, Suspense } from 'react';
-import type { EntryContext } from 'react-router';
+import {
+  type EntryContext,
+  RouterContextProvider,
+  Scripts,
+} from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as entryServer from './entry.server';
+import { cspNonceContext } from './platform/security/nonce';
 
 /** The least React Router context that renders `Page` as the only route. */
 function contextRendering(Page: () => React.ReactNode): EntryContext {
@@ -112,7 +118,7 @@ describe('entry.server safe error handling', () => {
       200,
       new Headers(),
       routerContext,
-      {} as never,
+      new RouterContextProvider(),
     )) as Response;
 
     const reader = response.body!.getReader();
@@ -167,11 +173,47 @@ describe('entry.server safe error handling', () => {
             </body>
           </html>
         )),
-        {} as never,
+        new RouterContextProvider(),
       ),
     ).rejects.toThrow(sentinel);
     // React Router reports it through `handleError`; nothing is logged here.
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('gives the nonce to scripts and to the style elements of Base UI', async () => {
+    const context = new RouterContextProvider();
+    context.set(cspNonceContext, 'TESTNONCE');
+
+    const response = (await entryServer.default(
+      new Request('http://127.0.0.1:5173/'),
+      200,
+      new Headers(),
+      contextRendering(() => (
+        <html>
+          <head />
+          <body>
+            <ScrollArea.Root>
+              <ScrollArea.Viewport>content</ScrollArea.Viewport>
+            </ScrollArea.Root>
+            <Scripts />
+          </body>
+        </html>
+      )),
+      context,
+    )) as Response;
+    const html = await response.text();
+
+    const elements = [...html.matchAll(/<(?:script|style)(?:\s[^>]*)?>/g)].map(
+      ([element]) => element,
+    );
+    // With its rules: React leaves them out when the two nonces differ.
+    expect(html).toMatch(/<style nonce="TESTNONCE"[^>]*>[^<]*scrollbar-width/);
+    expect(elements.some((element) => element.startsWith('<script'))).toBe(
+      true,
+    );
+    expect(
+      elements.filter((element) => !element.includes('nonce="TESTNONCE"')),
+    ).toEqual([]);
   });
 
   it('does not log routine 404 route error responses in handleError', () => {

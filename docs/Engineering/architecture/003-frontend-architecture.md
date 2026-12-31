@@ -33,10 +33,11 @@ Relative to `apps/frontend/`; these folders have not been created:
 | `app/features/circulation/` | Loans/fines/payments/returns |
 | `app/platform/http/` | Backend transport with server/browser separation |
 | `app/platform/i18n/` | Language/direction/translation integration |
+| `app/platform/security/` | What pages need for the content policy (TD-075), such as its nonce (T017) |
 | `app/platform/theme/` | CSS tokens, Tailwind CSS, global styling, SSR |
 | `app/shared/ui/` | Local customized shadcn/ui source and reusable presentation |
 | `app/shared/lib/` | Independent general helpers as needed |
-| `test/` | Shared test setup/fixtures, including pages that fail on purpose; `app/routes.ts` names them only for the separate `build-test/` output (T016) |
+| `test/` | Shared test setup/fixtures, including pages only checks use, such as ones that fail on purpose; `app/routes.ts` names them only for the separate `build-test/` output (T016, T017) |
 
 The `server/`, `.storybook/` and `design-review/` paths were approved on 2026-12-29 under TD-057/TD-074; the rest date from 2026-11-26. Code under `app/` does not import from `server/` or `design-review/`.
 

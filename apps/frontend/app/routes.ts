@@ -5,11 +5,14 @@ import {
   route,
 } from '@react-router/dev/routes';
 
-// Pages that fail on purpose, for the checks. Only `test/build-test-routes.ts`
-// sets this; the application build never holds them.
+// Pages for the checks only, such as ones that fail on purpose. Only
+// `test/build-test-routes.ts` sets this; the application build never holds them.
 const testRoutes =
   process.env.FRONTEND_TEST_ROUTES === '1'
-    ? [route('__test__/failure/:kind', '../test/routes/failure.tsx')]
+    ? [
+        route('__test__/failure/:kind', '../test/routes/failure.tsx'),
+        route('__test__/policy', '../test/routes/policy.tsx'),
+      ]
     : [];
 
 export default [

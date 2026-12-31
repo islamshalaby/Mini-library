@@ -1,11 +1,14 @@
 import { PassThrough } from 'node:stream';
 
 import type { EntryContext, RouterContextProvider } from 'react-router';
+import { CSPProvider } from '@base-ui/react/csp-provider';
 import { createReadableStreamFromReadable } from '@react-router/node';
 import { isRouteErrorResponse, ServerRouter } from 'react-router';
 import { isbot } from 'isbot';
 import type { RenderToPipeableStreamOptions } from 'react-dom/server';
 import { renderToPipeableStream } from 'react-dom/server';
+
+import { cspNonceContext } from './platform/security/nonce';
 
 export const streamTimeout = 5_000;
 
@@ -30,7 +33,11 @@ export default function handleRequest(
   routerContext: EntryContext,
   loadContext: RouterContextProvider,
 ) {
-  void loadContext;
+  // Marks every inline script and style of this page; none without a policy.
+  const nonce = loadContext.get(cspNonceContext) ?? undefined;
+  // Says what this is before the `HEAD` answer, so that it gets the headers of
+  // the page it stands for.
+  responseHeaders.set('Content-Type', 'text/html');
   // https://httpwg.org/specs/rfc9110.html#HEAD
   if (request.method.toUpperCase() === 'HEAD') {
     return new Response(null, {
@@ -59,8 +66,12 @@ export default function handleRequest(
     );
 
     const { pipe, abort } = renderToPipeableStream(
-      <ServerRouter context={routerContext} url={request.url} />,
+      <CSPProvider nonce={nonce}>
+        <ServerRouter context={routerContext} url={request.url} nonce={nonce} />
+      </CSPProvider>,
       {
+        // As an object: React gives a style element only a nonce named for it.
+        nonce: { script: nonce, style: nonce },
         [readyOption]() {
           // Nothing is sent yet, so React Router can still draw the localized
           // error page instead of the loading state left by the failed part.
@@ -82,8 +93,6 @@ export default function handleRequest(
             },
           });
           const stream = createReadableStreamFromReadable(body);
-
-          responseHeaders.set('Content-Type', 'text/html');
 
           pipe(body);
 

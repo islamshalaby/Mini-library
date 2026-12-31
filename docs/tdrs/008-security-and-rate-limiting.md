@@ -2,7 +2,7 @@
 
 Document: TDR-008.
 
-Last updated: 2026-12-29.
+Last updated: 2026-12-31.
 
 ## Approved Requirements
 
@@ -18,7 +18,7 @@ TD-029 is Approved as of 2026-12-01 (owner answer, 2026-12-01 conversation): use
 
 Configure CSP for scripts, component styles, and SSR. Disabling it wholesale to resolve integration trouble is not a default solution. Installing Helmet on an API does not automatically protect HTML served by the frontend.
 
-TD-075 (owner approval, 2026-12-29) settles the frontend side: fixed headers on every frontend response and a nonce-based Content-Security-Policy for HTML in the built application. [TDR-022](022-frontend-foundation-setup.md#response-security--td-075) holds the exact values, and [T017](../Engineering/Tasks/frontend/T017-response-security.md) will implement them. Not implemented yet.
+TD-075 (owner approval, 2026-12-29) settles the frontend side: fixed headers on every frontend response and a nonce-based Content-Security-Policy for HTML in the built application. [TDR-022](022-frontend-foundation-setup.md#response-security--td-075) holds the exact values, and [T017](../Engineering/Tasks/frontend/T017-response-security.md) implemented them on 2026-12-31; TDR-022 records the approved exception for the empty responses Node sends before the application.
 
 ## Approved CORS and Request-size Settings — TD-069
 

@@ -83,6 +83,7 @@ default-src 'none'; script-src 'self' 'nonce-N'; style-src-elem 'self' 'nonce-N'
 - If the real markup needs a looser policy, stop and ask the owner.
 - The development server sends every other header but no Content-Security-Policy. This is a scope choice.
 - `Strict-Transport-Security` belongs to deployment. A Content-Security-Policy limits injected code; it does not replace safe output or authorization.
+- Implemented by [T017](../Engineering/Tasks/frontend/T017-response-security.md) on 2026-12-31 with the values above, unchanged. The [setup record](../Engineering/setup/frontend-scaffold.md#response-security--t017) says where they are set and what they limit. Approved exception to "every response" (owner answer, 2026-12-31 conversation): the empty `400`, `408`, `431` and `417` responses that Node sends before the application carry none of these headers.
 
 ## Provisional Copy
 

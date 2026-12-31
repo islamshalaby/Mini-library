@@ -3,6 +3,7 @@
   "include": [
     "server/main.ts",
     "server/config.ts",
+    "server/security-headers.ts",
     "react-router.config.ts",
     "vite.config.ts",
     "vitest.config.ts",
@@ -11,7 +12,7 @@
     "server/**/*.spec.ts",
     "test/**/*.ts"
   ],
-  "exclude": ["test/setup.ts", "test/browser/stories"],
+  "exclude": ["test/setup.ts", "test/browser"],
   "compilerOptions": {
     "composite": true,
     "paths": {},

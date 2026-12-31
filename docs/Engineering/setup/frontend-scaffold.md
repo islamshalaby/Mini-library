@@ -232,3 +232,41 @@ React Router treats a request whose user agent is a robot, Node's own `fetch` in
 ### Verification
 
 `pnpm frontend:test:e2e` now builds `build-test/` too and serves it on a free port for the HTTP checks and on port `4321` for the browser checks in `test/browser/shell.spec.ts`. Screen reader announcements are not checked.
+
+## Response Security — T017
+
+Date: 2026-12-31. Task: [T017](../Tasks/frontend/T017-response-security.md). Rules: [TDR-022](../../tdrs/022-frontend-foundation-setup.md#response-security--td-075), which holds the header values and the policy.
+
+No package, setting or runtime version changed.
+
+### Where things are
+
+| Path under `apps/frontend/` | Holds |
+| --- | --- |
+| `server/security-headers.ts` | Every header and the policy. The first middleware of `server/main.ts`, so refusals and errors carry them too |
+| `app/platform/security/nonce.ts` | The React Router context that carries the nonce to the page renderer |
+| `server/app.ts` | Puts `res.locals.cspNonce` into that context |
+| `app/entry.server.tsx` | Gives the nonce to `ServerRouter`, to the React renderer for scripts and styles, and to Base UI's `CSPProvider` |
+| `app/entry.client.tsx` | New. React Router's default entry with a `CSPProvider`, which reads the nonce from the page's scripts |
+| `test/routes/policy.tsx` | A page with the dialog, in `build-test/` only |
+
+### Behavior
+
+- A response gets the headers of an HTML document when its `Content-Type` is `text/html` at the moment it is written. This covers every page, `HEAD`, error pages and the static middleware's directory redirect (`/assets` to `/assets/`), whose own policy is replaced.
+- The nonce is 16 random bytes, new for each request; only HTML responses name it.
+- The built server sends the policy. The development server sends the other headers, and its pages carry no nonce.
+- `HEAD` of a page now names `Content-Type: text/html`, as `GET` does.
+
+### Limits for later work
+
+- A `style` attribute in server-rendered HTML is blocked. Base UI's `ScrollArea` renders such attributes on the server; using it in server-rendered markup needs the owner first, or a change that draws it in the browser only.
+- React gives a `<style>` element only the nonce named for styles; `renderToPipeableStream` therefore receives `{ script, style }`.
+- Tests that wait in the page must pass a function to Playwright's `waitForFunction`; a string needs `eval`, which the policy forbids.
+- Node answers a request it cannot read (`400`, `431`), one that takes too long to arrive (`408`) or an unsupported `Expect` header (`417`) before the application sees it. Those empty responses carry none of the headers, which the owner accepted (2026-12-31 conversation).
+- Zod tries `new Function` unless its `jitless` setting is on, and the policy reports that attempt as a violation. Only `server/config.ts` imports Zod today; set it before a schema reaches the browser.
+- `img-src` and `font-src` allow only this server, so `data:` is blocked. Vite inlines an imported file under 4 KB as `data:` in the built application; no file is imported that way today.
+- No violation reporting address is configured.
+
+### Verification
+
+`test/security-headers.e2e-spec.ts` checks each kind of response of the built server, `server/main.spec.ts` the modes and the unexpected server error, and `test/browser/response-security.spec.ts` the pages, the injected script and the dialog in Chromium. The development server's headers are in `test/server.e2e-spec.ts`. Its reload after an edit was checked once with a temporary browser script, not by a retained test.

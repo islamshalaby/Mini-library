@@ -175,3 +175,60 @@ describe('startFrontendServer', () => {
     }
   });
 });
+
+describe('the security headers by mode', () => {
+  async function answer(
+    options: Parameters<typeof createFrontendExpressApp>[0],
+  ) {
+    const server = createServer(createFrontendExpressApp(options));
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    const { port } = server.address() as AddressInfo;
+    try {
+      return await fetch(`http://127.0.0.1:${port}/ar`);
+    } finally {
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  }
+
+  const page: NonNullable<
+    Parameters<typeof createFrontendExpressApp>[0]
+  >['requestHandler'] = (_req, res) => {
+    res.type('html').send(String(res.locals['cspNonce']));
+  };
+
+  it('gives the page handler the nonce its policy names', async () => {
+    const response = await answer({ requestHandler: page });
+    const nonce = await response.text();
+    expect(response.headers.get('content-security-policy')).toContain(
+      `'nonce-${nonce}'`,
+    );
+  });
+
+  it('leaves only the policy and the nonce off when told to', async () => {
+    const response = await answer({
+      requestHandler: page,
+      contentPolicy: false,
+    });
+    expect(response.headers.get('content-security-policy')).toBeNull();
+    expect(await response.text()).toBe('undefined');
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('keeps the headers on the answer to an unexpected server error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const response = await answer({
+      requestHandler: () => {
+        throw new Error('unexpected');
+      },
+    });
+    expect(response.status).toBe(500);
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(response.headers.get('cross-origin-resource-policy')).toBe(
+      'same-origin',
+    );
+    expect(response.headers.get('content-security-policy')).toBeNull();
+    vi.restoreAllMocks();
+  });
+});

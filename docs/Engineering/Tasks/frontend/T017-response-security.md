@@ -1,10 +1,12 @@
 # T017 — Protect frontend responses with security headers and a content policy
 
 Created: 2026-12-29
-Status: Ready
+Status: Completed
 Delivery: —
 Depends on: T016
 Blocked by: —
+Base branch: main
+Branch: feat/T017-response-security
 
 ## What
 
@@ -112,7 +114,75 @@ Storybook cannot prove this, because it does not go through the frontend server.
 | Strictness (Q1) | Images and fonts from our own server only; scripts from our own server or marked with the page's nonce; any loosening returns to the owner | owner answer, 2026-12-29 conversation; TD-075 |
 | Development | Policy off, other headers on | owner approval of the plan, 2026-12-29 conversation; TD-075 |
 | Order | Fixed headers, policy, browser proof | owner approval of the plan, 2026-12-29 conversation; TD-062 |
+| Node's own responses | The empty `400`, `408`, `431` and `417` that Node sends before the application stay without the headers | owner answer, 2026-12-31 conversation; TD-075 |
 
 ## Open Questions
 
 None — all planning decisions resolved.
+
+## Implementation Record
+
+- Updated: 2026-12-31.
+- Entry readiness: task file and index showed `Status: Ready`, `Delivery: —` at entry (`dc37d7f`), with no open question and prerequisite T016 `Completed` / `Merged` (PR #11, merge `6911949`).
+- Reviewer selection: 2026-12-31, before 12:42:35Z (the exact time of the answer was not captured), `claude-opus-5-6` with `high` reasoning effort, Anthropic (owner answer, 2026-12-31 conversation).
+- Git / Delivery: `Base branch`: `main` (`dc37d7f`); `Branch`: `feat/T017-response-security`; `Delivery`: `—`. The session started on the merged `feat/T016-application-shell-error-pages` with local `main` five commits behind. On the owner's answer (2026-12-31 conversation) `main` was fast-forwarded to `origin/main` and the branch created from it. `git status --porcelain` was empty, `git fetch origin --prune` succeeded and `git branch -a --no-merged HEAD` was empty.
+- History: the current behavior in What and Example, "planned checks, not executed results" in Verification, and the `Ready` statements above this record describe the state at planning and entry.
+- Progress: Completed — How steps 1–6 delivered, gates passed and independent review approved.
+- Changed paths, under `apps/frontend/`:
+  - New: [security-headers.ts](../../../../apps/frontend/server/security-headers.ts) (`securityHeaders`), [nonce.ts](../../../../apps/frontend/app/platform/security/nonce.ts) (`cspNonceContext`), [entry.client.tsx](../../../../apps/frontend/app/entry.client.tsx), [policy.tsx](../../../../apps/frontend/test/routes/policy.tsx) (test build only).
+  - Changed: [main.ts](../../../../apps/frontend/server/main.ts) (middleware first; `contentPolicy` option, off in development), [app.ts](../../../../apps/frontend/server/app.ts) (`getLoadContext`), [entry.server.tsx](../../../../apps/frontend/app/entry.server.tsx) (nonce to `ServerRouter`, renderer and `CSPProvider`; `Content-Type` set before the `HEAD` answer), [routes.ts](../../../../apps/frontend/app/routes.ts) (test-only route).
+  - Checks: [security-headers.e2e-spec.ts](../../../../apps/frontend/test/security-headers.e2e-spec.ts) (new), [response-security.spec.ts](../../../../apps/frontend/test/browser/response-security.spec.ts) (new), `server/main.spec.ts`, `app/entry.server.spec.tsx`, `test/server.e2e-spec.ts`, `test/shell-pages.e2e-spec.ts`, `test/browser/fixtures.ts`.
+  - Configuration: `tsconfig.browser.json` now type-checks all of `test/browser/` with DOM types, and `tsconfig.node.json` no longer does; `tsconfig.node.json` also lists the new server module. Comments only, after review: `playwright.config.ts`, `test/build-test-routes.ts`.
+- Response types (How step 1), each checked on the built server unless said otherwise:
+
+| Response | Status checked | Gets |
+| --- | --- | --- |
+| Page in each language; robot (whole page); `HEAD` | 200 | All headers and policy |
+| 404 page, inside and outside the language route | 404 | All headers and policy |
+| 500 page: failing loader, failing render, robot with a late failure; late failure as streamed | 500; 200 | All headers and policy |
+| Page that refuses a submission | 405 | All headers and policy |
+| Static directory redirect (`/assets`) | 301 | All headers and policy, replacing the middleware's own policy |
+| Redirect of `/`; redirect of an address with a line break | 302 | Three headers |
+| Data request: found, missing, failing loader; route manifest | 200, 404, 500, 204 | Three headers |
+| Submission to `/` or to a data address | 405 | Three headers |
+| Static file, unchanged static file | 200, 304 | Three headers |
+| Missing built file; `/assets/` | 404 | Three headers |
+| Malformed address; unknown method | 400; 405 | Three headers |
+| Failure outside React Router (a `Host` it cannot read) | 500 | Three headers |
+| Unexpected error thrown by the page handler (`main.spec.ts`, in process) | 500 | Three headers |
+
+  "Three headers" are the ones of every response. None carries `X-Powered-By`; non-HTML responses carry no HTML-only header.
+- Acceptance evidence:
+  - Headers on every response type, no `X-Powered-By` → the table above, `security-headers.e2e-spec.ts`. Exception: the responses Node sends before the application, under Limits.
+  - New nonce on every HTML response, matching its page → `the nonce` checks: exact policy, five responses with five nonces, every `<script>` and `<style>` marked, no `style` attribute.
+  - Every page in both languages without a violation → `response-security.spec.ts`: home and not-found before and after the switch, the three failure pages, the dialog page.
+  - Injected inline script does not run → `response-security.spec.ts` in `/ar` and `/en`, each with a control run without the policy where it does run.
+  - Policy matches TDR-022 → the expected string in `security-headers.e2e-spec.ts` is written from the table; no value was changed.
+  - Dialog opens, traps and returns focus → `response-security.spec.ts`, both languages.
+  - Development server: other headers, no policy, reloads on change → `server.e2e-spec.ts` for headers. The reload was checked once with a temporary browser script that edited `locales/en.ts` and restored it: the page updated after the edit and after the restore. No retained test covers the reload.
+- Development method (TD-061), approved TD-062 order:
+  - Fixed headers: 21 HTTP Red → Green. Two stayed Red after the module: `HEAD` named no `Content-Type` (fixed in `entry.server.tsx`), and the `304` check itself was wrong (`fetch` asked for a fresh copy), so the check was corrected.
+  - Policy and nonce: 18 HTTP Red → Green and 1 `main.spec.ts` Red → Green. The other two new `main.spec.ts` checks and the development assertions in `server.e2e-spec.ts` started Green. A default of `undefined` for the new context then broke 7 existing and new checks (`No value found for context`); the default is now `null`.
+  - Existing browser checks: 7 failed under the policy because `waitForHydration` passed a string that needs `eval`; the helper now passes a function.
+  - `entry.client.tsx` was written before any check of it, and the browser checks and the nonce check in `entry.server.spec.tsx` passed on their first run. Afterwards each nonce path was broken on purpose and restored: a plain renderer nonce, and no nonce on the browser's `CSPProvider`, were caught at once; no nonce on the server's `CSPProvider` was not, until the unit check also required the style's rules.
+  - Added coverage of already-delivered behavior, Green at first run: `POST /`, `POST /ar.data`, failing data request, robot late failure, `/assets/`, unreadable `Host`, injected script in `/en`.
+- Validation, Node `26.15.1`, pnpm `12.23.0`, 2026-12-31:
+  - Baseline before any change, all exit `0`: lint, format check, type check, `frontend:test` (220), `frontend:test:e2e` (99 HTTP and build, 77 browser).
+  - Delivered state, all exit `0`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm format:check`, `pnpm frontend:typecheck`, `pnpm frontend:test` (18 files, 229 tests), `pnpm frontend:test:e2e` (133 HTTP and build tests, 91 browser tests), `test/lint-rules.e2e-spec.ts` (79), `git diff --check`. Backend suites were not run: no backend file or dependency changed.
+- Documentation: updated the [setup record](../../setup/frontend-scaffold.md#response-security--t017), [frontend README](../../../../apps/frontend/README.md), [TDR-022](../../../tdrs/022-frontend-foundation-setup.md#response-security--td-075), [TDR-008](../../../tdrs/008-security-and-rate-limiting.md), SEC-19 in [TDR-014](../../../tdrs/014-owasp-security-coverage.md), the [technical register](../../../tdrs/decisions.md) (TD-075) and the [frontend architecture](../../architecture/003-frontend-architecture.md). The last gained an `app/platform/security/` row: the folder follows the `platform` rule for technical integrations (TD-049); no separate owner decision was taken for it. PRDs and their register need no change.
+- Limits:
+  - Node answers an unreadable request (`400`, `431`), one that takes too long to arrive (`408`) or an unsupported `Expect` (`417`) before the application; those empty responses carry none of the headers. `400`, `431` and `417` were checked with a temporary script against the built server; `408` comes from Node's documented request timeouts.
+  - Zod tries `new Function` unless `jitless` is set, which the policy would report. Only `server/config.ts` imports it today.
+  - Base UI `ScrollArea` rendered on the server emits `style` attributes, which the policy blocks. No application page uses it.
+  - `data:` images and fonts are blocked; Vite would inline an imported file under 4 KB. None exists today.
+- Blockers: None.
+- Independent review: 2026-12-31T12:58:31Z to 13:01:48Z, `claude-opus-5-6` with `high` reasoning effort, Anthropic (`claude` CLI, session `61f9e6ea-8f57-4e4c-a389-4ce8286bbcc1`, tools limited to Read, Grep and Glob; model and effort verified in its session record; working tree unchanged by the run). Reviewed the uncommitted changes against `main`, with every new file listed. Outcome: `APPROVE`, no blocking findings. It judged the headerless Node responses acceptable and asked that the owner be told.
+  - Corrected with this closing update, in documents and comments only: the stale SEC-19 wording and date in TDR-014, `408` in the limits, Zod in the limits, and descriptions of the test build. Lint, format check, type check and `git diff --check` then passed again.
+- Limits of the review: the reviewer ran no commands and saw no rendering, so gate results, Red/Green history, the reload check and browser enforcement rest on the implementer's runs.
+- Non-blocking observations:
+  - TD-075 says every response. The empty responses Node sends before the application are the exception recorded under Limits. The owner accepted it after completion (2026-12-31 conversation); the documents were updated, with no code change.
+  - In development only two of the fixed headers are asserted (`X-Frame-Options`, `X-Content-Type-Options`); the code is shared by both modes.
+  - The in-process check of an unexpected error does not assert the absence of `X-Powered-By` or of the HTML-only headers; the unreadable `Host` check does, through the same handler.
+  - The route manifest is checked only in its empty `204` form.
+  - Existing behavior: an unsatisfiable `Range` on a static file becomes a `500` instead of a `416`; it carries the three headers.
+- Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-31. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063. Nothing was committed or pushed.

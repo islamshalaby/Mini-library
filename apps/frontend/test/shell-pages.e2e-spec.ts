@@ -384,7 +384,12 @@ describe('the failing test pages', () => {
     const testBuild = await builtText('build-test');
     const applicationBuild = await builtText('build');
 
-    for (const part of ['__test__', SENTINEL, 'waiting for the late part']) {
+    for (const part of [
+      '__test__',
+      SENTINEL,
+      'waiting for the late part',
+      'Check the policy',
+    ]) {
       // Present in the test build, so its absence below means something.
       expect(testBuild).toContain(part);
       expect(applicationBuild).not.toContain(part);

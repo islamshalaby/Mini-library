@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["test/browser/fixtures.ts", "test/browser/stories/**/*.ts"],
+  "include": ["test/browser/**/*.ts"],
   "compilerOptions": {
     "composite": true,
     "paths": {},

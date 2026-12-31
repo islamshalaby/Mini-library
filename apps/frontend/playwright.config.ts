@@ -4,7 +4,7 @@ const port = 4319;
 const baseURL = `http://127.0.0.1:${port}`;
 const storiesPort = 4320;
 const storiesURL = `http://127.0.0.1:${storiesPort}`;
-/** The second build, with the pages that fail on purpose. */
+/** The second build, with the pages that only checks use. */
 const failuresPort = 4321;
 
 /**
