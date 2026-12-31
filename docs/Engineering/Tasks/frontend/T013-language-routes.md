@@ -2,9 +2,10 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: —
+Delivery: PR Open
 Base branch: main
 Branch: feat/T013-language-routes
+PR: #8 (https://github.com/islamshalaby/Mini-library/pull/8)
 Depends on: T012
 Blocked by: —
 
@@ -168,4 +169,4 @@ None — all planning decisions resolved.
   - Independent review round 1: 2026-12-30T11:19:18Z to 2026-12-30T11:21:53Z, `claude-opus-5-6` with `high` reasoning effort, Anthropic (`claude` CLI `2.1.322`, session `b737cbfd-406d-4921-8487-6947f23e0f70`, tools limited to Read, Grep and Glob, cost `$1.69`; model and effort verified in its session record; working tree unchanged by the run). Reviewed the uncommitted changes against `main`. Outcome: `APPROVE`, no blocking findings. Non-blocking observations: (1) if the root loader does not run, for example a `POST` answering 405, the switch link falls back to the re-encoded query; no current page submits a form; (2) a visitor's own `_routes` parameter is dropped from the switch link, so "exact query" in the README is slightly too strong; (3) a missing static file outside `/assets`, such as `/robots.txt`, gets the Arabic HTML 404, as in T012, while TDR-022 reads more broadly; (4) `/ar.data` and `/en.data` have no success test; add one with client-side navigation; (5) 404 pages have no `<title>`, which T016 covers; (6) status lines in TDR-004, TDR-022 and the frontend architecture still say the application does not exist. The reviewer ran no commands, so gate and Red/Green results rest on the implementer's runs.
 - Documentation: updated [apps/frontend/README.md](../../../../apps/frontend/README.md), the root [README.md](../../../../README.md) and the [setup record](../../setup/frontend-scaffold.md). PRDs, TDRs and registers need no change: behavior matches TD-047 and TDR-022.
 - Blockers: None.
-- Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-30. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063. Nothing is committed or pushed.
+- Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-30. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063. Submitted on 2026-12-31 at the owner's request: work commit `6b00617` was pushed and [PR #8](https://github.com/islamshalaby/Mini-library/pull/8) targets `main`. `Delivery` is now `PR Open`; the `—` above records the value during implementation.

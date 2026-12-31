@@ -38,7 +38,7 @@ Backend foundation planning was approved on 2026-11-29. The plans below do not m
 | T010 | [backend/Bootstrap stage composition](backend/T010-bootstrap-stage-composition.md) | Completed | Merged | After T004 and before T005, compose main.ts bootstrap from cohesive platform/bootstrap stage functions and a safe runner. |
 | T011 | [backend/Node runtime upgrade](backend/T011-node-runtime-upgrade.md) | Completed | Merged | Move the shared pin from Node 26.13.1 to the latest stable release with its security fixes. |
 | T012 | [frontend/Workspace and server](frontend/T012-frontend-scaffold.md) | Completed | Merged | After T011, generate a tested React Router app that serves complete HTML from its own small server. |
-| T013 | [frontend/Language routes](frontend/T013-language-routes.md) | Completed | — | After T012, serve Arabic and English with the right direction, redirect and 404 pages. |
+| T013 | [frontend/Language routes](frontend/T013-language-routes.md) | Completed | PR Open | After T012, serve Arabic and English with the right direction, redirect and 404 pages. |
 | T014 | [frontend/Design tokens and components](frontend/T014-design-tokens-components.md) | Blocked | — | After T013, turn the design documents into shared tokens and six accessible components. |
 | T015 | [frontend/Storybook design review](frontend/T015-storybook-design-review.md) | Blocked | — | After T014, show the components in Storybook and settle the visual values with the owner. |
 | T016 | [frontend/Site frame and error pages](frontend/T016-application-shell-error-pages.md) | Blocked | — | After T015, add the shared frame, home page and safe localized error pages. |
