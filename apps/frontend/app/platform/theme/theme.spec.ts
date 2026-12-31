@@ -30,6 +30,8 @@ const documentedTokens = {
   'popover-foreground': '#171717',
   primary: '#000000',
   'primary-foreground': '#ffffff',
+  'primary-hover': '#171717',
+  'primary-pressed': '#171717',
   secondary: '#f5f5f5',
   'secondary-foreground': '#171717',
   muted: '#f5f5f5',
@@ -57,11 +59,46 @@ const documentedTokens = {
   'page-gutter': '16px',
   'page-gutter-wide': '24px',
   'motion-duration': '120ms',
-  'font-ui': 'Arial, Tahoma, sans-serif',
+  separator: '#d4d4d4',
+  'stroke-double': '6px',
+  'secondary-text-size': '0.875rem',
+  'font-ui':
+    "system-ui, -apple-system, 'Segoe UI', 'Noto Sans Arabic', Tahoma, Arial, sans-serif",
   'line-height-body': '1.6',
   'shadow-x': '4px',
   'shadow-brutal-value': 'var(--shadow-x) 4px 0 0 #000000',
   'shadow-pressed-value': '0 0 0 0 #000000',
+  'shadow-halo-value':
+    '0 0 0 2px var(--background), var(--shadow-x) 4px 0 2px #000000',
+  'shadow-elevated-value': 'calc(var(--shadow-x) * 2) 8px 0 0 #000000',
+};
+
+/** What a black section of a light page redefines. */
+const invertedTokens = {
+  background: '#000000',
+  foreground: '#ffffff',
+  card: '#000000',
+  'card-foreground': '#ffffff',
+  primary: '#ffffff',
+  'primary-foreground': '#000000',
+  'primary-hover': '#e5e5e5',
+  'primary-pressed': '#a3a3a3',
+  secondary: '#262626',
+  'secondary-foreground': '#ffffff',
+  muted: '#262626',
+  'muted-foreground': '#a3a3a3',
+  accent: '#262626',
+  'accent-foreground': '#ffffff',
+  destructive: '#ffffff',
+  'destructive-foreground': '#000000',
+  border: '#ffffff',
+  input: '#ffffff',
+  ring: '#ffffff',
+  'focus-gap': '#000000',
+  'disabled-background': '#262626',
+  'disabled-foreground': '#a3a3a3',
+  separator: '#525252',
+  'shadow-halo-value': '0 0 0 0 transparent',
 };
 
 describe('theme tokens', () => {
@@ -76,10 +113,15 @@ describe('theme tokens', () => {
     expect(theme).not.toMatch(/:dir\([^)]*\)\s*\{/);
   });
 
-  it('gives Arabic text its taller line height', () => {
+  it('gives Arabic text a taller line and larger secondary text', () => {
     expect(declarationsOf(':root:lang(ar)')).toEqual({
       'line-height-body': '1.75',
+      'secondary-text-size': '0.9375rem',
     });
+  });
+
+  it('inverts the tokens inside a black section', () => {
+    expect(declarationsOf("[data-surface='inverted']")).toEqual(invertedTokens);
   });
 
   it('removes the default palette and names every color token', () => {

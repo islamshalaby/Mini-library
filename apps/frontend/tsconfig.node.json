@@ -11,7 +11,7 @@
     "server/**/*.spec.ts",
     "test/**/*.ts"
   ],
-  "exclude": ["test/setup.ts"],
+  "exclude": ["test/setup.ts", "test/browser/stories"],
   "compilerOptions": {
     "composite": true,
     "paths": {},

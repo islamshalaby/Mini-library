@@ -51,7 +51,11 @@ export function Field({
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="flex items-start gap-2 text-sm font-bold">
+        <p
+          id={errorId}
+          data-slot="field-error"
+          className="flex items-start gap-2 border-s-4 border-border ps-2 text-sm font-bold"
+        >
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>{error}</span>
         </p>

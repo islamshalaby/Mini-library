@@ -6,7 +6,9 @@
     "app/**/.server/**/*",
     "app/**/.client/**/*",
     "server/app.ts",
-    "test/setup.ts"
+    "test/setup.ts",
+    ".storybook/**/*",
+    "design-review/**/*"
   ],
   "exclude": ["server/main.ts", "server/config.ts", "server/**/*.spec.ts"],
   "compilerOptions": {

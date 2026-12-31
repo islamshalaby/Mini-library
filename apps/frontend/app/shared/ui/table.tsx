@@ -30,7 +30,7 @@ function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
   return (
     <thead
       data-slot="table-header"
-      className={cn('border-b-(length:--stroke-control)', className)}
+      className={cn('border-b-(length:--stroke-control) bg-muted', className)}
       {...props}
     />
   );
@@ -53,7 +53,7 @@ function TableRow({ className, ...props }: ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'border-b-(length:--stroke-separator) border-border',
+        'border-b-(length:--stroke-separator) border-separator',
         className,
       )}
       {...props}

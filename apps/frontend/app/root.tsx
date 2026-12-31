@@ -16,7 +16,7 @@ import { createI18n } from './platform/i18n/i18n';
 import { LanguageSwitch } from './platform/i18n/language-switch';
 import { rawSearch } from './platform/i18n/raw-search';
 import { directionOf, languageFromPath } from './platform/i18n/languages';
-import './platform/theme/app.css';
+import './platform/theme/application.css';
 
 /** Hands the query to the language switch before React Router re-encodes it. */
 export function loader({ request }: Route.LoaderArgs) {

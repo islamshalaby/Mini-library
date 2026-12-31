@@ -16,19 +16,26 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'border-primary bg-primary text-primary-foreground shadow-brutal enabled:not-aria-disabled:hover:bg-foreground enabled:not-aria-disabled:active:shadow-pressed',
+          'border-primary bg-primary text-primary-foreground shadow-halo enabled:not-aria-disabled:hover:bg-primary-hover enabled:not-aria-disabled:active:bg-primary-pressed enabled:not-aria-disabled:active:shadow-pressed',
         secondary:
           'border-border bg-background text-foreground shadow-brutal enabled:not-aria-disabled:hover:bg-accent enabled:not-aria-disabled:active:shadow-pressed',
+        // At rest it takes the text color of its surface, so it can be read on
+        // black too; its own light surfaces bring the dark text back.
         quiet:
-          'border-transparent bg-transparent text-foreground underline-offset-4 enabled:not-aria-disabled:hover:bg-accent enabled:not-aria-disabled:hover:underline enabled:not-aria-disabled:active:bg-secondary',
+          'border-transparent bg-transparent text-inherit underline-offset-4 enabled:not-aria-disabled:hover:bg-accent enabled:not-aria-disabled:hover:text-foreground enabled:not-aria-disabled:hover:underline enabled:not-aria-disabled:active:bg-secondary enabled:not-aria-disabled:active:text-foreground',
         destructive:
-          'border-(length:--stroke-display) border-double border-destructive bg-background text-foreground enabled:not-aria-disabled:hover:bg-accent enabled:not-aria-disabled:active:bg-secondary',
+          'border-(length:--stroke-double) border-double border-destructive bg-background text-foreground enabled:not-aria-disabled:hover:bg-accent enabled:not-aria-disabled:active:bg-secondary',
       },
       size: {
         default: 'min-h-(--control-min-height) px-4 py-2',
         lg: 'min-h-(--control-large-height) px-6 py-3',
       },
     },
+    // The heavier frame takes its width from the padding, not from the size.
+    compoundVariants: [
+      { variant: 'destructive', size: 'default', className: 'px-3 py-1' },
+      { variant: 'destructive', size: 'lg', className: 'px-5 py-2' },
+    ],
     defaultVariants: { variant: 'primary', size: 'default' },
   },
 );

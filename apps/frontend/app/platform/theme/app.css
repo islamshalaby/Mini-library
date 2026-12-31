@@ -1,7 +1,7 @@
 /*
  * The single source of the look. Values come from
- * docs/Engineering/design-system/002-design-tokens.md and are still initial:
- * the owner settles them in T015.
+ * docs/Engineering/design-system/002-design-tokens.md, where the owner's review
+ * of T015 is recorded.
  */
 @import 'tailwindcss';
 
@@ -23,6 +23,8 @@
   --popover-foreground: #171717;
   --primary: #000000;
   --primary-foreground: #ffffff;
+  --primary-hover: #171717;
+  --primary-pressed: #171717;
   --secondary: #f5f5f5;
   --secondary-foreground: #171717;
   --muted: #f5f5f5;
@@ -37,11 +39,14 @@
   --focus-gap: #ffffff;
   --disabled-background: #e5e5e5;
   --disabled-foreground: #525252;
+  --separator: #d4d4d4;
 
   --radius: 0px;
   --stroke-control: 2px;
   --stroke-display: 3px;
   --stroke-separator: 1px;
+  /* A double frame: two lines and the gap between them, a third each. */
+  --stroke-double: 6px;
   --focus-gap-width: 2px;
   --focus-frame-width: 3px;
   --control-min-height: 44px;
@@ -52,12 +57,20 @@
   --page-gutter-wide: 24px;
   --motion-duration: 120ms;
 
-  --font-ui: Arial, Tahoma, sans-serif;
+  --secondary-text-size: 0.875rem;
+
+  --font-ui:
+    system-ui, -apple-system, 'Segoe UI', 'Noto Sans Arabic', Tahoma, Arial,
+    sans-serif;
   --line-height-body: 1.6;
 
   --shadow-x: 4px;
   --shadow-brutal-value: var(--shadow-x) 4px 0 0 #000000;
   --shadow-pressed-value: 0 0 0 0 #000000;
+  /* The same shadow held off a black control by a light gap. */
+  --shadow-halo-value:
+    0 0 0 2px var(--background), var(--shadow-x) 4px 0 2px #000000;
+  --shadow-elevated-value: calc(var(--shadow-x) * 2) 8px 0 0 #000000;
 }
 
 /* The hard shadow falls away from the reading start. */
@@ -67,6 +80,38 @@
 
 :root:lang(ar) {
   --line-height-body: 1.75;
+  --secondary-text-size: 0.9375rem;
+}
+
+/*
+ * A black section of a light page, not a dark theme: everything inside, the
+ * focus frame included, is drawn the other way around.
+ */
+[data-surface='inverted'] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #000000;
+  --card-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --primary-hover: #e5e5e5;
+  --primary-pressed: #a3a3a3;
+  --secondary: #262626;
+  --secondary-foreground: #ffffff;
+  --muted: #262626;
+  --muted-foreground: #a3a3a3;
+  --accent: #262626;
+  --accent-foreground: #ffffff;
+  --destructive: #ffffff;
+  --destructive-foreground: #000000;
+  --border: #ffffff;
+  --input: #ffffff;
+  --ring: #ffffff;
+  --focus-gap: #000000;
+  --disabled-background: #262626;
+  --disabled-foreground: #a3a3a3;
+  --separator: #525252;
+  --shadow-halo-value: 0 0 0 0 transparent;
 }
 
 @theme inline {
@@ -78,6 +123,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -92,15 +139,19 @@
   --color-focus-gap: var(--focus-gap);
   --color-disabled-background: var(--disabled-background);
   --color-disabled-foreground: var(--disabled-foreground);
+  --color-separator: var(--separator);
   --radius-sm: var(--radius);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
   --radius-xl: var(--radius);
   --font-sans: var(--font-ui);
+  --text-sm: var(--secondary-text-size);
   --text-sm--line-height: var(--line-height-body);
   --text-base--line-height: var(--line-height-body);
   --shadow-brutal: var(--shadow-brutal-value);
   --shadow-pressed: var(--shadow-pressed-value);
+  --shadow-halo: var(--shadow-halo-value);
+  --shadow-elevated: var(--shadow-elevated-value);
   --container-page: var(--page-max-width);
 }
 
@@ -128,6 +179,11 @@
 
   body {
     @apply bg-background text-foreground font-sans;
+  }
+
+  /* Redefining the tokens is not enough: the section has to be painted. */
+  [data-surface='inverted'] {
+    @apply bg-background text-foreground;
   }
 
   :focus-visible {

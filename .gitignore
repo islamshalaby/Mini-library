@@ -3,6 +3,7 @@ dist/
 coverage/
 /apps/frontend/.react-router/
 /apps/frontend/build/
+/apps/frontend/storybook-static/
 /apps/frontend/test-results/
 /apps/frontend/playwright-report/
 .env

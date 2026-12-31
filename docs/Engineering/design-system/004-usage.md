@@ -21,7 +21,7 @@ No CSS/React components in packages/contracts; it contains transport contracts. 
 ## Setup
 
 1. Verify latest stable versions/compatibility under the [version policy](../../tdrs/019-dependency-version-policy.md); record findings before installation.
-2. Integrate Tailwind CSS through official compatible React Router/build-tool instructions. Initial token examples use modern CSS-first syntax.
+2. Integrate Tailwind CSS through official compatible React Router/build-tool instructions. The theme uses modern CSS-first syntax.
 3. Configure aliases, shadcn/ui output to app/shared/ui, and actual CSS path; do not generate a parallel architecture.
 4. Use Base UI as the primitive base (owner answer, 2026-12-29), with the `base-nova` style, neutral base color and CSS variables. These cannot be changed after initialization. Do not mix in Radix components.
 5. Configure bidirectional/semantic-token support. React Router SSR does not imply RSC; do not copy another framework's setup blindly.

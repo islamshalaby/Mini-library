@@ -9,6 +9,7 @@ export default [
       '**/node_modules/**',
       'apps/backend/coverage/**',
       'apps/frontend/build/**',
+      'apps/frontend/storybook-static/**',
       'apps/frontend/.react-router/**',
       '**/*.tsbuildinfo',
       // TD-065: generated `prisma contract emit` output is the only exempt source.
