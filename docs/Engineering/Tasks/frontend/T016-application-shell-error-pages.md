@@ -2,11 +2,12 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: —
+Delivery: PR Open
 Depends on: T015
 Blocked by: —
 Base branch: main
 Branch: feat/T016-application-shell-error-pages
+PR: #11 (https://github.com/islamshalaby/Mini-library/pull/11)
 
 ## What
 
@@ -196,3 +197,4 @@ None — all planning decisions resolved.
   - Screen reader announcements were not checked. Browser checks run in Chromium only.
 - Blockers: None.
 - Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-31. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063. Nothing was committed or pushed.
+- Submission: 2026-12-31, owner request. Draft [PR #11](https://github.com/islamshalaby/Mini-library/pull/11) from `feat/T016-application-shell-error-pages` to `main`, work commit `ee1f92e`, plus the index note correction `8d82585`; `Delivery: PR Open`.
