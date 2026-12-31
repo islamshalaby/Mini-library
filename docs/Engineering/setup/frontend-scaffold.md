@@ -146,3 +146,44 @@ Removed from what `init` added: `@fontsource-variable/geist` (system fonts only)
 - Vitest empties CSS by default. The components project processes `app/platform/theme/` so that `theme.spec.ts` can compare the file with the values copied from the token document and scan authored sources for colors, dark mode, remote fonts, rounded corners and physical sides.
 - No Base UI `DirectionProvider` was added: none of these six components moves with the arrow keys.
 - Verification results are in the [task record](../Tasks/frontend/T014-design-tokens-components.md#implementation-record).
+
+## Design Review — T015
+
+Date: 2026-12-31. Task: [T015](../Tasks/frontend/T015-storybook-design-review.md). Rules: [TDR-022](../../tdrs/022-frontend-foundation-setup.md#components-and-design-review).
+
+### Commands
+
+```bash
+pnpm --filter frontend add -D -E storybook@11.1.2 @storybook/react-vite@11.1.2
+pnpm frontend:storybook        # http://127.0.0.1:6006
+pnpm frontend:storybook:build  # apps/frontend/storybook-static/
+```
+
+`storybook init` was not used: it adds add-ons and example stories that the task excludes.
+
+### Packages added
+
+Verified against the npm registry on 2026-12-31, under [TD-058](../../tdrs/019-dependency-version-policy.md). Both are development dependencies.
+
+| Package | Version | Compatibility | Purpose | Note |
+| --- | --- | --- | --- | --- |
+| [`storybook`](https://www.npmjs.com/package/storybook) | `11.1.2` | `@types/react` 18 or 19, Prettier 2 or 3 | Runs and builds the stories | Latest stable |
+| [`@storybook/react-vite`](https://www.npmjs.com/package/@storybook/react-vite) | `11.1.2` | React 18–19, Vite 6–8, TypeScript 5–7 | React and Vite support for Storybook | Latest stable; its optional documentation generators are not installed |
+
+`pnpm-workspace.yaml` is unchanged; `esbuild` install scripts stay disallowed.
+
+### Settings
+
+- [`.storybook/main.ts`](../../../apps/frontend/.storybook/main.ts) points at its own [`vite.config.ts`](../../../apps/frontend/.storybook/vite.config.ts) with Tailwind CSS and the `~/*` alias only. Telemetry, crash reports, "what's new" notices, the onboarding list and the controls, actions and interactions panels are off; both commands also pass `--disable-telemetry`.
+- The language toolbar sets `lang` and `dir` on the preview's `<html>`, from the application's language list.
+- Tailwind CSS scans every file of the project for class names. The application therefore loads [`application.css`](../../../apps/frontend/app/platform/theme/application.css), which imports the theme and excludes stories, component specs, `design-review/` and `test/`. Storybook loads `app.css` itself, because a later `@source` does not bring back an excluded path.
+- `.storybook/storybook.lock` is written by the Storybook commands, which ask for it to be committed.
+- `tsconfig.vite.json` now covers `.storybook/` and `design-review/`; the new `tsconfig.browser.json` covers the story checks, which need DOM types.
+
+### Verification
+
+`pnpm frontend:test:e2e` now builds the stories too. It also runs [`design-review-build.e2e-spec.ts`](../../../apps/frontend/test/design-review-build.e2e-spec.ts), which checks that the application build holds nothing from the review, and the checks in `test/browser/stories/`, served by `vite preview` on port `4320`.
+
+- 200% page zoom is emulated by a 640×360 viewport, half of 1280×720. Text enlargement is checked separately with a 200% root font size.
+- Forced colors and reduced motion are emulated by the browser; no real high-contrast system was used.
+- Screen reader announcements are not checked by any of these.

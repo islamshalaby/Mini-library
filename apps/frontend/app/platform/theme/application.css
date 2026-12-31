@@ -1,0 +1,11 @@
+/*
+ * The stylesheet the application loads: the theme, without the class names of
+ * stories, review examples and tests. Storybook loads the theme file itself,
+ * because an exclusion here would hide those classes from it too.
+ */
+@import './app.css';
+
+@source not '../../**/*.stories.tsx';
+@source not '../../**/*.spec.{ts,tsx}';
+@source not '../../../design-review';
+@source not '../../../test';

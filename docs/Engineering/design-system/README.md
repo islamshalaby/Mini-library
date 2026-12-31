@@ -2,7 +2,7 @@
 
 Established: 2026-11-27.
 
-Status: Owner-approved direction/colors/tools under TD-056/TD-057. Usage/components/tokens form an initial specification; detailed values need review in real examples before broad adoption. [T014](../Tasks/frontend/T014-design-tokens-components.md) implemented the tokens and the first six components on 2026-12-31; the owner's review is T015.
+Status: Owner-approved direction/colors/tools under TD-056/TD-057. [T014](../Tasks/frontend/T014-design-tokens-components.md) implemented the tokens and the first six components, and the owner approved their [values](002-design-tokens.md#approval-2026-12-31) in [T015](../Tasks/frontend/T015-storybook-design-review.md) on 2026-12-31. Usage and the components not built yet remain a specification.
 
 ## Approved Direction
 
@@ -39,7 +39,7 @@ Prepared by the primary agent with Astra 6 review and official-source checks on 
 
 Start with light surfaces plus black/inverted sections or buttons. This does not add a separate dark theme. No automatic table engine, chart library, paid font, or remote font service.
 
-First visual review covers a button, invalid field, book card, alert, and loan table in both languages. The owner chose Storybook for this review on 2026-12-29. [T015](../Tasks/frontend/T015-storybook-design-review.md) plans it, and the owner's decision there turns the initial token values into approved ones. Nothing is installed yet.
+First visual review covered a button, invalid field, book card, alert, and loan table in both languages, in Storybook (owner answer, 2026-12-29). [T015](../Tasks/frontend/T015-storybook-design-review.md) records it; the owner approved the changed values on 2026-12-31. `pnpm frontend:storybook` shows the stories.
 
 ## Related References
 

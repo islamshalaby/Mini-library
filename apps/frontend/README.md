@@ -19,7 +19,9 @@ pnpm --filter frontend exec playwright install --only-shell chromium
 | `pnpm frontend:start` | Start the built server (`node server/main.ts --mode production`) |
 | `pnpm frontend:typecheck` | Run `react-router typegen` and `tsc -b` across Node, Vite, and test files |
 | `pnpm frontend:test` | Run Vitest unit/component tests (`jsdom` for `app/`, `node` for `server/`) |
-| `pnpm frontend:test:e2e` | Build, then run the HTTP E2E tests against the real built and dev servers, then the Playwright browser tests against the built server (port `4319` must be free) |
+| `pnpm frontend:storybook` | Start Storybook on `http://127.0.0.1:6006` to look at the components, in Arabic or English |
+| `pnpm frontend:storybook:build` | Build the stories into `apps/frontend/storybook-static/` |
+| `pnpm frontend:test:e2e` | Build the application and the stories, then run the HTTP E2E tests against the real built and dev servers, then the Playwright browser tests against the built server and the built stories (ports `4319` and `4320` must be free) |
 
 ## Runtime settings
 
@@ -46,7 +48,8 @@ Invalid settings, conflicting `NODE_ENV`, or an occupied port stop startup with 
 
 ## Design system
 
-- Tokens and global styles: `app/platform/theme/app.css`. Components take every color and size from there.
+- Tokens and global styles: `app/platform/theme/app.css`. Components take every color and size from there. The application loads it through `application.css`, which keeps the class names of stories, examples and tests out of the production stylesheet.
+- Stories sit beside each component; example compositions with synthetic data are in `design-review/`, which the application never imports.
 - Components: `app/shared/ui/`. The [component catalog](../../docs/Engineering/design-system/003-components.md#implemented--t014) lists what exists.
 - A new shadcn/ui component is added from `apps/frontend` with `pnpm dlx shadcn@4.24.1 add <name>`. Review the source and any new package, and answer no if it asks to overwrite an existing component.
 

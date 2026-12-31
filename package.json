@@ -16,6 +16,8 @@
     "frontend:dev": "pnpm --filter frontend frontend:dev",
     "frontend:build": "pnpm --filter frontend frontend:build",
     "frontend:start": "pnpm --filter frontend frontend:start",
+    "frontend:storybook": "pnpm --filter frontend frontend:storybook",
+    "frontend:storybook:build": "pnpm --filter frontend frontend:storybook:build",
     "frontend:typecheck": "pnpm --filter frontend frontend:typecheck",
     "frontend:test": "pnpm --filter frontend frontend:test",
     "frontend:test:e2e": "pnpm --filter frontend frontend:test:e2e",

@@ -35,7 +35,8 @@ function Alert({
       role={variant === 'error' ? 'alert' : 'status'}
       className={cn(
         'flex w-full items-start gap-3 border-(length:--stroke-control) border-border bg-card p-4 text-start text-base text-card-foreground',
-        variant === 'error' && 'border-(length:--stroke-display) border-double',
+        variant === 'error' &&
+          'border-(length:--stroke-double) border-double p-3',
         className,
       )}
       {...props}

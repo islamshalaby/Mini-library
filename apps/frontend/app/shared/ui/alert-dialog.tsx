@@ -38,7 +38,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"
         className={cn(
-          'fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-md flex-col gap-6 overflow-y-auto border-(length:--stroke-display) border-border bg-popover p-6 text-popover-foreground shadow-brutal',
+          'fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-md flex-col gap-6 overflow-y-auto border-(length:--stroke-display) border-border bg-popover p-6 text-popover-foreground shadow-elevated',
           className,
         )}
         {...props}
@@ -94,7 +94,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn('text-base text-muted-foreground', className)}
+      className={cn('text-base text-popover-foreground', className)}
       {...props}
     />
   );
