@@ -35,12 +35,12 @@ describe('built frontend server', () => {
 
   it('serves a plain SSR page without demo content and loads referenced assets', async () => {
     const { baseUrl, server } = await startBuiltServer();
-    const response = await fetch(`${baseUrl}/`);
+    const response = await fetch(`${baseUrl}/ar`);
     expect(response.status).toBe(200);
     expect(response.headers.get('x-powered-by')).toBeNull();
     const html = await response.text();
 
-    expect(html).toContain('Mini-library');
+    expect(html).toContain('المكتبة الصغيرة');
     expect(html).not.toContain('React Router Docs');
     expect(html).not.toContain('Join Discord');
     expect(html).not.toContain("What's next?");
@@ -62,7 +62,7 @@ describe('built frontend server', () => {
 
   it('contains no remote font addresses or dark-mode styles in HTML or CSS', async () => {
     const { baseUrl } = await startBuiltServer();
-    const response = await fetch(`${baseUrl}/`);
+    const response = await fetch(`${baseUrl}/ar`);
     const html = await response.text();
 
     expect(html).not.toMatch(/fonts\.googleapis\.com/i);
@@ -109,7 +109,7 @@ describe('built frontend server', () => {
     const headerMarker = 'E2E_HEADER_SECRET_92b';
     const { baseUrl, server } = await startBuiltServer();
 
-    const ok = await fetch(`${baseUrl}/?token=${queryMarker}`, {
+    const ok = await fetch(`${baseUrl}/ar?token=${queryMarker}`, {
       headers: { 'x-test-secret': headerMarker },
     });
     expect(ok.status).toBe(200);
@@ -157,7 +157,7 @@ describe('built frontend server', () => {
 
     // Read the real manifest version from the built HTML so React Router would
     // reach decodePath if the guard were bypassed (version=test returns 204 early).
-    const homeResponse = await fetch(`${baseUrl}/`);
+    const homeResponse = await fetch(`${baseUrl}/ar`);
     const html = await homeResponse.text();
     const versionMatch = html.match(/manifest-([a-zA-Z0-9_-]+)\.js/);
     expect(versionMatch).not.toBeNull();
@@ -281,10 +281,10 @@ describe('built frontend server', () => {
       'development',
     ]);
     await waitForServer(baseUrl, server.child, 15000);
-    const response = await fetch(`${baseUrl}/`);
+    const response = await fetch(`${baseUrl}/ar`);
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain('Mini-library');
+    expect(html).toContain('المكتبة الصغيرة');
     expect(html).not.toMatch(/fonts\.googleapis\.com/i);
     expect(html).not.toMatch(/dark:/i);
 
