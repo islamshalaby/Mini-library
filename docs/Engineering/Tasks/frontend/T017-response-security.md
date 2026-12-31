@@ -1,10 +1,10 @@
 # T017 — Protect frontend responses with security headers and a content policy
 
 Created: 2026-12-29
-Status: Blocked
+Status: Ready
 Delivery: —
 Depends on: T016
-Blocked by: Dependencies
+Blocked by: —
 
 ## What
 

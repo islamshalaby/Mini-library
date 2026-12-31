@@ -2,12 +2,15 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: PR Open
 Depends on: T015
 Blocked by: —
+Delivery: Merged
 Base branch: main
 Branch: feat/T016-application-shell-error-pages
+Target branch: main
 PR: #11 (https://github.com/islamshalaby/Mini-library/pull/11)
+Merged commit: 691194902dd9d4d2eeaee3240ffebfa98bd7cbd5
+Merged at: 2026-12-31T11:37:17Z
 
 ## What
 
