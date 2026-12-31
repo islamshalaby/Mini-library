@@ -2,7 +2,8 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: —
+Delivery: PR Open
+PR: #9 (https://github.com/islamshalaby/Mini-library/pull/9)
 Base branch: main
 Branch: feat/T014-design-tokens-components
 Depends on: T013
@@ -184,5 +185,6 @@ None — all planning decisions resolved.
   - `components.json` names `~/shared/lib/utils`, which does not exist; check the imports of the next component added.
   - `lucide-react` is one release behind (`1.97.0`), for the reason in the setup record; TDR-019 asks that the exception be reviewed with the pull request.
 - Documentation: updated the [setup record](../../setup/frontend-scaffold.md#design-system--t014), [component catalog](../../design-system/003-components.md#implemented--t014), [tokens](../../design-system/002-design-tokens.md), [design-system index](../../design-system/README.md) and [frontend README](../../../../apps/frontend/README.md). PRDs, TDRs and registers need no change: the components follow TD-056 and TD-057, and no product rule changed.
+- Submission: 2026-12-31, owner request. Draft [PR #9](https://github.com/islamshalaby/Mini-library/pull/9) from `feat/T014-design-tokens-components` to `main`, `Delivery: PR Open`. Work commits `a19f2f7` (the stylesheet move only; its message describes the whole task, and it does not build on its own) and `a36dd14` (everything else). The first staging command failed on an old path, and the pushed commit was not rewritten.
 - Blockers: None.
 - Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-31. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063. Nothing was committed or pushed.
