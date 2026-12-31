@@ -2,12 +2,15 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: PR Open
-PR: #9 (https://github.com/islamshalaby/Mini-library/pull/9)
-Base branch: main
-Branch: feat/T014-design-tokens-components
 Depends on: T013
 Blocked by: —
+Delivery: Merged
+Base branch: main
+Branch: feat/T014-design-tokens-components
+Target branch: main
+PR: #9 (https://github.com/islamshalaby/Mini-library/pull/9)
+Merged commit: 2e1b3168a71c80c53d65bd26f6fcb776ea1e1b3a
+Merged at: 2026-12-31T09:08:24Z
 
 ## What
 

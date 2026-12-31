@@ -1,10 +1,10 @@
 # T015 — Settle the visual design through a Storybook review
 
 Created: 2026-12-29
-Status: Blocked
+Status: Ready
 Delivery: —
 Depends on: T014
-Blocked by: Dependencies
+Blocked by: —
 
 ## What
 
