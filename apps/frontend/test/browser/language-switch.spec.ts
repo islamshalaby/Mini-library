@@ -38,7 +38,10 @@ test('works with the keyboard and Back returns to the earlier language', async (
   await page.goto('/ar');
   await waitForHydration(page);
   const link = page.getByRole('link', { name: 'English' });
-  await page.keyboard.press('Tab');
+  // Past the skip link and the name.
+  for (let stop = 0; stop < 3; stop += 1) {
+    await page.keyboard.press('Tab');
+  }
   await expect(link).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/en');
@@ -59,18 +62,26 @@ test('marks the link with the language it leads to', async ({ page }) => {
   await expect(toEnglish).toHaveAttribute('dir', 'ltr');
 });
 
-for (const [path, name, side] of [
-  ['/ar', 'English', 'right'],
-  ['/en', 'العربية', 'left'],
+for (const [path, home, other, side] of [
+  ['/ar', 'المكتبة الصغيرة', 'English', 'right'],
+  ['/en', 'Mini-library', 'العربية', 'left'],
 ] as const) {
-  test(`starts the page from the ${side} on ${path}`, async ({ page }) => {
+  test(`starts the header from the ${side} on ${path}`, async ({ page }) => {
     await page.goto(path);
-    const box = await page.getByRole('link', { name }).boundingBox();
     const middle = page.viewportSize()!.width / 2;
-    expect(box).not.toBeNull();
-    expect(box!.x > middle).toBe(side === 'right');
+    const name = await page.getByRole('link', { name: home }).boundingBox();
+    const switcher = await page
+      .getByRole('link', { name: other })
+      .boundingBox();
+    expect(name!.x > middle).toBe(side === 'right');
+    expect(switcher!.x > middle).toBe(side !== 'right');
   });
 }
+
+const notFoundHeading = {
+  ar: 'الصفحة غير موجودة',
+  en: 'Page not found',
+};
 
 for (const [from, linkName, to, heading] of [
   ['/en/missing?x=1', 'العربية', '/ar/missing?x=1', 'ar'],
@@ -91,6 +102,8 @@ for (const [from, linkName, to, heading] of [
     await expect(page).toHaveURL(to);
     await waitForHydration(page);
     await expect(page.locator('html')).toHaveAttribute('lang', heading);
-    await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: notFoundHeading[heading] }),
+    ).toBeVisible();
   });
 }

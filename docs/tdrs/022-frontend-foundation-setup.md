@@ -54,6 +54,7 @@ Refines TD-047:
 - Only `/ar` and `/en` are language prefixes. An unknown page under a valid prefix answers 404 in that language. Any other document path answers 404 in Arabic.
 - Missing static files and framework data requests keep their own 404 and never receive an HTML page.
 - The language switch keeps the current path and query.
+- An address with an encoded line break answers 302 to the same address without it, with one leading slash. A method other than `GET`, `HEAD`, `POST`, `PUT`, `PATCH` and `DELETE` answers a plain 405. Both are settled by the frontend server, because React Router cannot draw a page for them (owner answer, 2026-12-31 conversation; [T016](../Engineering/Tasks/frontend/T016-application-shell-error-pages.md)).
 - Use `i18next` and `react-i18next` directly (TD-046). Each request has its own instance. No language-detection package is needed, because the route alone decides.
 
 ## Components and Design Review
@@ -86,6 +87,8 @@ default-src 'none'; script-src 'self' 'nonce-N'; style-src-elem 'self' 'nonce-N'
 ## Provisional Copy
 
 Name: `المكتبة الصغيرة` in Arabic and `Mini-library` in English. Introduction: `مكتبة صغيرة لاستعارة الكتب.` and `A small library for borrowing books.` The owner approved these as temporary text that is easy to change.
+
+The other interface text of the frame and the error pages is temporary in the same way (owner answer, 2026-12-31 conversation). [T016](../Engineering/Tasks/frontend/T016-application-shell-error-pages.md#architecture-consultation) lists it.
 
 ## Deferred Until First Use
 

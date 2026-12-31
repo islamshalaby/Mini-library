@@ -4,12 +4,22 @@ import type { Translations } from './en';
 export const ar: Translations = {
   appName: 'المكتبة الصغيرة',
   switchLanguage: 'English',
+  frame: {
+    skipToContent: 'تخطَّ إلى المحتوى',
+    navigation: 'التنقل الرئيسي',
+  },
   home: {
     introduction: 'مكتبة صغيرة لاستعارة الكتب.',
   },
   errors: {
-    heading: 'خطأ',
-    notFound: 'الصفحة المطلوبة غير موجودة.',
-    unexpected: 'حدث خطأ غير متوقع.',
+    notFound: {
+      heading: 'الصفحة غير موجودة',
+      message: 'الصفحة المطلوبة غير موجودة.',
+    },
+    unexpected: {
+      heading: 'حدث خطأ',
+      message: 'حدث خطأ غير متوقع.',
+    },
+    backHome: 'العودة إلى الصفحة الرئيسية',
   },
 };

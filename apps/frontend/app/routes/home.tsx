@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { translations } from '../platform/i18n/i18n';
 import { languageFromPath } from '../platform/i18n/languages';
 import type { Route } from './+types/home';
+import { refuseSubmission } from './refuse-submission';
+
+export const action = refuseSubmission;
 
 export function meta({ location }: Route.MetaArgs) {
   const text = translations[languageFromPath(location.pathname)];
@@ -15,9 +18,9 @@ export function meta({ location }: Route.MetaArgs) {
 export default function Home() {
   const { t } = useTranslation();
   return (
-    <main className="p-4">
-      <h1>{t('appName')}</h1>
+    <>
+      <h1 className="text-3xl leading-normal font-bold">{t('appName')}</h1>
       <p>{t('home.introduction')}</p>
-    </main>
+    </>
   );
 }

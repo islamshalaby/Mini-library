@@ -7,6 +7,7 @@
     "app/**/.client/**/*",
     "server/app.ts",
     "test/setup.ts",
+    "test/routes/**/*",
     ".storybook/**/*",
     "design-review/**/*"
   ],

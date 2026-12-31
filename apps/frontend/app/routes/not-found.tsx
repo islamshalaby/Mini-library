@@ -1,6 +1,10 @@
 import { data } from 'react-router';
 
-/** An unknown page under a language prefix; the root boundary renders it. */
+import { refuseSubmission } from './refuse-submission';
+
+export const action = refuseSubmission;
+
+/** An unknown page under a language prefix; `page-boundary.tsx` explains it. */
 export function loader(): never {
   throw data(null, { status: 404 });
 }
