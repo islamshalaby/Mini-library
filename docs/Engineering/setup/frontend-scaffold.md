@@ -103,3 +103,46 @@ Date: 2026-12-30. Task: [T013](../Tasks/frontend/T013-language-routes.md). Rules
 - Hydration is detected through React's element marker, which is an internal detail. Recheck `test/browser/fixtures.ts` on a React upgrade.
 - React Router's server `useLocation` re-encodes the query (`%20` becomes `+`, `flag` becomes `flag=`), so the root loader passes the requested query to the language switch.
 - Verification is the command list above, with `pnpm frontend:test:e2e` covering the browser tests.
+
+## Design System — T014
+
+Date: 2026-12-31. Task: [T014](../Tasks/frontend/T014-design-tokens-components.md). Rules: [TDR-022](../../tdrs/022-frontend-foundation-setup.md#components-and-design-review).
+
+### Commands
+
+Run from `apps/frontend` with Node `26.15.1` and pnpm `12.23.0`, after moving the stylesheet to `app/platform/theme/app.css`:
+
+```bash
+pnpm dlx shadcn@4.24.1 init -b base -p nova -t react-router --rtl --css-variables --no-monorepo -y
+```
+
+The command records `base-nova`, the neutral base color, CSS variables, right-to-left support and Lucide icons in [`components.json`](../../../apps/frontend/components.json). It needs a path alias in `tsconfig.json`, so `~/*` moved there from `tsconfig.vite.json`; `tsconfig.node.json` clears it, because Node cannot resolve aliases. Its aliases were then pointed at `~/shared`, its generated `app/components` and `app/lib` were deleted, and its stylesheet was replaced with the project tokens.
+
+```bash
+pnpm remove @fontsource-variable/geist shadcn tw-animate-css
+pnpm add -E @base-ui/react@1.10.0 class-variance-authority@0.7.1 cn@0.5.2 lucide-react@1.97.0
+pnpm dlx shadcn@4.24.1 add button input alert card table alert-dialog
+```
+
+`add` asks before overwriting a component that exists, even with `-y`; answer no to keep the project's version. The lockfile was then rebuilt from `main`, so that it gains these packages and their dependencies and changes nothing else.
+
+`Field` was written here: the generated `field` brings a label and a separator component and links nothing.
+
+### Packages added
+
+Verified against the npm registry on 2026-12-31, under [TD-058](../../tdrs/019-dependency-version-policy.md). The generator, [`shadcn`](https://www.npmjs.com/package/shadcn) `4.24.1` (Node `>=20.18.1`), was the latest stable and is run with `dlx`, not installed.
+
+| Package | Version | Compatibility | Purpose | Note |
+| --- | --- | --- | --- | --- |
+| [`@base-ui/react`](https://www.npmjs.com/package/@base-ui/react) | `1.10.0` | React 17–19; `date-fns` peers optional and not installed | Behavior of `Button`, `Input` and `AlertDialog` | Latest stable |
+| [`class-variance-authority`](https://www.npmjs.com/package/class-variance-authority) | `0.7.1` | No peers | Button variants and sizes | Latest stable |
+| [`cn`](https://www.npmjs.com/package/cn) | `0.5.2` | Node `>=22` | Merges class names; published by shadcn and imported by its generated components | Latest stable; no project helper is needed, so `app/shared/lib/` does not exist yet |
+| [`lucide-react`](https://www.npmjs.com/package/lucide-react) | `1.97.0` | React 16.5–19 | Icons | Latest stable is `1.98.0`, published under an hour before setup and inside pnpm's `minimumReleaseAge`. Keeping that guard, as T012 did for `isbot`; upgrade in a routine update |
+
+Removed from what `init` added: `@fontsource-variable/geist` (system fonts only), `tw-animate-css` (no animation is used) and `shadcn` (only its stylesheet of variants was imported, and these components do not use it).
+
+### Notes
+
+- Vitest empties CSS by default. The components project processes `app/platform/theme/` so that `theme.spec.ts` can compare the file with the values copied from the token document and scan authored sources for colors, dark mode, remote fonts, rounded corners and physical sides.
+- No Base UI `DirectionProvider` was added: none of these six components moves with the arrow keys.
+- Verification results are in the [task record](../Tasks/frontend/T014-design-tokens-components.md#implementation-record).

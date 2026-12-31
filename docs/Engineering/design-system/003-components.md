@@ -34,6 +34,21 @@ Date: 2026-11-27. shadcn/ui component source with Tailwind CSS under TD-057. Thi
 
 Add Tabs/Sheet/Tooltip only for actual flows. No toast library/chart/table engine/date-picker dependency is selected here.
 
+## Implemented — T014
+
+2026-12-31. Six components live in `apps/frontend/app/shared/ui/`, each with behavior tests beside it. Appearance, contrast, zoom and real focus still need the owner's review in [T015](../Tasks/frontend/T015-storybook-design-review.md). Every other row above is not built.
+
+| Component | API | States and behavior |
+| --- | --- | --- |
+| `Button` | `variant`: `primary` (default), `secondary`, `quiet`, `destructive`; `size`: `default` (44px), `lg` (52px) | `type="button"` unless `type="submit"` is given. `disabled` is gray with no shadow. `pending` needs `pendingText`: it keeps the focus and the size, shows the text inside a polite live region and ignores activation. Whether a screen reader announces it is not yet verified. `destructive` adds a warning icon and a double frame; the caller writes the verb |
+| `Field` with `Input` | `label`, `description`, `error`, and a child function that receives `id`, `aria-describedby` and `aria-invalid` | Links are in the server HTML. Help stays visible beside an error. An invalid input turns its frame dashed without moving the layout. The caller sets `dir` and `lang` on content such as email |
+| `Alert` | `variant`: `info` (default), `success`, `warning`, `error`; `title` is required | The title carries the meaning in words; each variant has its own decorative icon. `error` uses `role="alert"`, the others `role="status"` |
+| `Card` | `Card`, `CardHeader`, `CardTitle` (`level` 2–4), `CardDescription`, `CardContent`, `CardFooter` | A frame without a shadow. It is not a control |
+| `Table` | `Table`, `TableCaption`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell` | `TableHead` heads a column unless `scope="row"`. A wide table scrolls inside its own box |
+| `AlertDialog` | `AlertDialog`, `AlertDialogTrigger`, `AlertDialogContent`, `AlertDialogHeader`, `AlertDialogTitle`, `AlertDialogDescription`, `AlertDialogFooter`, `AlertDialogCancel`, `AlertDialogAction` | Opened by keyboard or mouse, focus starts on cancel when it is written first; a touch open focuses the dialog box. Focus stays inside and returns to the opener. Escape, cancel and the action close it; pressing outside does not. To wait for a result, control `open` and use a pending `Button` instead of `AlertDialogAction` |
+
+The components hold no text of their own: callers pass translated strings.
+
 ## Button Variants
 
 | Variant | Initial treatment | Use |

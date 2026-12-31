@@ -2,7 +2,7 @@
 
 Established: 2026-11-27.
 
-Status: Owner-approved direction/colors/tools under TD-056/TD-057. Usage/components/tokens form an initial specification; detailed values need review in real examples before broad adoption. No app/packages were created.
+Status: Owner-approved direction/colors/tools under TD-056/TD-057. Usage/components/tokens form an initial specification; detailed values need review in real examples before broad adoption. [T014](../Tasks/frontend/T014-design-tokens-components.md) implemented the tokens and the first six components on 2026-12-31; the owner's review is T015.
 
 ## Approved Direction
 
