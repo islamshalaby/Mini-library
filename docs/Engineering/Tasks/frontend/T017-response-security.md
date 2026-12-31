@@ -2,7 +2,8 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: —
+Delivery: PR Open
+PR: #12 (https://github.com/islamshalaby/Mini-library/pull/12)
 Depends on: T016
 Blocked by: —
 Base branch: main
@@ -185,4 +186,5 @@ None — all planning decisions resolved.
   - The in-process check of an unexpected error does not assert the absence of `X-Powered-By` or of the HTML-only headers; the unreadable `Host` check does, through the same handler.
   - The route manifest is checked only in its empty `204` form.
   - Existing behavior: an unsatisfiable `Range` on a static file becomes a `500` instead of a `416`; it carries the three headers.
-- Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-31. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063. Nothing was committed or pushed.
+- Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `high` effort) all passed on 2026-12-31. Task and index automatically set to `Status: Completed` (`Delivery: —`) under TD-063. Nothing was committed or pushed by `implement-task`.
+- Submission (2026-12-31, owner request, `submit-task`): work commit `b35a3d7` pushed; [PR #12](https://github.com/islamshalaby/Mini-library/pull/12) opened against `main`; `Delivery`: `PR Open`. Lint, format check, type check and `frontend:test` (229) passed again before the commit.
