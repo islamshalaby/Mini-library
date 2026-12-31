@@ -1,10 +1,10 @@
 # T016 — Give visitors a usable site frame, home page and error pages
 
 Created: 2026-12-29
-Status: Blocked
+Status: Ready
 Delivery: —
 Depends on: T015
-Blocked by: Dependencies
+Blocked by: —
 
 ## What
 

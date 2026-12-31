@@ -2,12 +2,15 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: PR Open
 Depends on: T014
 Blocked by: —
+Delivery: Merged
 Base branch: main
 Branch: feat/T015-storybook-design-review
+Target branch: main
 PR: #10 (https://github.com/islamshalaby/Mini-library/pull/10)
+Merged commit: 55acb0c904fabdc574452730bbb435bebc9e6415
+Merged at: 2026-12-31T10:43:29Z
 
 ## What
 
