@@ -1,6 +1,11 @@
 # Design Tokens
 
-Date: 2026-11-27. Initial values for visual review. Monochrome direction is approved; documenting values creates neither a CSS file nor final approval of every measurement. [T014](../Tasks/frontend/T014-design-tokens-components.md) will implement them, and the owner decides on them in [T015](../Tasks/frontend/T015-storybook-design-review.md).
+Date: 2026-11-27. Initial values for visual review. Monochrome direction is approved; documenting values is not final approval of every measurement. [T014](../Tasks/frontend/T014-design-tokens-components.md) implemented them, and the owner decides on them in [T015](../Tasks/frontend/T015-storybook-design-review.md).
+
+Implemented 2026-12-31 in [`app/platform/theme/app.css`](../../../apps/frontend/app/platform/theme/app.css), which is now the source the components read. The values are still initial. Two points differ from the mapping below:
+
+- The shadow flips on `:root[dir='rtl']`. The build rewrites `:root:dir(rtl)` into a list of languages, which would follow the language instead of the page direction.
+- The file also names the other measurements on this page (separator, focus, control, container, motion and line-height values) and removes Tailwind's default corners and shadows.
 
 ## Semantic Colors
 

@@ -17,6 +17,8 @@ export default defineConfig({
           environment: 'jsdom',
           include: ['app/**/*.spec.{ts,tsx}'],
           setupFiles: ['./test/setup.ts'],
+          // The theme tests read the authored CSS; Vitest empties CSS by default.
+          css: { include: [/platform\/theme\//] },
         },
       },
       {

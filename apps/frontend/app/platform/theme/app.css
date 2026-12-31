@@ -1,1 +1,138 @@
+/*
+ * The single source of the look. Values come from
+ * docs/Engineering/design-system/002-design-tokens.md and are still initial:
+ * the owner settles them in T015.
+ */
 @import 'tailwindcss';
+
+/* Drop Tailwind's palette, corners and soft shadows; only tokens remain. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
+:root {
+  color-scheme: light;
+
+  --background: #ffffff;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #525252;
+  --accent: #e5e5e5;
+  --accent-foreground: #171717;
+  --destructive: #000000;
+  --destructive-foreground: #ffffff;
+  --border: #000000;
+  --input: #000000;
+  --ring: #000000;
+  --focus-gap: #ffffff;
+  --disabled-background: #e5e5e5;
+  --disabled-foreground: #525252;
+
+  --radius: 0px;
+  --stroke-control: 2px;
+  --stroke-display: 3px;
+  --stroke-separator: 1px;
+  --focus-gap-width: 2px;
+  --focus-frame-width: 3px;
+  --control-min-height: 44px;
+  --control-large-height: 52px;
+  --textarea-min-height: 120px;
+  --page-max-width: 1200px;
+  --page-gutter: 16px;
+  --page-gutter-wide: 24px;
+  --motion-duration: 120ms;
+
+  --font-ui: Arial, Tahoma, sans-serif;
+  --line-height-body: 1.6;
+
+  --shadow-x: 4px;
+  --shadow-brutal-value: var(--shadow-x) 4px 0 0 #000000;
+  --shadow-pressed-value: 0 0 0 0 #000000;
+}
+
+/* The hard shadow falls away from the reading start. */
+:root[dir='rtl'] {
+  --shadow-x: -4px;
+}
+
+:root:lang(ar) {
+  --line-height-body: 1.75;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-focus-gap: var(--focus-gap);
+  --color-disabled-background: var(--disabled-background);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --font-sans: var(--font-ui);
+  --text-sm--line-height: var(--line-height-body);
+  --text-base--line-height: var(--line-height-body);
+  --shadow-brutal: var(--shadow-brutal-value);
+  --shadow-pressed: var(--shadow-pressed-value);
+  --container-page: var(--page-max-width);
+}
+
+/*
+ * Keyboard focus for a control: a black frame as an outline, which survives
+ * forced colors, and a white gap that keeps it visible on black surfaces.
+ * The gap is a ring so that it stacks with the hard shadow.
+ */
+@utility focus-frame {
+  &:focus-visible {
+    @apply ring-focus-gap ring-2;
+    outline: var(--focus-frame-width) solid var(--ring);
+    outline-offset: var(--focus-gap-width);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    line-height: var(--line-height-body);
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+
+  :focus-visible {
+    outline: var(--focus-frame-width) solid var(--ring);
+    outline-offset: var(--focus-gap-width);
+    box-shadow: 0 0 0 var(--focus-gap-width) var(--focus-gap);
+  }
+}

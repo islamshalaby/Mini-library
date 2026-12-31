@@ -14,6 +14,7 @@
   "exclude": ["test/setup.ts"],
   "compilerOptions": {
     "composite": true,
+    "paths": {},
     "strict": true,
     "types": ["node"],
     "lib": ["ES2022"],

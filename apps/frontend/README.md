@@ -44,6 +44,12 @@ Invalid settings, conflicting `NODE_ENV`, or an occupied port stop startup with 
 - Each render creates its own i18next instance from the address. Do not add `initReactI18next`: it registers one default instance for the whole process.
 - The language switch is a normal link that keeps the path and the exact query. The query comes from the root loader, because React Router re-encodes it on the server.
 
+## Design system
+
+- Tokens and global styles: `app/platform/theme/app.css`. Components take every color and size from there.
+- Components: `app/shared/ui/`. The [component catalog](../../docs/Engineering/design-system/003-components.md#implemented--t014) lists what exists.
+- A new shadcn/ui component is added from `apps/frontend` with `pnpm dlx shadcn@4.24.1 add <name>`. Review the source and any new package, and answer no if it asks to overwrite an existing component.
+
 ## Notes
 
 - Express may only be imported under `apps/frontend/server/`.
