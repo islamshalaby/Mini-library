@@ -12,14 +12,20 @@ import {
  * A normal link to the same path and query in the other language (TD-047). A
  * full page load gives the new document its own language and direction.
  */
-export function LanguageSwitch({ search }: { search: string }) {
+export function LanguageSwitch({
+  className,
+  search,
+}: {
+  className: string;
+  search: string;
+}) {
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const target = otherLanguage(languageFromPath(pathname));
 
   return (
     <a
-      className="underline"
+      className={`underline ${className}`}
       href={`${pathInLanguage(pathname, target)}${search}`}
       hrefLang={target}
       lang={target}

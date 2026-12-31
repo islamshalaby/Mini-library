@@ -4,10 +4,12 @@ const port = 4319;
 const baseURL = `http://127.0.0.1:${port}`;
 const storiesPort = 4320;
 const storiesURL = `http://127.0.0.1:${storiesPort}`;
+/** The second build, with the pages that fail on purpose. */
+const failuresPort = 4321;
 
 /**
- * Browser tests against the built server and the built stories;
- * `frontend:test:e2e` builds both first.
+ * Browser tests against the built server, the build with the failing pages and
+ * the built stories; `frontend:test:e2e` builds all three first.
  */
 export default defineConfig({
   testDir: './test/browser',
@@ -31,6 +33,12 @@ export default defineConfig({
       url: `${baseURL}/ar`,
       reuseExistingServer: false,
       env: { HOST: '127.0.0.1', PORT: String(port), NODE_ENV: 'production' },
+    },
+    {
+      command: 'node test/test-routes-server.ts',
+      url: `http://127.0.0.1:${failuresPort}/ar`,
+      reuseExistingServer: false,
+      env: { PORT: String(failuresPort), NODE_ENV: 'production' },
     },
     {
       command:

@@ -11,6 +11,7 @@ pnpm-lock.yaml
 **/node_modules/
 /apps/backend/coverage/
 /apps/frontend/build/
+/apps/frontend/build-test/
 /apps/frontend/.react-router/
 /apps/frontend/test-results/
 /apps/frontend/playwright-report/

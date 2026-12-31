@@ -3,6 +3,8 @@ import { expect, test as base, type Page } from '@playwright/test';
 interface ConsoleGuard {
   /** Names the one console error Chromium logs for a deliberate 404 page. */
   expectNotFound(path: string): void;
+  /** The same for a page that fails on purpose with status 500. */
+  expectServerError(url: string): void;
 }
 
 /** Fails any test whose page logs an error that the test did not name. */
@@ -18,12 +20,14 @@ export const test = base.extend<{ consoleGuard: ConsoleGuard }>({
       });
       page.on('pageerror', (error) => errors.push(String(error)));
 
+      const failedLoad =
+        'Failed to load resource: the server responded with a status of ';
       await provide({
         expectNotFound(path) {
-          expected.push(
-            'Failed to load resource: the server responded with a status of ' +
-              `404 (Not Found) @ ${baseURL}${path}`,
-          );
+          expected.push(`${failedLoad}404 (Not Found) @ ${baseURL}${path}`);
+        },
+        expectServerError(url) {
+          expected.push(`${failedLoad}500 (Internal Server Error) @ ${url}`);
         },
       });
 

@@ -21,7 +21,7 @@ pnpm --filter frontend exec playwright install --only-shell chromium
 | `pnpm frontend:test` | Run Vitest unit/component tests (`jsdom` for `app/`, `node` for `server/`) |
 | `pnpm frontend:storybook` | Start Storybook on `http://127.0.0.1:6006` to look at the components, in Arabic or English |
 | `pnpm frontend:storybook:build` | Build the stories into `apps/frontend/storybook-static/` |
-| `pnpm frontend:test:e2e` | Build the application and the stories, then run the HTTP E2E tests against the real built and dev servers, then the Playwright browser tests against the built server and the built stories (ports `4319` and `4320` must be free) |
+| `pnpm frontend:test:e2e` | Build the application, the second build with the failing test pages and the stories, then run the HTTP E2E tests against the real built and dev servers, then the Playwright browser tests against the built servers and stories (ports `4319`, `4320` and `4321` must be free) |
 
 ## Runtime settings
 
@@ -40,11 +40,22 @@ Invalid settings, conflicting `NODE_ENV`, or an occupied port stop startup with 
 | `/` | `302` to `/ar`; the browser language is not consulted and a query is not carried over |
 | `/ar`, `/en` and pages under them | That language, with `lang` and `dir` set in the first HTML |
 | Unknown page under `/ar` or `/en` | `404` page in that language |
-| Any other page address, such as `/fr` or `/AR` | `404` page in Arabic |
+| Any other page address, such as `/fr`, `/AR` or `//en/books` | `404` page in Arabic |
+| An address with an encoded line break, such as `/en/a%0Ab` | `302` to the address without it, which is then found or missing |
+| `OPTIONS`, `PROPFIND` and other unknown methods | Plain `405` with `Allow: GET, HEAD` |
 
 - Interface text lives in `app/platform/i18n/locales/`. `en.ts` defines the keys; a missing key fails type checking, and missing or empty text fails `frontend:test`.
 - Each render creates its own i18next instance from the address. Do not add `initReactI18next`: it registers one default instance for the whole process.
 - The language switch is a normal link that keeps the path and the exact query. The query comes from the root loader, because React Router re-encodes it on the server.
+
+## Page frame and error pages
+
+- Every page sits in one frame (`app/routes/frame.tsx`): the skip link, the header and the one `<main>`. A new page is a route under `routes/page-boundary.tsx`; it renders its content only, starting with one `<h1>`, and exports `meta` with a title and a description in its language.
+- A page without a form exports `refuseSubmission` as its `action`, so that a `POST` or similar gets a plain `405`. Without it, React Router writes a message repeating the address into the page's data.
+- A missing page or a failed one is explained inside the frame by `page-boundary.tsx`. Nothing of what was thrown is shown.
+- If the frame or the translations fail, `app/root.tsx` draws a small page without them, from fixed text.
+- A part that fails after the page started to arrive keeps status `200`; the browser then replaces it with the error content. Robots get the whole page at once, so for them the same failure is a `500` error page.
+- The pages that fail on purpose are in `test/routes/`. They are built only by `node test/build-test-routes.ts`, into `build-test/`, and `test/test-routes-server.ts` serves them.
 
 ## Design system
 

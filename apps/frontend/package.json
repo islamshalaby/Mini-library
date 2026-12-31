@@ -10,7 +10,7 @@
     "frontend:test": "vitest run --config vitest.config.ts",
     "frontend:storybook": "storybook dev --port 6006 --host 127.0.0.1 --no-version-updates --disable-telemetry",
     "frontend:storybook:build": "storybook build --output-dir storybook-static --disable-telemetry",
-    "frontend:test:e2e": "pnpm frontend:build && pnpm frontend:storybook:build && vitest run --config vitest.config.e2e.ts && playwright test"
+    "frontend:test:e2e": "pnpm frontend:build && node test/build-test-routes.ts && pnpm frontend:storybook:build && vitest run --config vitest.config.e2e.ts && playwright test"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",

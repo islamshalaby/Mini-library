@@ -2,7 +2,7 @@
 
 Status: General frontend organization approved on 2026-11-26 under TD-049/TD-052. Discuss feature implementation when building it, retaining approved tools, languages, and SSR.
 
-Updated: 2026-12-29.
+Updated: 2026-12-31.
 
 Covers React/React Router Framework. The [overview](001-project-overview.md) covers repository/contracts; the [backend](002-backend-architecture.md) covers NestJS modules.
 
@@ -22,7 +22,7 @@ Relative to `apps/frontend/`; these folders have not been created:
 
 | Path | Responsibility |
 | --- | --- |
-| `server/` | Express server for development and the built app: settings, startup, static files, response headers. The only frontend place that imports Express (TD-074) |
+| `server/` | Express server for development and the built app: settings, startup, static files, response headers, and the refusals and redirect that React Router cannot make itself (T016). The only frontend place that imports Express (TD-074) |
 | `.storybook/` | Storybook configuration for design review (T015) |
 | `design-review/` | Example compositions with illustrative data, for Storybook only; never in the production build (T015) |
 | `app/root.tsx` | App composition and general integrations |
@@ -36,7 +36,7 @@ Relative to `apps/frontend/`; these folders have not been created:
 | `app/platform/theme/` | CSS tokens, Tailwind CSS, global styling, SSR |
 | `app/shared/ui/` | Local customized shadcn/ui source and reusable presentation |
 | `app/shared/lib/` | Independent general helpers as needed |
-| `test/` | Shared test setup/fixtures |
+| `test/` | Shared test setup/fixtures, including pages that fail on purpose; `app/routes.ts` names them only for the separate `build-test/` output (T016) |
 
 The `server/`, `.storybook/` and `design-review/` paths were approved on 2026-12-29 under TD-057/TD-074; the rest date from 2026-11-26. Code under `app/` does not import from `server/` or `design-review/`.
 

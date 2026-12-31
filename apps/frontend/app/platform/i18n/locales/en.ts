@@ -3,13 +3,23 @@ export const en = {
   appName: 'Mini-library',
   // Names the language the link leads to, in that language.
   switchLanguage: 'العربية',
+  frame: {
+    skipToContent: 'Skip to content',
+    navigation: 'Main navigation',
+  },
   home: {
     introduction: 'A small library for borrowing books.',
   },
   errors: {
-    heading: 'Error',
-    notFound: 'The requested page could not be found.',
-    unexpected: 'An unexpected error occurred.',
+    notFound: {
+      heading: 'Page not found',
+      message: 'The requested page could not be found.',
+    },
+    unexpected: {
+      heading: 'Something went wrong',
+      message: 'An unexpected error occurred.',
+    },
+    backHome: 'Back to the home page',
   },
 };
 

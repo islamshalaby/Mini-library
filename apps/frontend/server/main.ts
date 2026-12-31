@@ -19,6 +19,11 @@ import {
 const STARTUP_FAILURE_MESSAGE = 'Failed to start frontend server.';
 const INVALID_MODE_MESSAGE = 'Invalid frontend server mode.';
 
+/** The methods React Router can answer with a page. */
+const PAGE_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']);
+/** An encoded line break. React Router matches no route against an address holding one. */
+const ENCODED_LINE_BREAK = /%0A|%0D|%E2%80%A[89]/gi;
+
 export interface FrontendExpressOptions {
   clientDir?: string;
   assetsDir?: string;
@@ -118,6 +123,32 @@ function rejectMalformedPaths(
   next();
 }
 
+/**
+ * Answers what React Router cannot draw a page for, which it would otherwise
+ * explain in its own words. An unknown method is refused. An address with a
+ * line break is sent to the same address without it, and is found missing there.
+ */
+function answerUndrawableRequests(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
+  if (!PAGE_METHODS.has(req.method)) {
+    res.status(405).set('Allow', 'GET, HEAD');
+    res.type('text/plain').send('Method Not Allowed');
+    return;
+  }
+  const { pathname, search } = new URL(`http://localhost${req.originalUrl}`);
+  const cleaned = pathname.replace(ENCODED_LINE_BREAK, '');
+  if (cleaned !== pathname) {
+    // One leading slash, so that the new address can never name another site.
+    res.location(`${cleaned.replace(/^\/+/, '/')}${search}`);
+    res.status(302).end();
+    return;
+  }
+  next();
+}
+
 /** Parses the explicit launcher mode argument (`--mode development|production`). */
 export function parseServerMode(args: string[]): FrontendMode {
   if (
@@ -138,6 +169,7 @@ export function createFrontendExpressApp(
   app.use(compression());
   app.disable('x-powered-by');
   app.use(rejectMalformedPaths);
+  app.use(answerUndrawableRequests);
 
   if (options.devMiddlewares) {
     app.use(options.devMiddlewares);

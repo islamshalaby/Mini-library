@@ -187,3 +187,48 @@ Verified against the npm registry on 2026-12-31, under [TD-058](../../tdrs/019-d
 - 200% page zoom is emulated by a 640×360 viewport, half of 1280×720. Text enlargement is checked separately with a 200% root font size.
 - Forced colors and reduced motion are emulated by the browser; no real high-contrast system was used.
 - Screen reader announcements are not checked by any of these.
+
+## Application Shell and Error Pages — T016
+
+Date: 2026-12-31. Task: [T016](../Tasks/frontend/T016-application-shell-error-pages.md). Rules: [TDR-022](../../tdrs/022-frontend-foundation-setup.md#provisional-copy).
+
+No package, setting or runtime version changed.
+
+### Where things are
+
+| Path under `apps/frontend/` | Holds |
+| --- | --- |
+| `app/routes/frame.tsx` | Skip link, header and the one main region |
+| `app/routes/language-layout.tsx` | Puts the frame around every page; a layout outside the `:lang` route |
+| `app/routes/page-boundary.tsx` | The `:lang` route, and the `*` route for what it cannot match: answers `404` for an unknown language prefix and explains a missing or failed page inside the frame, in a `Card` |
+| `app/routes/refuse-submission.ts` | The `action` of a page without a form |
+| `app/root.tsx` | The document, the translations, and the page shown when the frame or the translations fail |
+| `app/entry.server.tsx` | A failure before the response starts now draws the error page, for robots too |
+| `server/main.ts` | Answers what React Router cannot draw: unknown methods and addresses with a line break |
+| `test/routes/`, `test/build-test-routes.ts`, `test/test-routes-server.ts` | Pages that fail on purpose, in a second build |
+
+### Failing test pages
+
+`node test/build-test-routes.ts` sets `FRONTEND_TEST_ROUTES=1` for one build. `routes.ts` then adds `test/routes/failure.tsx`, and `react-router.config.ts` writes to `build-test/`. The variable is read while building only; the running server has no new setting. `test/shell-pages.e2e-spec.ts` checks that `build/` holds none of it. `build-test/` is ignored by Git, lint and format.
+
+### Error behavior
+
+| When the failure happens | Status | What the visitor gets | Server log |
+| --- | --- | --- | --- |
+| Before the response starts | `404` or `500` | The localized page inside the frame | Nothing for `404`; `Frontend request error.` for `500` |
+| After the response started | Stays `200` | The browser draws the error content inside the frame; without JavaScript the loading state stays | `Frontend rendering error.` |
+| In the frame or the translations | `500` | A small localized page without them | `Frontend request error.` |
+
+No page takes a submission yet. A `POST`, `PUT`, `PATCH` or `DELETE` to a page or to its data address answers `405`, through the `action` that each page route exports; `/` answers `405` as JSON. Left to itself, React Router puts a message repeating the address into the page's data.
+
+React Router also explains in its own words what it cannot match, so these are settled before it (owner answer, 2026-12-31 conversation):
+
+- An address such as `//en/books` matches no language (`//` alone is `/`, and redirects to `/ar`). A second `*` route in `routes.ts` shows it as a missing Arabic page inside the frame.
+- An address with an encoded line break matches no route at all. The server answers `302` to the same address without it, with one leading slash so that it cannot name another site. A submission is redirected the same way, and a browser then asks for the address with `GET`.
+- A method other than `GET`, `HEAD`, `POST`, `PUT`, `PATCH` and `DELETE` gets a plain `405`.
+
+React Router treats a request whose user agent is a robot, Node's own `fetch` included, by waiting for the whole page. Checks of the streamed case therefore send a browser user agent.
+
+### Verification
+
+`pnpm frontend:test:e2e` now builds `build-test/` too and serves it on a free port for the HTTP checks and on port `4321` for the browser checks in `test/browser/shell.spec.ts`. Screen reader announcements are not checked.

@@ -4,6 +4,60 @@ import type { EntryContext } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as entryServer from './entry.server';
 
+/** The least React Router context that renders `Page` as the only route. */
+function contextRendering(Page: () => React.ReactNode): EntryContext {
+  return {
+    manifest: {
+      entry: { module: '', imports: [] },
+      routes: {
+        root: {
+          id: 'root',
+          path: '',
+          module: '',
+          hasAction: false,
+          hasLoader: false,
+          hasClientAction: false,
+          hasClientLoader: false,
+          hasClientMiddleware: false,
+          hasErrorBoundary: false,
+          imports: [],
+        },
+      },
+      url: '',
+      version: 'test',
+    },
+    routeModules: { root: { default: Page } },
+    staticHandlerContext: {
+      basename: '/',
+      location: {
+        pathname: '/',
+        search: '',
+        hash: '',
+        state: null,
+        key: 'default',
+      },
+      matches: [
+        {
+          params: {},
+          pathname: '/',
+          pathnameBase: '/',
+          route: { id: 'root', path: '' },
+        },
+      ],
+      loaderData: { root: null },
+      actionData: null,
+      errors: null,
+      statusCode: 200,
+      loaderHeaders: {},
+      actionHeaders: {},
+      activeDeferreds: null,
+    },
+    isSpaMode: false,
+    future: {},
+    routeDiscovery: { mode: 'initial' },
+  } as unknown as EntryContext;
+}
+
 describe('entry.server safe error handling', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -42,69 +96,16 @@ describe('entry.server safe error handling', () => {
     });
     const LazyBoom = lazy(() => delayedThrow);
 
-    const routerContext = {
-      manifest: {
-        entry: { module: '', imports: [] },
-        routes: {
-          root: {
-            id: 'root',
-            path: '',
-            module: '',
-            hasAction: false,
-            hasLoader: false,
-            hasClientAction: false,
-            hasClientLoader: false,
-            hasClientMiddleware: false,
-            hasErrorBoundary: false,
-            imports: [],
-          },
-        },
-        url: '',
-        version: 'test',
-      },
-      routeModules: {
-        root: {
-          default: () => (
-            <html>
-              <body>
-                <p>shell</p>
-                <Suspense fallback={<p>loading</p>}>
-                  <LazyBoom />
-                </Suspense>
-              </body>
-            </html>
-          ),
-        },
-      },
-      staticHandlerContext: {
-        basename: '/',
-        location: {
-          pathname: '/',
-          search: '',
-          hash: '',
-          state: null,
-          key: 'default',
-        },
-        matches: [
-          {
-            params: {},
-            pathname: '/',
-            pathnameBase: '/',
-            route: { id: 'root', path: '' },
-          },
-        ],
-        loaderData: { root: null },
-        actionData: null,
-        errors: null,
-        statusCode: 200,
-        loaderHeaders: {},
-        actionHeaders: {},
-        activeDeferreds: null,
-      },
-      isSpaMode: false,
-      future: {},
-      routeDiscovery: { mode: 'initial' },
-    } as unknown as EntryContext;
+    const routerContext = contextRendering(() => (
+      <html>
+        <body>
+          <p>shell</p>
+          <Suspense fallback={<p>loading</p>}>
+            <LazyBoom />
+          </Suspense>
+        </body>
+      </html>
+    ));
 
     const response = (await entryServer.default(
       new Request('http://127.0.0.1:5173/'),
@@ -137,6 +138,40 @@ describe('entry.server safe error handling', () => {
     const logged = errorSpy.mock.calls.flat().map(String).join(' ');
     expect(logged).toContain('Frontend rendering error.');
     expect(logged).not.toContain(sentinel);
+  });
+
+  it('gives up the whole render when a part fails before the response starts', async () => {
+    const sentinel = 'EARLY_RENDER_SENTINEL_321';
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const NeverReady = lazy(
+      () => new Promise<{ default: () => null }>(() => {}),
+    );
+    function Failing(): null {
+      throw new Error(sentinel);
+    }
+
+    await expect(
+      entryServer.default(
+        new Request('http://127.0.0.1:5173/'),
+        200,
+        new Headers(),
+        contextRendering(() => (
+          <html>
+            <body>
+              <Suspense fallback={<p>loading</p>}>
+                <Failing />
+              </Suspense>
+              <Suspense fallback={<p>loading</p>}>
+                <NeverReady />
+              </Suspense>
+            </body>
+          </html>
+        )),
+        {} as never,
+      ),
+    ).rejects.toThrow(sentinel);
+    // React Router reports it through `handleError`; nothing is logged here.
+    expect(errorSpy).not.toHaveBeenCalled();
   });
 
   it('does not log routine 404 route error responses in handleError', () => {

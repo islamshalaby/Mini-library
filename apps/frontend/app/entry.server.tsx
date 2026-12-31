@@ -41,6 +41,7 @@ export default function handleRequest(
 
   return new Promise((resolve, reject) => {
     let shellRendered = false;
+    let earlyFailure: { error: unknown } | undefined;
     const userAgent = request.headers.get('user-agent');
 
     // Ensure requests from bots and SPA Mode renders wait for all content to load before responding
@@ -61,6 +62,16 @@ export default function handleRequest(
       <ServerRouter context={routerContext} url={request.url} />,
       {
         [readyOption]() {
+          // Nothing is sent yet, so React Router can still draw the localized
+          // error page instead of the loading state left by the failed part.
+          if (earlyFailure) {
+            clearTimeout(timeoutId);
+            timeoutId = undefined;
+            reject(earlyFailure.error);
+            // This response is discarded: stop whatever is still pending in it.
+            abort();
+            return;
+          }
           shellRendered = true;
           const body = new PassThrough({
             final(callback) {
@@ -88,13 +99,14 @@ export default function handleRequest(
           timeoutId = undefined;
           reject(error);
         },
-        onError(_error: unknown) {
-          void _error;
+        onError(error: unknown) {
           responseStatusCode = 500;
           // Log fixed text for streaming errors after the shell flushes.
           // Initial shell errors reject and pass through handleError instead.
           if (shellRendered) {
             console.error('Frontend rendering error.');
+          } else {
+            earlyFailure ??= { error };
           }
         },
       },

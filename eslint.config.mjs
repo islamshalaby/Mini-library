@@ -9,6 +9,7 @@ export default [
       '**/node_modules/**',
       'apps/backend/coverage/**',
       'apps/frontend/build/**',
+      'apps/frontend/build-test/**',
       'apps/frontend/storybook-static/**',
       'apps/frontend/.react-router/**',
       '**/*.tsbuildinfo',
