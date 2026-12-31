@@ -288,6 +288,12 @@ describe('built frontend server', () => {
     expect(html).not.toMatch(/fonts\.googleapis\.com/i);
     expect(html).not.toMatch(/dark:/i);
 
+    // TD-075: every header but the policy, which would stop the reload client.
+    expect(response.headers.get('content-security-policy')).toBeNull();
+    expect(html).not.toContain('nonce=');
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+
     // Ensure Vite did not open a second listener on default HMR port 24678.
     const probe = createServer();
     await expect(

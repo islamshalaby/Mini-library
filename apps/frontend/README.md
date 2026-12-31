@@ -21,7 +21,7 @@ pnpm --filter frontend exec playwright install --only-shell chromium
 | `pnpm frontend:test` | Run Vitest unit/component tests (`jsdom` for `app/`, `node` for `server/`) |
 | `pnpm frontend:storybook` | Start Storybook on `http://127.0.0.1:6006` to look at the components, in Arabic or English |
 | `pnpm frontend:storybook:build` | Build the stories into `apps/frontend/storybook-static/` |
-| `pnpm frontend:test:e2e` | Build the application, the second build with the failing test pages and the stories, then run the HTTP E2E tests against the real built and dev servers, then the Playwright browser tests against the built servers and stories (ports `4319`, `4320` and `4321` must be free) |
+| `pnpm frontend:test:e2e` | Build the application, the second build with the test-only pages and the stories, then run the HTTP E2E tests against the real built and dev servers, then the Playwright browser tests against the built servers and stories (ports `4319`, `4320` and `4321` must be free) |
 
 ## Runtime settings
 
@@ -55,7 +55,15 @@ Invalid settings, conflicting `NODE_ENV`, or an occupied port stop startup with 
 - A missing page or a failed one is explained inside the frame by `page-boundary.tsx`. Nothing of what was thrown is shown.
 - If the frame or the translations fail, `app/root.tsx` draws a small page without them, from fixed text.
 - A part that fails after the page started to arrive keeps status `200`; the browser then replaces it with the error content. Robots get the whole page at once, so for them the same failure is a `500` error page.
-- The pages that fail on purpose are in `test/routes/`. They are built only by `node test/build-test-routes.ts`, into `build-test/`, and `test/test-routes-server.ts` serves them.
+- The pages that fail on purpose are in `test/routes/`, with the dialog page of the policy checks. They are built only by `node test/build-test-routes.ts`, into `build-test/`, and `test/test-routes-server.ts` serves them.
+
+## Response security
+
+- `server/security-headers.ts` sets every header of TD-075; [TDR-022](../../docs/tdrs/022-frontend-foundation-setup.md#response-security--td-075) holds the values. Loosening the policy needs the owner first.
+- The built server sends the Content-Security-Policy; the development server does not, so **check a new component in the built application** (`pnpm frontend:build`, then `pnpm frontend:start`) with the browser console open.
+- Style with classes. A `style` attribute in server-rendered HTML is blocked, and so is anything loaded from another site.
+- Images and fonts must be files from this server. `data:` is blocked, and Vite turns an imported file under 4 KB into `data:`; put such a file in `public/`, or import it with `?no-inline`.
+- An inline `<script>` or `<style>` needs the nonce. React Router's `Scripts`, `Links` and `ScrollRestoration` and Base UI's components already get it.
 
 ## Design system
 

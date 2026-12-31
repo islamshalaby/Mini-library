@@ -15,6 +15,7 @@ import {
   type FrontendMode,
   validateFrontendConfig,
 } from './config.ts';
+import { securityHeaders } from './security-headers.ts';
 
 const STARTUP_FAILURE_MESSAGE = 'Failed to start frontend server.';
 const INVALID_MODE_MESSAGE = 'Invalid frontend server mode.';
@@ -29,6 +30,8 @@ export interface FrontendExpressOptions {
   assetsDir?: string;
   devMiddlewares?: RequestHandler;
   requestHandler?: RequestHandler;
+  /** Off only for the development server, whose reload client it would stop. */
+  contentPolicy?: boolean;
 }
 
 export interface StartFrontendOptions {
@@ -166,8 +169,10 @@ export function createFrontendExpressApp(
   options: FrontendExpressOptions = {},
 ): Express {
   const app = express();
-  app.use(compression());
   app.disable('x-powered-by');
+  // First, so that no answer below, a refusal or an error, can go without them.
+  app.use(securityHeaders({ contentPolicy: options.contentPolicy ?? true }));
+  app.use(compression());
   app.use(rejectMalformedPaths);
   app.use(answerUndrawableRequests);
 
@@ -222,8 +227,13 @@ export async function startFrontendServer(
   let viteClose: (() => Promise<void>) | undefined;
   let app: Express;
 
+  const contentPolicy = config.mode === 'production';
+
   if (options.requestHandler) {
-    app = createFrontendExpressApp({ requestHandler: options.requestHandler });
+    app = createFrontendExpressApp({
+      requestHandler: options.requestHandler,
+      contentPolicy,
+    });
   } else if (config.mode === 'development') {
     const vite = await import('vite');
     // Attach HMR WebSocket upgrades to our HTTP server so Vite never opens a
@@ -238,6 +248,7 @@ export async function startFrontendServer(
     viteClose = () => viteDevServer.close();
     const appEntry = resolve(frontendRoot, 'server/app.ts');
     app = createFrontendExpressApp({
+      contentPolicy,
       devMiddlewares: viteDevServer.middlewares,
       requestHandler: async (req, res, next) => {
         try {
@@ -261,6 +272,7 @@ export async function startFrontendServer(
       clientDir,
       assetsDir,
       requestHandler: built.app,
+      contentPolicy,
     });
   }
 

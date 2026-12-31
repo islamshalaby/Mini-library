@@ -4,7 +4,7 @@ Document: TDR-014.
 
 Source review: 2026-11-24.
 
-Last status update: 2026-12-29.
+Last status update: 2026-12-31.
 
 ## Scope and Status
 
@@ -36,7 +36,7 @@ Topic names paraphrase the guide; the application/evidence columns are project-s
 | SEC-16 | Event errors | Handle used connection/stream errors | Tool-dependent; disconnect simulation |
 | SEC-17 | Async-work errors | await/propagate rather than swallow | Now; failure-path tests |
 | SEC-18 | Cookie configuration | Scope, lifetime, flags, renewal | With sessions; inspect responses |
-| SEC-19 | HTTP headers | Protect API/HTML; separate public/private | API headers implemented by T007. Frontend headers and Content-Security-Policy approved in TD-075 and planned in T017. Before deployment; inspect both surfaces |
+| SEC-19 | HTTP headers | Protect API/HTML; separate public/private | API headers implemented by T007. Frontend headers and Content-Security-Policy approved in TD-075 and implemented by T017. Before deployment; inspect both surfaces |
 | SEC-20 | Dependency updates | Supported versions, lockfile, audit, reviewed upgrades | Continuous; dependency report |
 | SEC-21 | Dangerous execution | Keep client input out of shell/eval/path execution | Now; review file boundaries |
 | SEC-22 | Expensive expressions | Bound search/pattern complexity and length | Now; bounded adversarial inputs |
@@ -83,7 +83,7 @@ Run least-privileged services, externalize secrets, isolate database/cache, clos
 | Function | Direction | Why another package is not automatic |
 | --- | --- | --- |
 | Validation | Zod approved | Narrow safe contracts under TDR-012 |
-| Headers | TD-029 Approved 2026-12-01: Nest built-in useSecurityHeaders, no Helmet; implemented by T007 | Backend only; the frontend server sets its own headers under TD-075, planned in T017 |
+| Headers | TD-029 Approved 2026-12-01: Nest built-in useSecurityHeaders, no Helmet; implemented by T007 | Backend only; the frontend server sets its own headers under TD-075, implemented by T017 |
 | Throttling | @nestjs/throttler with NestJS | Shared storage/policy when needed |
 | Logging | Pino/nestjs-pino approved; TD-067 config/redaction/correlation implemented by T005 | No business-audit implementation or security closure implied |
 | CSRF | Maintained mechanism matching session design | Depends on the session approach |
