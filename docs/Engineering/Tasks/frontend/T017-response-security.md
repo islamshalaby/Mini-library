@@ -2,12 +2,15 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: PR Open
-PR: #12 (https://github.com/islamshalaby/Mini-library/pull/12)
 Depends on: T016
 Blocked by: —
+Delivery: Merged
 Base branch: main
 Branch: feat/T017-response-security
+Target branch: main
+PR: #12 (https://github.com/islamshalaby/Mini-library/pull/12)
+Merged commit: f6ee6b650481dcf362cebc54af8e45ccd33a3512
+Merged at: 2026-12-31T15:19:51Z
 
 ## What
 
