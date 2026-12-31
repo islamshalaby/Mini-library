@@ -2,12 +2,15 @@
 
 Created: 2026-12-29
 Status: Completed
-Delivery: PR Open
-Base branch: main
-Branch: feat/T013-language-routes
-PR: #8 (https://github.com/islamshalaby/Mini-library/pull/8)
 Depends on: T012
 Blocked by: —
+Delivery: Merged
+Base branch: main
+Branch: feat/T013-language-routes
+Target branch: main
+PR: #8 (https://github.com/islamshalaby/Mini-library/pull/8)
+Merged commit: b18c9c66929654332e834e12eee858d1bf6116cd
+Merged at: 2026-12-31T06:54:04Z
 
 ## What
 

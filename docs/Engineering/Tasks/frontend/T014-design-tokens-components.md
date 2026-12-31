@@ -1,10 +1,10 @@
 # T014 — Build the design tokens and the first reusable components
 
 Created: 2026-12-29
-Status: Blocked
+Status: Ready
 Delivery: —
 Depends on: T013
-Blocked by: Dependencies
+Blocked by: —
 
 ## What
 
