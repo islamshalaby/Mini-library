@@ -2,7 +2,7 @@
 
 Document: TDR-008.
 
-Last updated: 2026-12-31.
+Last updated: 2027-01-01.
 
 ## Approved Requirements
 
@@ -20,9 +20,17 @@ Configure CSP for scripts, component styles, and SSR. Disabling it wholesale to 
 
 TD-075 (owner approval, 2026-12-29) settles the frontend side: fixed headers on every frontend response and a nonce-based Content-Security-Policy for HTML in the built application. [TDR-022](022-frontend-foundation-setup.md#response-security--td-075) holds the exact values, and [T017](../Engineering/Tasks/frontend/T017-response-security.md) implemented them on 2026-12-31; TDR-022 records the approved exception for the empty responses Node sends before the application.
 
+## No CORS Setting — TD-085
+
+Owner answer, 2027-01-01 conversation: remove `CORS_ORIGINS`. The setting lists sites whose pages may call the backend straight from a browser. Under TD-079 browsers reach the backend only through the frontend server, so no site needs to be listed. The backend sends no CORS headers, and the browser then refuses to let pages of other sites read its responses. Such a page can still send a request. TD-080 refuses untrusted writes at the frontend server.
+
+[T026](../Engineering/Tasks/backend/T026-remove-cors-setting.md) removes the setting. Until then the code still follows the TD-069 rules below, whose default already sends no CORS headers. Calling the backend directly from a browser would need a new decision.
+
 ## Approved CORS and Request-size Settings — TD-069
 
-Owner answer, 2026-12-01 conversation: RuntimeConfigModule/Zod validates `CORS_ORIGINS` as an origin allowlist, default empty = no cross-origin allowance. Configure through Nest `enableCors` and ConfigService, never permissive arbitrary-origin reflection. Document environment serialization and reject malformed origins safely at implementation. Credentials are decided later with sessions; do not enable them here. CORS is not authentication or CSRF protection.
+The CORS rules in this section are superseded by TD-085 and kept as history. The `BODY_LIMIT` rules and the order of the other HTTP steps are current.
+
+Owner answer, 2026-12-01 conversation: RuntimeConfigModule/Zod validates `CORS_ORIGINS` as an origin allowlist, default empty = no cross-origin allowance. Configure through Nest `enableCors` and ConfigService, never permissive arbitrary-origin reflection. Document environment serialization and reject malformed origins safely at implementation. Cross-origin credentials stay disabled; TD-076 approves sessions but does not enable them. CORS is not authentication or CSRF protection.
 
 Refined by owner answers, 2026-12-21 grooming consultation (T007):
 - `CORS_ORIGINS` defaults to `[]` only when absent; explicit empty `CORS_ORIGINS=` or whitespace-only is rejected before listening with a fixed safe diagnostic naming `CORS_ORIGINS` and never printing its value (TD-060).
@@ -48,12 +56,26 @@ Approved: `@nestjs/throttler`. Design guards/policies per area. `rate-limiter-fl
 - Explicitly choose/test failure behavior by route sensitivity. Security counters are not disposable cache with no consequence if lost.
 - Include SSR routes that can load the backend. Do not collapse all frontend users into one rate-limit identity or create an unprotected proxy bypass.
 
+### Sign-in Limits — TD-084
+
+Owner answer, 2027-01-01 conversation. Every 15 minutes:
+
+| Counted by | Attempts |
+| --- | --- |
+| One normalized email from one network address | 5 |
+| One network address, any email | 30 |
+
+- Successful and failed attempts both count. People behind one shared address, such as an office, share the second limit.
+- Counters stay in the backend's memory and start again after a restart. Several backend instances would need shared storage, which is not approved.
+- Visitors reach the backend through the frontend server, so the backend trusts a forwarded address only from it.
+- Counting by email alone was rejected, because a stranger could block someone else's sign-in. Limits for registration and recovery are decided with those features.
+
 ## Proposed Complementary Controls
 
 - Validate inputs, allowed fields, request sizes, and uploads before processing.
 - Enforce roles and record-level access on the backend; test cross-account access attempts.
-- Restrict CORS origins; CORS replaces neither authentication nor CSRF protection.
-- Design session/CSRF controls according to the chosen auth mechanism; protect transport and keep secrets out of logs/errors.
+- Send no CORS headers (TD-085); this replaces neither authentication nor CSRF protection.
+- Refuse write requests whose source is not our own site (TD-080); protect transport and keep secrets out of logs/errors.
 - Use parameterized SQL when explicit SQL is needed; review dependencies and updates.
 - Discuss edge/hosting flood protection with deployment. Application packages alone cannot stop every denial-of-service attack.
 
@@ -66,7 +88,7 @@ Approved: `@nestjs/throttler`. Design guards/policies per area. `rate-limiter-fl
 
 ## Open Decisions
 
-Express is the selected backend HTTP adapter under TD-059 (2026-11-29). Verify the NestJS release at setup under TD-058. Sessions/credentials, throttler version/store/numeric limits, proxy policy and throttler failure behavior still require decisions before activation. Backend headers, CORS allowlist and body-limit behavior are now settled by TD-029/TD-069, and the frontend HTML policy by TD-075. The basic foundation in [TDR-020](020-backend-foundation-setup.md) does not implement or waive these security requirements and is not deployment readiness.
+Express is the selected backend HTTP adapter under TD-059 (2026-11-29). Verify the NestJS release at setup under TD-058. TD-076 through TD-080 settle the session mechanism, lifetimes, package, cookie path and request-forgery check in [TDR-023](023-sessions-and-sign-in.md). TD-084 settles the sign-in limits, their storage and the trusted sender. Limits of other routes still require decisions before activation. Backend headers, CORS and body-limit behavior are settled by TD-029, TD-085 and TD-069, and the frontend HTML policy by TD-075. The basic foundation in [TDR-020](020-backend-foundation-setup.md) does not implement or waive these security requirements and is not deployment readiness.
 
 ## References
 

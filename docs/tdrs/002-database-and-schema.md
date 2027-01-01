@@ -70,7 +70,7 @@ TD-054 approved separate book/category translation tables with direct owner rela
 
 TD-055 approved the current ERD on 2026-11-26. It is the diagram source of truth, not a created database/schema/migration.
 
-- Twelve tables owned by identity/catalog/circulation, with the keys, relationships, and nullable fields shown.
+- Thirteen tables owned by identity/catalog/circulation (TD-081 added `sessions`), with the keys, relationships, and nullable fields shown.
 - Book translations contain title/description; category translations contain name. Compound owner/language keys and real owner FKs.
 - Extensible text locale codes rather than one column per language. `default_locale` identifies fallback metadata; at least one complete translation must exist.
 - One or more authors and one category per book. Physical copies are distinct from metadata translations.
@@ -107,11 +107,15 @@ Owner answer, 2026-12-01 conversation approves [T008](../Engineering/Tasks/backe
 
 Database impact is Required for infrastructure/connectivity only. Configure the multi-file schema location `apps/backend/prisma/` under TD-010, but create no business models/tables, migrations or seeds. The layout examples above remain future feature examples, not T008 deliverables. No backfills, business transactions, constraint/index changes or retention changes are authorized; TD-055's ERD is implemented with features. Never assume existing developer data is disposable. Prisma 8 is selected as recorded above; reverify the exact releases and model-free contract emission at implementation under TD-058. This planning authorizes no database execution. T009 subsequently adds a read-only readiness ping using the same provider.
 
+## Applying Migrations — TD-082
+
+Owner answer, 2027-01-01 conversation: a person or a deployment step runs one command to apply pending migrations. The server never does it at startup, so a restart cannot change the tables, and two instances cannot start a change together. The end-to-end tests apply migrations to the disposable test database by themselves. Applying them at every startup was the alternative. [T018](../Engineering/Tasks/backend/T018-identity-tables.md) implements it.
+
 ## Remaining Implementation
 
 [Current tables, fields, relationships, and consistency rules](../Engineering/database/database.md) are approved. Convert them into implementation after that phase begins, reviewing version-appropriate syntax.
 
-Backend/database questions 1 through 9 are closed. Remaining details include monetary precision, normalization, sessions, providers, compatible versions, and executable constraint/index/locking syntax. File examples are not generated Prisma files; no database was created by approval.
+Backend/database questions 1 through 9 are closed. TD-081 later settled email normalization and the session table. Remaining details include monetary precision, providers, compatible versions, and executable constraint/index/locking syntax. File examples are not generated Prisma files; no database was created by approval.
 
 ## References
 

@@ -14,6 +14,8 @@ Assess a clear fine for returns after the 14-day borrowing period.
 
 ## Approved Requirements
 
+"Administrator" in this document means a library administrator. The super administrator does no library work (D-039).
+
 - No overdue fine applies to a copy returned within the allowed period.
 - After the due date, charge EGP 5 per overdue day for each book separately.
 - The fine recurs daily; it is not a single flat charge for the entire delay.

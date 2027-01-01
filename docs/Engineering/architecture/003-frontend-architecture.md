@@ -2,7 +2,7 @@
 
 Status: General frontend organization approved on 2026-11-26 under TD-049/TD-052. Discuss feature implementation when building it, retaining approved tools, languages, and SSR.
 
-Updated: 2026-12-31.
+Updated: 2027-01-01.
 
 Covers React/React Router Framework. The [overview](001-project-overview.md) covers repository/contracts; the [backend](002-backend-architecture.md) covers NestJS modules.
 
@@ -85,6 +85,8 @@ Follow app/routes.ts and route modules: [Route Modules](https://reactrouter.com/
 - Preserve /ar/... and /en/... with Arabic default. D-032/D-033 govern requested/full-fallback metadata; authorized history remains visible after soft deletion.
 - Use `.server.ts` or the selected version's supported server-only mechanism. A route module is not itself `.server` merely because it has a loader.
 - No frontend Prisma access; loaders/actions consume the backend REST API.
+- The backend owns the session cookie; the frontend server passes only that cookie, unchanged (TD-079, not implemented).
+- The frontend server refuses write requests that are not proven to come from our own site (TD-080, not implemented).
 - Isolate identity/language/preferences per SSR request, not mutable user state in global singletons. Each request gets its own i18next instance.
 - Frontend secrets/credentials never enter browser bundles/public loader data; account data never enters public cache.
 - Tailwind CSS/shadcn/ui/localization use matching server/client language/direction, isolated request data, and reviewed portals. Implement integration at setup.

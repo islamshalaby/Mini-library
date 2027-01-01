@@ -1,6 +1,6 @@
 # Approved Database Design
 
-Status: ERD approved on 2026-11-26 in TD-055, including documented tables, fields, relationships, and rules. Payment traceability follows D-030/D-031; localization/deletion/catalog follows D-032 through D-035. Explicitly deferred choices remain unresolved.
+Status: ERD approved on 2026-11-26 in TD-055, including documented tables, fields, relationships, and rules. Payment traceability follows D-030/D-031; localization/deletion/catalog follows D-032 through D-035. TD-081 extended it on 2027-01-01 with the `sessions` table and account fields. Explicitly deferred choices remain unresolved.
 
 Prepared: 2026-11-26.
 
@@ -12,7 +12,8 @@ Prepared from approved requirements after high-effort Astra 6 discussion. No dat
 
 **Requirements the design must preserve:**
 
-- Name/email/password accounts with member/administrator roles.
+- Name/email/password accounts with member, library administrator and super administrator roles (D-039).
+- Sign-in sessions with limits for each role (D-036, D-040).
 - Verified email before borrowing and time-limited, single-use recovery links.
 - Titles, identifiable physical copies, and requests before administrator-confirmed handover.
 - At most three unreturned loans, with overdue/debt blockers.
@@ -27,7 +28,7 @@ Prepared from approved requirements after high-effort Astra 6 discussion. No dat
 
 **Approved ERD decisions:**
 
-- Twelve tables without duplicate derived balances/counters.
+- Thirteen tables without duplicate derived balances/counters: twelve under TD-055 and `sessions` under TD-081.
 - One or more authors and one category per book.
 - Text locale codes, not one column per language; one complete translation minimum and a default data language with an existing translation. Design executable validation later.
 - Soft deletion preserves copy/loan/financial history and return/settlement while blocking new requests/handovers.
@@ -42,6 +43,7 @@ See the [glossary](../../GLOSSARY.md).
 | --- | --- | --- |
 | `users` | Account, identity, role | `identity` |
 | `account_tokens` | Email-verification/password-reset links | `identity` |
+| `sessions` | Signed-in browsers | `identity` |
 | `categories` | Category identity/default data language | `catalog` |
 | `category_translations` | Category name per locale | `catalog` |
 | `books` | Title identity/shared metadata/soft deletion | `catalog` |
@@ -63,7 +65,7 @@ Ownership concerns code/writes, not three separate databases.
 - PK/FK/UK mean primary key, foreign key, and uniqueness.
 - Zero-or-many relationships permit a parent before related rows exist.
 - nullable marks optional fields; other displayed fields are required in this design.
-- PostgreSQL types and UUID identifiers are selected. Review money precision, email normalization, and Prisma type mapping before implementation.
+- PostgreSQL types and UUID identifiers are selected, except `sessions.id`, which is a hash. Email normalization follows D-042. Review money precision and Prisma type mapping before implementation.
 
 ## 4. Accounts, Verification, and Recovery
 
@@ -71,6 +73,7 @@ Ownership concerns code/writes, not three separate databases.
 erDiagram
     direction TB
     USERS ||--o{ ACCOUNT_TOKENS : owns
+    USERS ||--o{ SESSIONS : "is signed in through"
     USERS {
         uuid id PK
         text name
@@ -79,6 +82,8 @@ erDiagram
         user_role role
         timestamptz email_verified_at "nullable"
         timestamptz created_at
+        timestamptz disabled_at "nullable"
+        timestamptz temporary_password_expires_at "nullable"
     }
     ACCOUNT_TOKENS {
         uuid id PK
@@ -89,15 +94,26 @@ erDiagram
         timestamptz expires_at
         timestamptz consumed_at "nullable"
     }
+    SESSIONS {
+        text id PK "SHA-256 of the identifier"
+        uuid user_id FK
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz last_active_at
+        text mfa "nullable"
+        jsonb metadata "nullable"
+    }
 ```
 
-- Self-registration creates MEMBER, not LIBRARIAN. These logical role values are approved; map them in the executable schema.
+- A user keeps the same role for the life of the account (D-038).
+- Self-registration creates MEMBER, not LIBRARIAN. These logical role values are approved; map them in the executable schema. A seed creates the one starting SUPER_ADMIN (D-039, TD-081).
+- `disabled_at` is set while a library administrator's account is stopped. `temporary_password_expires_at` is set while the password is temporary and says until when it works (D-039 through D-041). Both stay empty for the other roles.
 - password_hash contains Argon2id output, never the raw password.
 - Token purposes distinguish EMAIL_VERIFICATION and PASSWORD_RESET; these logical values are approved.
 - Store only a random token's protected fingerprint; never persist/log the raw link token.
 - A token is valid only if unconsumed/unexpired. Consume it and update the account atomically, preventing concurrent reuse.
-- Email uniqueness follows the defined normalization policy; passwords are not trimmed/modified.
-- Sessions/access-token strategy remains unresolved; the diagram does not prescribe a session table or auth mechanism.
+- Before storing or looking up an email, the application trims it, applies Unicode NFC and lowercases it (D-042). Passwords are not trimmed/modified.
+- `sessions` stores a hash of the identifier, never the identifier (TD-076). The official package's storage contract needs `mfa` and `metadata`; the project leaves them empty. See [TDR-023](../../tdrs/023-sessions-and-sign-in.md#tables--td-081).
 
 ## 5. Catalog, Copies, and Translations
 
@@ -348,7 +364,9 @@ The broader header/allocation alternative is compared in [payment research](paym
 
 | Rule | Approved design guarantee |
 | --- | --- |
-| No duplicate account email | Uniqueness consistent with email normalization |
+| No duplicate account email | Unique normalized email |
+| Stopping and temporary passwords only for library administrators | Row constraint: both fields are empty unless the role is LIBRARIAN |
+| No session without an account | Mandatory user reference, deleted with the user |
 | No duplicate token fingerprint | Unique fingerprint plus expiry/atomic consumption |
 | No duplicate copy code | Unique copy code |
 | No duplicate book-author link | Composite link-table key |
@@ -417,6 +435,7 @@ Tests: a member with two loans and two concurrent handovers ends with at most th
 
 ## 10. Indexes and Reads
 
+- Index `sessions.user_id` to end every session of an account. The daily cleanup scans the table once; add an index for it only if measurements show a need.
 - Index book/copy/request references, member request dates, and per-loan financial history according to actual queries.
 - Unique request IDs support loan lookup; partial copy indexes support availability.
 - Validate partial-title/author search and normalization against query plans; the ERD does not automatically choose a search extension.
@@ -427,7 +446,7 @@ Tests: a member with two loans and two concurrent handovers ends with at most th
 
 | Proposed Prisma group | Tables |
 | --- | --- |
-| `identity.prisma` | Accounts/tokens |
+| `identity.prisma` | Accounts/tokens/sessions |
 | `catalog.prisma` | Books/categories/translations/authors/copies/link table |
 | `circulation.prisma` | Requests/loans |
 | `settlements.prisma` | Direct financial history; still owned by circulation |
@@ -436,7 +455,7 @@ Use native multi-file Prisma and one migrations directory. A schema file does no
 
 Actor/time/reason fields preserve handover/return/payment/waiver facts. Review any additional general audit design with operations before implementation. Pino is not financial history.
 
-No electronic-payment/reservation/waiting-list/renewal tables exist in this scope. Do not add sessions/Redis/cover providers before their decisions.
+No electronic-payment/reservation/waiting-list/renewal tables exist in this scope. TD-076 and TD-081 approve sessions in PostgreSQL. Do not add Redis or cover providers before their decisions.
 
 ## 12. Settled and Deferred Details
 
@@ -448,7 +467,7 @@ No electronic-payment/reservation/waiting-list/renewal tables exist in this scop
 | Completeness/fallback | One complete language minimum; full default translation when requested locale is absent | D-033 approved |
 | Book deletion | Soft deletion blocks new work, preserves returns/history, allowed with active loans | D-034 approved |
 
-The ERD is approved. Additional request states, waiver timing, financial correction, book restoration/purging, email normalization, sessions, cover provider, money precision, and deployment settings remain explicitly deferred for their features.
+The ERD is approved. Additional request states, waiver timing, financial correction, book restoration/purging, cover provider, money precision, and deployment settings remain explicitly deferred for their features.
 
 ## References
 

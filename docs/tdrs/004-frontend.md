@@ -78,7 +78,7 @@ Follow the [version policy](019-dependency-version-policy.md). The primitive bas
 
 ## Remaining Design
 
-Frontend/language questions 10 through 15 were approved on 2026-11-25. Remaining work includes compatible versions and SSR integration; canonical/sitemap/language-tag/duplicate-content policy; and deployment/session/identity transport details.
+Frontend/language questions 10 through 15 were approved on 2026-11-25. Remaining work includes compatible versions and SSR integration; canonical/sitemap/language-tag/duplicate-content policy; and deployment/session/identity transport details. TD-076 settles server-side sessions; TD-079 lets the frontend server [pass their cookie unchanged](023-sessions-and-sign-in.md#passing-the-cookie--td-079).
 
 No frontend application or packages were created by these approvals.
 

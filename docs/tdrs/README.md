@@ -2,7 +2,7 @@
 
 Created: 2026-11-24.
 
-Last updated: 2026-12-30.
+Last updated: 2027-01-01.
 
 This directory records requirements, alternatives, rationale, and approval status. Product requirements live in [PRDs](../prds/README.md); technical decisions do not change product rules without approval.
 
@@ -37,6 +37,7 @@ Project organization is approved in the [architecture overview](../Engineering/a
 | [Backend foundation setup](020-backend-foundation-setup.md) | Express/ESM foundation scope, deferred contracts creation, validated runtime configuration |
 | [Task lifecycle](021-task-lifecycle-and-completion.md) | Execution states, independent review, automatic completion, and new cycles for later problems |
 | [Frontend foundation setup](022-frontend-foundation-setup.md) | Frontend task order, server and settings, lint, language routes, Base UI, Storybook, response security |
+| [Sessions and sign-in](023-sessions-and-sign-in.md) | Server-side sessions, lifetimes, daily cleanup, the official package, open sign-in decisions |
 
 ## Decision Lifecycle
 
@@ -83,13 +84,13 @@ TD-061/TD-062 were approved on 2026-11-30: use one standing behavioral TDD loop 
 
 pnpm/Zod are settled. Verify exact versions and shared-contract/NestJS integration without treating those approvals as approval of every proposed tool.
 
-Design sessions/authentication/admin permissions, API documentation, mail delivery, cover storage, hosting/deployment/backups. TD-068 now settles the foundational Problem Details error envelope; feature-specific errors/contracts still follow their operations. General tools are settled; security/cache/test/operations policy details follow their features.
+TD-085 removes the backend's unused CORS setting. TD-076 through TD-084 settle the session mechanism, its lifetimes, its package, the path of its cookie, the request-forgery check, its tables, hashing cost and sign-in limits; [TDR-023](023-sessions-and-sign-in.md#open-decisions) lists what is still open for sign-in. Design admin permissions, API documentation, mail delivery, cover storage, hosting/deployment/backups. TD-068 now settles the foundational Problem Details error envelope; feature-specific errors/contracts still follow their operations. General tools are settled; security/cache/test/operations policy details follow their features.
 
 ## Approved Foundation Continuation — 2026-12-01
 
 Owner answer, 2026-12-01 conversation approves TD-064–TD-071 in the [register](decisions.md): Nest-first, lint/format, clean bootstrap, operational logging, versioned HTTP/Problem Details/StandardSchemaValidationPipe, CORS/body-limit settings, local fail-fast Prisma/PostgreSQL and Terminus health. TD-029 is now Approved: Nest built-in security headers, no Helmet; its prior proposal history is retained. Frontend HTML/session credentials stay separate.
 
-[T003–T009](../Engineering/Tasks/README.md) were approved as plans on 2026-12-01. As of 2026-12-03, T003, T004 and T010 are Completed; following an owner-reported bootstrap maintainability issue after T004, the owner approved TD-072 (superseding TD-066's entry/bootstrap structure while preserving T004's Completed history) and added linked task [T010](../Engineering/Tasks/backend/T010-bootstrap-stage-composition.md) (Completed 2026-12-03) before T005 in the updated TD-062 sequence `T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009`. T005 (operational logging) was Completed on 2026-12-04 and Merged via PR #1; T006 was Completed on 2026-12-07 and Merged on 2026-12-08 via PR #2 after owner answers refined TD-067/TD-068/TD-069; T007 was groomed and Completed on 2026-12-21 with owner-approved CORS contract refinements under TD-069 and Merged on 2026-12-26 via PR #3; T008 was groomed on 2026-12-26 with owner-approved Prisma 8 (TD-009/TD-070) and a generated-output lint exemption (TD-065); T008 was implemented the same day, Completed and Merged via PR #4; T009 was groomed and implemented on 2026-12-28, Completed and Merged via PR #5. [TDR-020](020-backend-foundation-setup.md) lists the original runtime settings, T005's LOG_LEVEL, T006's BODY_LIMIT, T007's CORS_ORIGINS and T008's DATABASE_URL, all implemented. T008 adds no business Prisma models/tables/migrations; startup and E2E tests require its isolated Compose PostgreSQL. PRDs/ERD need no updates because no product rules or business schema change.
+[T003–T009](../Engineering/Tasks/README.md) were approved as plans on 2026-12-01. As of 2026-12-03, T003, T004 and T010 are Completed; following an owner-reported bootstrap maintainability issue after T004, the owner approved TD-072 (superseding TD-066's entry/bootstrap structure while preserving T004's Completed history) and added linked task [T010](../Engineering/Tasks/backend/T010-bootstrap-stage-composition.md) (Completed 2026-12-03) before T005 in the updated TD-062 sequence `T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009`. T005 (operational logging) was Completed on 2026-12-04 and Merged via PR #1; T006 was Completed on 2026-12-07 and Merged on 2026-12-08 via PR #2 after owner answers refined TD-067/TD-068/TD-069; T007 was groomed and Completed on 2026-12-21 with owner-approved CORS contract refinements under TD-069 and Merged on 2026-12-26 via PR #3; T008 was groomed on 2026-12-26 with owner-approved Prisma 8 (TD-009/TD-070) and a generated-output lint exemption (TD-065); T008 was implemented the same day, Completed and Merged via PR #4; T009 was groomed and implemented on 2026-12-28, Completed and Merged via PR #5. [TDR-020](020-backend-foundation-setup.md) lists the original runtime settings, T005's LOG_LEVEL, T006's BODY_LIMIT, T007's CORS_ORIGINS (removed by TD-085 in T026) and T008's DATABASE_URL, all implemented. T008 adds no business Prisma models/tables/migrations; startup and E2E tests require its isolated Compose PostgreSQL. PRDs/ERD need no updates because no product rules or business schema change.
 
 ## Approved Frontend Foundation — 2026-12-29
 
@@ -97,11 +98,11 @@ Owner answers, 2026-12-29 conversation approve TD-074/TD-075 and refine TD-040, 
 
 ## Approved ERD Summary
 
-- Twelve tables with documented fields, relationships, and consistency rules under TD-055.
+- Thirteen tables with documented fields, relationships, and consistency rules: twelve under TD-055 and `sessions` under TD-081.
 - Separate per-owner translation tables with compound owner/language keys; add languages without columns.
 - `default_locale` has a matching translation; interface starts in Arabic/English.
 - One or more authors, one category, optional file-referenced `cover_ref`.
 - `deleted_at`/`deleted_by` preserve history/returns/settlement while blocking new requests/handovers.
 - Financial records directly reference loans. One full-remaining payment after return; waivers remain distinct from cash.
 
-Sessions, cover provider, money precision, executable constraints/indexes, deployment settings, and explicitly deferred ERD details remain for implementation design.
+Cover provider, money precision, executable constraints/indexes, deployment settings, and explicitly deferred ERD details remain for implementation design.

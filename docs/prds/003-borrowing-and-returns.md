@@ -14,6 +14,8 @@ Allow borrowing and return within a defined period while fairly limiting concurr
 
 ## Approved Requirements
 
+"Administrator" in this document means a library administrator. The super administrator does no library work (D-039).
+
 - A signed-in user with verified email can request an available book.
 - Recheck the book at request and handover. A soft-deleted book accepts neither new requests nor handovers, including for earlier requests.
 - The administrator confirms actual handover; this starts the loan and its duration.

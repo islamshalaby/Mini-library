@@ -2,7 +2,7 @@
 
 Document: TDR-006.
 
-Last updated: 2026-11-25.
+Last updated: 2027-01-01.
 
 Related decision: TD-019, approved through shortlist question 1 on 2026-11-25.
 
@@ -27,11 +27,22 @@ bcrypt commonly limits inputs to 72 bytes, which differs from character count, p
 - Use a trusted library for hashing, verification, and salts; allow cost upgrades after successful sign-in when needed.
 - Isolate hashing/verification behind a contract used by authentication logic, consistent with Clean Architecture.
 - Never store raw passwords or log them; protect transport during operation.
-- Reset creates a fresh hash for the new password. Hash selection does not settle sessions or recovery-token design.
+- Reset creates a fresh hash for the new password. Hash selection does not settle recovery-token design. [TDR-023](023-sessions-and-sign-in.md) settles sessions and keeps Argon2id.
 
-## Remaining Design
+## Approved Settings — TD-083
 
-Argon2id is approved. Select the Node.js package/version and final parameters during authentication implementation and environment review. Comparison values are not final settings.
+Owner answer, 2027-01-01 conversation:
+
+| Setting | Value |
+| --- | --- |
+| Memory | 64 MiB |
+| Passes | 3 |
+| Hashes at once | 2; others wait |
+
+- Approved with [T019](../Engineering/Tasks/backend/T019-password-hashing-and-super-admin-seed.md) the same day: parallelism 1, and `crypto.argon2`, built into Node since 24.7.0, so no package is added. The stored text names the algorithm and its cost, so the cost can change later without new passwords.
+- The memory is used only while a hash is computed, at sign-in or when a password is set. The stored text is about 100 characters.
+- Measured for one hash on the development machine with Node 26.15.1: about 205 ms. 19 MiB with 2 passes, the OWASP minimum and the alternative, took about 41 ms.
+- Measure again under simultaneous sign-ins on the real server before production. If its memory is too small, ask the owner before choosing the lighter setting.
 
 ## References
 

@@ -25,7 +25,7 @@ Topic names paraphrase the guide; the application/evidence columns are project-s
 | SEC-05 | Activity logging | Redacted logs and durable business history | With operation; inspect logs |
 | SEC-06 | Event-loop monitoring | Loop delay, memory, connections | Design now; alerts before deployment |
 | SEC-07 | Brute-force resistance | Protect login/registration/recovery/activation | Now; test all paths |
-| SEC-08 | CSRF prevention | Protect state changes with cookie auth | With sessions; reject forged requests |
+| SEC-08 | CSRF prevention | Protect state changes with cookie auth | With sessions; source check approved in TD-080; reject forged requests |
 | SEC-09 | Minimize routes | Remove experiments; protect API docs | Before deployment; route inventory |
 | SEC-10 | HTTP parameter pollution | Reject repeated scalar parameters across layers | Now; reject ambiguous query |
 | SEC-11 | Minimize returned data | Explicit select and bounded response contracts | Approved; inspect sensitive fields |
@@ -35,7 +35,7 @@ Topic names paraphrase the guide; the application/evidence columns are project-s
 | SEC-15 | Unhandled exceptions | Safe logging, controlled shutdown/restart | Before deployment; fault simulation |
 | SEC-16 | Event errors | Handle used connection/stream errors | Tool-dependent; disconnect simulation |
 | SEC-17 | Async-work errors | await/propagate rather than swallow | Now; failure-path tests |
-| SEC-18 | Cookie configuration | Scope, lifetime, flags, renewal | With sessions; inspect responses |
+| SEC-18 | Cookie configuration | Scope, lifetime, flags, renewal | With sessions; inspect responses. TD-077 approves session lifetimes; the cookie's own lifetime is not decided |
 | SEC-19 | HTTP headers | Protect API/HTML; separate public/private | API headers implemented by T007. Frontend headers and Content-Security-Policy approved in TD-075 and implemented by T017. Before deployment; inspect both surfaces |
 | SEC-20 | Dependency updates | Supported versions, lockfile, audit, reviewed upgrades | Continuous; dependency report |
 | SEC-21 | Dangerous execution | Keep client input out of shell/eval/path execution | Now; review file boundaries |
@@ -50,13 +50,13 @@ Topic names paraphrase the guide; the application/evidence columns are project-s
 
 Declare public routes explicitly and deny unauthorized access by default. A valid member identity must not permit another member's loans or balance changes. Handover, return, payment, and waiver are administrator operations; derive actors from authentication, not request bodies.
 
-Design first-administrator provisioning and privilege administration before implementation. Frontend visibility is not authorization; the backend rechecks every operation/resource.
+A seeded super administrator creates library administrator accounts (D-039), and roles do not change afterwards (D-038). Design both paths before implementation. Frontend visibility is not authorization; the backend rechecks every operation/resource.
 
 ### Authentication and Recovery Lifecycle
 
 The recommendation is Argon2id, bounded hashing concurrency/timeouts, and random expiring single-use activation/recovery tokens with protected storage. Avoid account enumeration where appropriate. Design resend/invalidation/password-change/session-renewal/logout/expiry policy before implementing those paths.
 
-CSRF depends on authentication. Cookie-authenticated state changes need appropriate tokens, origin checks, and session binding, including frontend server actions. SameSite is additional defense; CORS is not a replacement. Choose a maintained CSRF mechanism with session design rather than installing an old example package.
+CSRF depends on authentication. TD-080 approves a source check on every write request at the frontend server, sign-in included, without a separate token. It replaces this document's earlier proposal of tokens with session binding. SameSite is additional defense; CORS is not a replacement.
 
 ### HTML and Server-Data Safety
 
@@ -86,12 +86,12 @@ Run least-privileged services, externalize secrets, isolate database/cache, clos
 | Headers | TD-029 Approved 2026-12-01: Nest built-in useSecurityHeaders, no Helmet; implemented by T007 | Backend only; the frontend server sets its own headers under TD-075, implemented by T017 |
 | Throttling | @nestjs/throttler with NestJS | Shared storage/policy when needed |
 | Logging | Pino/nestjs-pino approved; TD-067 config/redaction/correlation implemented by T005 | No business-audit implementation or security closure implied |
-| CSRF | Maintained mechanism matching session design | Depends on the session approach |
+| CSRF | Source check at the frontend server (TD-080) | Request headers are enough for modern browsers ([TDR-023](023-sessions-and-sign-in.md#refusing-forged-requests--td-080)) |
 | Loop monitoring | Node perf_hooks with operational monitoring | Native measurement may suffice |
 | Code audit | Rules such as eslint-plugin-security and suitable static analysis | Findings require review, not security certification |
 | Dependencies | Package-manager audit and reviewed updates | No forced automatic fix without impact checks |
 
-PostgreSQL does not need a MongoDB input sanitizer. Two roles do not alone require a generic ACL package. Contracts, guards, and policies can provide controls without one package per paragraph.
+PostgreSQL does not need a MongoDB input sanitizer. Three fixed roles do not alone require a generic ACL package. Contracts, guards, and policies can provide controls without one package per paragraph.
 
 ## Conditional or Currently Inapplicable Areas
 

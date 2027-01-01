@@ -23,10 +23,11 @@ Let visitors search books and check availability. Let users register, verify ema
 
 - Register with name, email, and password; sign in with email/password; verify email before borrowing.
 - Password recovery uses a time-limited, single-use emailed link.
+- A sign-in ends after 1 day without activity or 7 days for members, and after 30 minutes or 8 hours for library and super administrators (D-036, D-040).
 - Public title/author search supports partial matches without requiring an account.
 - Book metadata includes title, short description, one or more authors, one category, optional cover, and available-copy count.
 - Titles support multiple identifiable copies, each borrowed independently.
-- Initial roles are member and library administrator. Administrators manage books and confirm handover/return.
+- Roles are member, library administrator and super administrator. Library administrators manage books and confirm handover/return. The super administrator only adds library administrators and stops or restores their accounts (D-039, D-040).
 - The member requests a title; the loan starts at confirmed physical handover.
 - Loans last 14 Cairo-local calendar days, with on-time return allowed through the due date's end.
 - At most three copies may remain unreturned per member.
