@@ -2,11 +2,13 @@
 
 Created: 2027-01-01
 Status: Completed
-Delivery: —
+Delivery: PR Open
 Depends on: —
 Blocked by: —
 Base branch: main
 Branch: chore/T026-remove-cors-setting
+Target branch: main
+PR: #13 (https://github.com/islamshalaby/Mini-library/pull/13)
 
 ## What
 
@@ -133,3 +135,4 @@ None — all planning decisions resolved.
 - Blockers: None.
 - Result: Completed — acceptance criteria, required checks, documentation and independent review (`claude-opus-5-6`, `xhigh` effort) passed on 2027-01-02. Task and index set to `Status: Completed` (`Delivery: —`) under TD-063. Nothing is committed or pushed.
 - After completion: on the owner's answer (2027-01-02 conversation), the outdated test totals were removed from the root README before submission. It is a wording change only; no code or test changed, so no new review round was run.
+- Submission: on 2027-01-02 at the owner's request, work commit `19e8967` was pushed and [PR #13](https://github.com/islamshalaby/Mini-library/pull/13) targets `main`. `Delivery` is now `PR Open`; the `—` above records the value during implementation.
