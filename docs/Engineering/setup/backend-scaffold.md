@@ -371,12 +371,14 @@ Final results observed by the orchestrator on 2026-12-07 after review round 1 fi
 
 ## Security headers and CORS — T007
 
+This section records the T007 state. [T026](../Tasks/backend/T026-remove-cors-setting.md) later removed the CORS setting and its code ([below](#cors-setting-removal--t026)); the security headers are unchanged.
+
 Implemented on 2026-12-21 using the existing `@nestjs/core@12.6.3`, `@nestjs/platform-express@12.6.3`, and transitive `cors@2.8.6` pins; no packages were added (`helmet` is not installed).
 
 - `configureHttp(app)` in [configure-http.ts](../../../apps/backend/src/platform/http/configure-http.ts) now runs in order: `HTTP_LOGGING_MIDDLEWARE` (`pino-http`) → `app.useSecurityHeaders()` (full Helmet-8-compatible defaults, including Express `x-powered-by` disable) → `app.enableCors(createCorsOptions(...))` → `useBodyParser('json' | 'urlencoded')` → `setGlobalPrefix` and `enableVersioning`.
-- [cors-options.ts](../../../apps/backend/src/platform/http/cors-options.ts) returns `{ origin: false }` when `CORS_ORIGINS` is empty (preventing `cors@2.8.6` from answering `OPTIONS` with `204`) and an exact-match `Set`-backed callback when non-empty, with `credentials: false`, `methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE']`, `allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id']`, and `exposedHeaders: ['x-request-id']`.
+- `cors-options.ts` returned `{ origin: false }` when `CORS_ORIGINS` is empty (preventing `cors@2.8.6` from answering `OPTIONS` with `204`) and an exact-match `Set`-backed callback when non-empty, with `credentials: false`, `methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE']`, `allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id']`, and `exposedHeaders: ['x-request-id']`.
 - [runtime-config.validation.ts](../../../apps/backend/src/platform/config/runtime-config.validation.ts) validates `CORS_ORIGINS`: absent defaults to `[]`; explicit empty `""`, whitespace-only values, empty comma segments, control characters/newlines, wildcards (`*`), `null`, non-`http(s)` schemes, userinfo, paths/trailing slashes, query strings, fragments, and embedded whitespace fail startup before listening with `Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins` (never echoing the supplied value). Valid comma-separated origins trim optional ASCII spaces around commas, normalize to canonical `new URL(entry).origin`, and deduplicate preserving order.
-- Session credentials, CSRF, throttler policy, proxy trust, and frontend HTML security headers remain separate future work. See [apps/backend/README.md](../../../apps/backend/README.md#security-headers-and-cors--t007) and [apps/backend/.env.example](../../../apps/backend/.env.example).
+- Session credentials, CSRF, throttler policy, proxy trust, and frontend HTML security headers remain separate future work. See [apps/backend/README.md](../../../apps/backend/README.md#security-headers--t007) and [apps/backend/.env.example](../../../apps/backend/.env.example).
 
 ## Database connectivity — T008
 
@@ -512,3 +514,13 @@ The nvm default (Node 20) was left unchanged. npm 11.21.3 warned about pnpm's in
 ### Verification
 
 Commands ran from the repository root with pnpm 12.23.0, on 26.13.1 before the change and on 26.15.1 after it: `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm backend:test` and `pnpm backend:test:e2e`. All exited 0 both times, with 359 unit tests (17 files) and 217 end-to-end tests (13 files). The frozen install also succeeded from an empty `node_modules` in a temporary copy of the manifests, and the lockfile stayed identical. The built backend started on 26.15.1 against `postgres-test`, answered `/health/live` and `/health/ready` with 200, and stopped on `SIGTERM`; the same start on 26.13.1 behaved the same way.
+
+## CORS setting removal — T026
+
+Implemented on 2027-01-02 with Node 26.15.1 and pnpm 12.23.0. No package or lockfile changed.
+
+- [configure-http.ts](../../../apps/backend/src/platform/http/configure-http.ts) no longer calls `enableCors`: request logging, security headers, body parsers, then prefix and versioning. `cors-options.ts` is deleted.
+- [runtime-config.validation.ts](../../../apps/backend/src/platform/config/runtime-config.validation.ts) no longer declares `CORS_ORIGINS`. A leftover value, a malformed one included, is ignored.
+- The HTTP suite is now [http-security.e2e-spec.ts](../../../apps/backend/test/http-security.e2e-spec.ts).
+
+Commands ran from the repository root, with `postgres-test` started as under [Database connectivity](#database-connectivity--t008): `pnpm lint`, `pnpm format:check`, `pnpm backend:typecheck`, `pnpm backend:test` (323 tests, 17 files) and `pnpm backend:test:e2e` (235 tests, 13 files, builds first). All passed.

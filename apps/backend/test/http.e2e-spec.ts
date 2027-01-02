@@ -107,7 +107,7 @@ const prefix = '/api/v1';
 
 beforeEach(async () => {
   saved = { ...process.env };
-  for (const key of ['PORT', 'HOST', 'LOG_LEVEL', 'BODY_LIMIT', 'CORS_ORIGINS'])
+  for (const key of ['PORT', 'HOST', 'LOG_LEVEL', 'BODY_LIMIT'])
     delete process.env[key];
   process.env.NODE_ENV = 'test';
   process.env.DATABASE_URL = COMPOSE_TEST_DATABASE_URL;

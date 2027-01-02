@@ -52,7 +52,6 @@ export async function createBuiltApp() {
       'NODE_ENV',
       'LOG_LEVEL',
       'BODY_LIMIT',
-      'CORS_ORIGINS',
       'DATABASE_URL',
     ]) {
       delete controlled[key];

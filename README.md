@@ -20,9 +20,9 @@ These rules are why the design uses PostgreSQL, with transactions and constraint
 - **Configuration:** settings are validated with Zod before the server starts. A bad value stops startup with a clear message.
 - **Errors:** every error uses the Problem Details format and carries a request ID.
 - **Logging:** structured Pino logs, with passwords, tokens and other credentials redacted.
-- **HTTP:** versioned routes under `/api/v1`, limits on request body size, security headers and an origin allowlist for CORS.
+- **HTTP:** versioned routes under `/api/v1`, limits on request body size, security headers and no CORS headers.
 - **Database:** local PostgreSQL with separate development and test databases; the server refuses to start when the database does not answer.
-- **Tests:** 554 passing, 357 unit and 197 end to end.
+- **Tests:** unit and end-to-end suites for the backend.
 
 A request to a route that does not exist yet returns:
 
@@ -70,7 +70,7 @@ The server listens on `http://127.0.0.1:3000`. Only `DATABASE_URL` is required; 
 ## Roadmap
 
 - [x] Validated configuration, logging and error handling
-- [x] Security headers and CORS
+- [x] Security headers
 - [x] PostgreSQL and Prisma connectivity
 - [x] Health checks
 - [ ] Accounts and book catalog
