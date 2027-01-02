@@ -2,7 +2,7 @@
 
 Document: TDR-008.
 
-Last updated: 2027-01-01.
+Last updated: 2027-01-02.
 
 ## Approved Requirements
 
@@ -24,7 +24,7 @@ TD-075 (owner approval, 2026-12-29) settles the frontend side: fixed headers on 
 
 Owner answer, 2027-01-01 conversation: remove `CORS_ORIGINS`. The setting lists sites whose pages may call the backend straight from a browser. Under TD-079 browsers reach the backend only through the frontend server, so no site needs to be listed. The backend sends no CORS headers, and the browser then refuses to let pages of other sites read its responses. Such a page can still send a request. TD-080 refuses untrusted writes at the frontend server.
 
-[T026](../Engineering/Tasks/backend/T026-remove-cors-setting.md) removes the setting. Until then the code still follows the TD-069 rules below, whose default already sends no CORS headers. Calling the backend directly from a browser would need a new decision.
+[T026](../Engineering/Tasks/backend/T026-remove-cors-setting.md) removed the setting and its code on 2027-01-02. Calling the backend directly from a browser would need a new decision.
 
 ## Approved CORS and Request-size Settings — TD-069
 
@@ -40,7 +40,7 @@ Refined by owner answers, 2026-12-21 grooming consultation (T007):
 
 `BODY_LIMIT` defaults to `100kb` only when absent. Accepted explicit format is a fully matched canonical positive integer followed by lowercase `kb` or `mb` (for example `100kb`, `1mb`); reject empty, zero, leading zeros, signs, fractions, whitespace and other units with TD-060-safe diagnostics. The resolved size has an inclusive upper ceiling of 5 MiB, using 1 kb = 1024 bytes and 1 mb = 1024 kb (body-parser/`bytes` semantics): `5mb` and `5120kb` are accepted; `5121kb`, `6mb` and anything larger are rejected. Invalid syntax or an above-limit setting fails startup before listening with a fixed safe diagnostic naming `BODY_LIMIT`, never its supplied value (TD-060). The owner added this ceiling later on 2026-12-01: the API carries small JSON/urlencoded payloads, and the ceiling prevents a mis-set value from silently accepting huge payloads (SEC-01). Multipart file uploads (for example cover images) are outside BODY_LIMIT and receive their own design later. Apply to json and urlencoded through `NestExpressApplication.useBodyParser(type, { limit })`; default parsers must not preempt the chosen limit. Refined by owner answers, 2026-12-07 conversation: urlencoded uses `extended: true`, and both parsers are registered after LoggingModule's pino-http middleware so parser failures stay correlated and access-logged. Oversize returns 413 RFC 9457 Problem Details through the HTTP error boundary, including requestId.
 
-[T006](../Engineering/Tasks/backend/T006-http-foundation.md) owns parser limits/error mapping (SEC-01); [T007](../Engineering/Tasks/backend/T007-security-cors.md) owns headers/CORS. T006 parser limits/error mapping were implemented on 2026-12-07 and merged on 2026-12-08 (PR #2); T007 headers/CORS were implemented on 2026-12-21 and merged on 2026-12-26 (PR #3). Frontend HTML, sessions, throttling and deployment policies remain separate.
+[T006](../Engineering/Tasks/backend/T006-http-foundation.md) owns parser limits/error mapping (SEC-01); [T007](../Engineering/Tasks/backend/T007-security-cors.md) owns headers (its CORS part was removed by T026). T006 parser limits/error mapping were implemented on 2026-12-07 and merged on 2026-12-08 (PR #2); T007 headers/CORS were implemented on 2026-12-21 and merged on 2026-12-26 (PR #3). Frontend HTML, sessions, throttling and deployment policies remain separate.
 
 ## Rate Limiting
 

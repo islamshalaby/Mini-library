@@ -268,7 +268,7 @@ try {
   );
 
   it.each(['', '*', 'https://reader.example/', 'SENTINEL_CORS_9f3k'])(
-    'rejects CORS_ORIGINS %j in the built process before listening',
+    'starts the built process and ignores CORS_ORIGINS %j',
     async (CORS_ORIGINS) => {
       const port = await freePort();
       const run = launch({
@@ -276,12 +276,10 @@ try {
         NODE_ENV: 'test',
         CORS_ORIGINS,
       });
-      expect(await exited(run.child)).toBe(1);
-      expect(run.output()).toBe(
-        'Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins\n',
-      );
-      if (CORS_ORIGINS) expect(run.output()).not.toContain(CORS_ORIGINS);
-      await expect(response(port)).rejects.toThrow();
+      expect(await listening(port)).toBe(404);
+      run.child.kill('SIGTERM');
+      await exited(run.child);
+      expect(run.output()).not.toContain('Invalid runtime configuration');
     },
   );
 

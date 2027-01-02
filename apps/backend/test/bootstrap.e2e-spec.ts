@@ -25,14 +25,7 @@ beforeEach(async () => {
   envFile = join(directory, '.env');
   // Clear only declared variables, restoring the original object in place afterward.
   saved = { ...process.env };
-  for (const key of [
-    'PORT',
-    'HOST',
-    'NODE_ENV',
-    'LOG_LEVEL',
-    'BODY_LIMIT',
-    'CORS_ORIGINS',
-  ]) {
+  for (const key of ['PORT', 'HOST', 'NODE_ENV', 'LOG_LEVEL', 'BODY_LIMIT']) {
     delete process.env[key];
   }
   process.env.DATABASE_URL = COMPOSE_TEST_DATABASE_URL;
@@ -173,22 +166,27 @@ it.each(['SENTINEL_BODY_LIMIT', '5121kb'])(
 );
 
 it.each(['', '*', 'https://reader.example/', 'SENTINEL_CORS_9f3k'])(
-  'fails CORS_ORIGINS %j before creating an app or listening',
+  'starts and ignores CORS_ORIGINS %j',
   async (value) => {
-    await writeFile(envFile, `CORS_ORIGINS=${value}\n`);
-    const listen = vi.fn();
-    const create = vi
-      .spyOn(NestFactory, 'create')
-      .mockResolvedValue({ listen } as unknown as INestApplication);
+    await writeFile(envFile, `NODE_ENV=test\nCORS_ORIGINS=${value}\n`);
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
     const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
-    await bootstrap();
-    expect(create).not.toHaveBeenCalled();
-    expect(listen).not.toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
-    const output = stderr.mock.calls.map(([line]) => String(line)).join('');
-    expect(output).toBe(
-      'Invalid runtime configuration: CORS_ORIGINS: must be a comma-separated list of exact http or https origins\n',
-    );
-    if (value) expect(output).not.toContain(value);
+    const create = vi.spyOn(NestFactory, 'create');
+    const listen = vi
+      .spyOn(NestApplication.prototype, 'listen')
+      .mockImplementation(async function (this: NestApplication) {
+        await this.init();
+        return this.getHttpServer();
+      });
+
+    try {
+      await bootstrap();
+      expect(listen).toHaveBeenCalledExactlyOnceWith(3000, '127.0.0.1');
+      expect(stderr).not.toHaveBeenCalled();
+      expect(process.exitCode).toBe(savedExitCode);
+    } finally {
+      const app = await create.mock.results[0]?.value;
+      await app?.close();
+    }
   },
 );

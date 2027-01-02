@@ -1,6 +1,6 @@
 # Technical Decision Register
 
-Last updated: 2027-01-01.
+Last updated: 2027-01-02.
 
 | ID | Status | Decision or proposal | Document |
 | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ Last updated: 2027-01-01.
 | TD-082 | Approved | Database migrations run only through an explicit command. The server never applies them at startup. Approved-planned, not implemented. | [Database](002-database-and-schema.md#applying-migrations--td-082) |
 | TD-083 | Approved | Argon2id (TD-019) with 64 MiB and 3 passes, and at most two hashes at once. Measure on the real server before production. Parallelism 1, with Node's built-in `crypto.argon2` and no package. Approved-planned, not implemented. | [Password hashing](006-password-hashing.md#approved-settings--td-083) |
 | TD-084 | Approved | Sign-in limits (TD-030): every 15 minutes, 5 attempts for one email from one network address and 30 from one address. Every attempt counts. Counters stay in the backend's memory. The backend trusts a forwarded visitor address only from our own frontend server. Until deployment is planned, that means loopback only, as a fixed rule without a setting. Approved-planned, not implemented. | [Security](008-security-and-rate-limiting.md#sign-in-limits--td-084) |
-| TD-085 | Approved | The backend has no CORS setting and sends no CORS headers, because browsers reach it only through the frontend server (TD-079). Supersedes the `CORS_ORIGINS` part of TD-069; its body limit part stays. Approved-planned: the code keeps the setting until T026. | [Security](008-security-and-rate-limiting.md#no-cors-setting--td-085) |
+| TD-085 | Approved | The backend has no CORS setting and sends no CORS headers, because browsers reach it only through the frontend server (TD-079). Supersedes the `CORS_ORIGINS` part of TD-069; its body limit part stays. Implemented by T026 on 2027-01-02. | [Security](008-security-and-rate-limiting.md#no-cors-setting--td-085) |
 
 ## Sources
 
