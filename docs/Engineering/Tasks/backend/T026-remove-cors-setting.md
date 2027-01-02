@@ -2,13 +2,15 @@
 
 Created: 2027-01-01
 Status: Completed
-Delivery: PR Open
 Depends on: —
 Blocked by: —
+Delivery: Merged
 Base branch: main
 Branch: chore/T026-remove-cors-setting
 Target branch: main
 PR: #13 (https://github.com/islamshalaby/Mini-library/pull/13)
+Merged commit: 3cce5f240b546eca412dde0aeebc31b768f0d338
+Merged at: 2027-01-02T15:26:28Z
 
 ## What
 

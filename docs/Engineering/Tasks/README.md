@@ -43,7 +43,7 @@ Backend foundation planning was approved on 2026-11-29. The plans below do not m
 | T015 | [frontend/Storybook design review](frontend/T015-storybook-design-review.md) | Completed | Merged | After T014, show the components in Storybook and settle the visual values with the owner. |
 | T016 | [frontend/Site frame and error pages](frontend/T016-application-shell-error-pages.md) | Completed | Merged | After T015, add the shared frame, home page and safe localized error pages. |
 | T017 | [frontend/Response security](frontend/T017-response-security.md) | Completed | Merged | After T016, apply fixed security headers to frontend responses and a content policy to built HTML. |
-| T018 | [backend/Account and session tables](backend/T018-identity-tables.md) | Blocked | — | After T026, create the first tables through a migration that every database applies in the same way. |
+| T018 | [backend/Account and session tables](backend/T018-identity-tables.md) | Ready | — | After T026, create the first tables through a migration that every database applies in the same way. |
 | T019 | [backend/Password hashing and super administrator seed](backend/T019-password-hashing-and-super-admin-seed.md) | Blocked | — | After T018, create the first privileged account with a protected password. |
 | T020 | [backend/Session storage](backend/T020-session-storage.md) | Blocked | — | After T019, store sessions in PostgreSQL with limits for each role, also under simultaneous requests. |
 | T021 | [backend/Sign-in](backend/T021-sign-in.md) | Blocked | — | After T019 and T020, sign in, identify the user and sign out, with routes closed by default. |
@@ -51,7 +51,7 @@ Backend foundation planning was approved on 2026-11-29. The plans below do not m
 | T023 | [backend/Expired session cleanup](backend/T023-expired-session-cleanup.md) | Blocked | — | After T022, delete expired sessions every day at 04:00 Cairo time. |
 | T024 | [frontend/Backend connection](frontend/T024-backend-connection.md) | Blocked | — | After T023, pass only the session cookie and refuse writes from other sites. |
 | T025 | [frontend/Sign-in page](frontend/T025-sign-in-page.md) | Blocked | — | After T024, sign in and out from the site in both languages. |
-| T026 | [backend/Remove the CORS setting](backend/T026-remove-cors-setting.md) | Completed | PR Open | Remove a setting that no browser needs, so the backend never sends CORS headers. |
+| T026 | [backend/Remove the CORS setting](backend/T026-remove-cors-setting.md) | Completed | Merged | Remove a setting that no browser needs, so the backend never sends CORS headers. |
 
 Continuation planning approved 2026-12-01 (Africa/Cairo) and updated 2026-12-03 (owner answer, 2026-12-03 conversation): T003, T004 and T010 are Completed; T010 was the new linked TD-063 cycle under TD-072 after Completed T004, whose history remains intact. Approved TD-062 execution order is `T003 → T004 → T010 → T005 → T006 → T007 → T008 → T009`; T005 is Completed (Delivery `Merged`, PR #1) and T006 is Completed (Delivery `Merged`, PR #2, 2026-12-08). T007 was groomed and Completed on 2026-12-21 on `feat/T007-security-cors` (Delivery `Merged`, PR #3, 2026-12-26). T008 was groomed to `Ready` on 2026-12-26 after the owner approved Prisma 8, implemented the same day on `feat/T008-database` and is `Completed` (Delivery `Merged`, PR #4, 2026-12-26). T009 was groomed to `Ready` on 2026-12-28, implemented the same day on `feat/T009-health` and is `Completed` (Delivery `Merged`, PR #5, 2026-12-28).
 

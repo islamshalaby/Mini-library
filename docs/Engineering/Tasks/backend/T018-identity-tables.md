@@ -1,10 +1,10 @@
 # T018 — Create the account and session tables through a repeatable migration
 
 Created: 2027-01-01
-Status: Blocked
+Status: Ready
 Delivery: —
 Depends on: T026
-Blocked by: Dependencies
+Blocked by: —
 
 ## What
 
